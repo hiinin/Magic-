@@ -65,6 +65,23 @@ Rascunho do visual, feito com os modelos do jogo (ainda sem comportamento).
 
 - **Forte** é o mesmo inimigo, maior e puxado para o vermelho. Os 5 comuns viram 10 sem modelo novo.
 
+### Inimigos básicos em pixel art (proposta nova)
+
+Os modelos 3D de morcego, slime, esqueleto e cogumelo ficaram com cara de jogo
+de navegador. Eles foram redesenhados como sprites, olhando pacotes de pixel art
+de masmorra no itch.io e no OpenGameArt (nenhum desenho foi copiado):
+
+- contorno roxo escuro, luz vindo de cima à esquerda, poucas cores por bicho;
+- marca própria do magic!: lasca de cristal lilás e olhos cor de âmbar;
+- forte = o mesmo bicho maior e avermelhado.
+
+![Antes e depois](imagens/basicos_pixel.png)
+
+![Ao lado do mago](imagens/basicos_no_jogo.png)
+
+Os arquivos estão em `art/enemies/` e saem de `node tools/draw_sprites.js`.
+Ainda não spawnam no jogo e não têm animação nem poderes. O mago continua 3D.
+
 ### Mini-chefes e último chefão
 
 Tamanho que você pediu: **mini-chefe com pelo menos 3 vezes o mago** e **último chefão com 5 a 6 vezes**. Por enquanto são só modelos, para ver. O clima é o dos monstros do Tibia, com desenho próprio.
