@@ -54,3 +54,26 @@ Cada etapa deixa o jogo jogável. Nenhuma estação do lobby fica sem ter o que 
 - **Timer:** 10 minutos (o que você falou) ou 8 (o que a pesquisa usou).
 - **Loja ou árvore com reembolso.** A pesquisa recomenda a árvore.
 - **Cores da sua árvore de elementos** e se o Ácido fica no jogo.
+
+## Como os inimigos e os poderes vão parecer
+
+Rascunho do visual, feito com os modelos do jogo (ainda sem comportamento).
+
+![Inimigos da caverna](imagens/inimigos.png)
+
+![O que o inimigo solta](imagens/poderes.png)
+
+- **Forte** é o mesmo inimigo, maior e puxado para o vermelho. Os 5 comuns viram 10 sem modelo novo.
+- **Mini-chefes:** Slime Rei e Capitão Ossada, também feitos a partir dos comuns.
+
+### Regras dos poderes (proposta)
+
+| Regra | Valor para começar |
+|---|---|
+| Cristal de XP | Todo inimigo solta: comum 1, forte 5, mini-chefe 25 |
+| Poder | Chance pequena em cada morte, perto de 1 a cada 30 a 45 s |
+| Depois de cair um poder | A chance volta a zero e sobe aos poucos (o Megabonk faz assim) |
+| Mini-chefe | Sempre solta 1 poder |
+| Depois do timer | Fantasma não solta poder (o Megabonk faz assim) |
+
+Os modelos estão em `entities/enemies/mob_models.gd` e `entities/pickups/pickup_models.gd`. Para gerar as fotos de novo: `godot --path . --script res://tools/concept_sheet.gd`.
