@@ -87,6 +87,7 @@ enum Face { SOMBRA, ROSTO }
 var joints := {}
 var _mats := {}
 var _crystal_mat: ShaderMaterial
+var _crystal: Node3D
 var _eyes: Array[Node3D] = []
 var _queued := false
 
@@ -105,6 +106,11 @@ const READY_GLOW_TIME := 0.45
 var _ready_t := -1.0
 var _all_mats: Array[ShaderMaterial] = []
 
+## Conjurar (ataque básico): empurra o cajado para a frente e acende o cristal.
+const CAST_TIME := 0.28
+var _cast_t := -1.0
+var _cast := 0.0
+
 
 func _ready() -> void:
 	rebuild()
@@ -113,6 +119,17 @@ func _ready() -> void:
 ## Faz o mago brilhar na cor do rastro do dash (avisa que o dash voltou).
 func flash_ready() -> void:
 	_ready_t = 0.0
+
+
+## Toca a animação de conjurar (cajado para a frente). Pode ser chamada de
+## novo antes de acabar: recomeça.
+func cast() -> void:
+	_cast_t = 0.0
+
+
+## Ponta do cajado (o cristal), no mundo: de onde sai a magia.
+func staff_tip() -> Vector3:
+	return _crystal.global_position if _crystal else global_position + Vector3.UP
 
 
 ## Avança a animação. `speed` é a velocidade atual (unidades/s).
@@ -127,7 +144,24 @@ func animate(delta: float, speed: float, max_speed: float) -> void:
 	var rate := 40.0 if dash_goal > _dash_pose else 9.0
 	_dash_pose = lerpf(_dash_pose, dash_goal, 1.0 - exp(-rate * delta))
 	_update_ready_glow(delta)
+	_update_cast(delta)
 	_pose()
+
+
+## Conjurar: estica o cajado bem rápido e volta devagar.
+func _update_cast(delta: float) -> void:
+	if _cast_t < 0.0:
+		_cast = 0.0
+		return
+	_cast_t += delta
+	var t := _cast_t / CAST_TIME
+	if t >= 1.0:
+		_cast = 0.0
+		_cast_t = -1.0
+	elif t < 0.18:
+		_cast = t / 0.18
+	else:
+		_cast = 1.0 - smoothstep(0.0, 1.0, (t - 0.18) / 0.82)
 
 
 ## Brilho de "dash pronto": acende rápido e apaga devagar.
@@ -265,6 +299,7 @@ func _build() -> void:
 		_part(staff, _box(Vector3(0.02, 0.08, 0.02)), wood_color.darkened(0.3),
 				Vector3(cos(a) * 0.04, 1.28, sin(a) * 0.04))
 	var crystal := _part(staff, _sph(0.06, 4), gem_color, Vector3(0, 1.31, 0))
+	_crystal = crystal
 	crystal.scale = Vector3(0.85, 1.35, 0.85)
 	_crystal_mat = _glow_mat(gem_color, 2.4)
 	crystal.material_override = _crystal_mat
@@ -400,9 +435,22 @@ func _pose() -> void:
 		(joints["hat_t1"] as Node3D).rotation_degrees.x -= 14.0 * d
 		(joints["hat_t2"] as Node3D).rotation_degrees.x -= 22.0 * d
 
+	# conjurar: braço direito estica e o cajado vai para a frente, com a ponta
+	# inclinada para o alvo
+	var cst := _cast
+	if cst > 0.001:
+		staff.position += Vector3(0.0, 0.07, 0.16) * cst
+		staff.rotation_degrees.x += 34.0 * cst
+		(joints["arm_r"] as Node3D).rotation_degrees.x -= 50.0 * cst
+		(joints["elbow_r"] as Node3D).rotation_degrees.x += 32.0 * cst
+		(joints["spine"] as Node3D).rotation_degrees.y -= 9.0 * cst
+		(joints["hat"] as Node3D).rotation_degrees.x -= 5.0 * cst
+
 	if _crystal_mat:
-		# o cristal brilha mais no dash (dica visual da invulnerabilidade)
-		_crystal_mat.set_shader_parameter("emission_energy", 2.4 + 0.7 * sin(_time * 3.0) + 2.5 * d)
+		# o cristal brilha mais no dash (dica visual da invulnerabilidade) e
+		# acende forte ao conjurar
+		_crystal_mat.set_shader_parameter("emission_energy",
+				2.4 + 0.7 * sin(_time * 3.0) + 2.5 * d + 5.0 * cst)
 	# piscada de vez em quando
 	var blink := fmod(_time, 4.3) > 4.15
 	for e in _eyes:

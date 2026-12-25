@@ -27,8 +27,23 @@ extends CharacterBody3D
 ## ...e quanto tempo cada silhueta leva para sumir.
 @export var trail_life := 0.22
 
+@export_group("Ataque básico")
+## Dano de cada disparo.
+@export var attack_damage := 10
+## Alcance em blocos. Em 1080p a tela mostra ~20 blocos de largura, então 9
+## é quase metade da tela (média distância).
+@export var attack_range := 9.0
+## Velocidade do projétil (blocos por segundo).
+@export var attack_speed := 15.0
+## Tempo entre um disparo e outro (segurar o botão atira sem parar).
+@export var attack_interval := 0.35
+## Altura em que o projétil voa.
+@export var attack_height := 0.9
+
 ## O dash recarregou e pode ser usado de novo.
 signal dash_recharged
+## Saiu um disparo do ataque básico.
+signal attacked(bolt: ManaBolt)
 
 const GHOST_SHADER := preload("res://shaders/dash_ghost.gdshader")
 ## Grupo das silhuetas do rastro (para achar todas, por exemplo nos testes).
@@ -45,6 +60,14 @@ var _ghost_mats: Array[ShaderMaterial] = []
 var _puff: CPUParticles3D
 var _sparkle: CPUParticles3D
 
+var _attack_cd := 0.0
+var _attack_buffer := 0.0
+var _aim_yaw := 0.0
+var _aim_face_left := 0.0
+var _aim_with_pad := false
+## Se não for null, mira neste ponto em vez do mouse/controle (para testes).
+var aim_target_override: Variant = null
+
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
@@ -52,18 +75,58 @@ func _ready() -> void:
 	add_child(_puff)
 	_sparkle = _make_sparkle()
 	add_child(_sparkle)
-	_warm_up_trail()
+	_warm_up_shaders()
 
 
-## Desenha uma silhueta invisível (fade 0) por um instante ao começar, para
-## o shader do rastro compilar já aqui e o primeiro dash não engasgar.
-func _warm_up_trail() -> void:
+## Desenha por um instante, invisíveis (fade 0), uma silhueta do rastro e as
+## peças da magia: os shaders compilam já aqui e o primeiro dash/ataque não
+## engasga.
+func _warm_up_shaders() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = GHOST_SHADER
 	mat.set_shader_parameter("fade", 0.0)
 	var warm := model.make_silhouette(mat)
+	for billboard: bool in [false, true]:
+		var fx := MagicFx.material()
+		fx.set_shader_parameter("fade", 0.0)
+		fx.set_shader_parameter("billboard", billboard)
+		var mi := MeshInstance3D.new()
+		mi.mesh = SphereMesh.new() if not billboard else QuadMesh.new()
+		mi.material_override = fx
+		mi.position = Vector3.UP
+		warm.add_child(mi)
 	add_child(warm)
 	get_tree().create_timer(0.3).timeout.connect(warm.queue_free)
+
+
+func _input(event: InputEvent) -> void:
+	# mira pelo mouse ou pelo analógico direito, o que foi usado por último
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		_aim_with_pad = false
+	elif event is InputEventJoypadMotion:
+		var axis := (event as InputEventJoypadMotion).axis
+		if (axis == JOY_AXIS_RIGHT_X or axis == JOY_AXIS_RIGHT_Y) and absf(event.axis_value) > 0.35:
+			_aim_with_pad = true
+	elif event is InputEventJoypadButton:
+		_aim_with_pad = true
+
+
+## Direção (no chão) para onde o ataque vai: mouse, analógico direito ou,
+## sem nenhum dos dois, para onde o mago está olhando.
+func aim_direction() -> Vector3:
+	var target: Variant = aim_target_override
+	if target == null and not _aim_with_pad and PixelView.current:
+		target = PixelView.current.mouse_to_world(attack_height)
+	if target != null:
+		var d: Vector3 = target - global_position
+		d.y = 0.0
+		if d.length() > 0.05:
+			return d.normalized()
+	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if stick.length() > 0.35:
+		return Vector3(stick.x, 0.0, stick.y).normalized()
+	var yaw := model.rotation.y
+	return Vector3(sin(yaw), 0.0, cos(yaw))
 
 
 ## Verdadeiro durante a janela de invulnerabilidade do dash. O sistema de
@@ -104,10 +167,19 @@ func _process(delta: float) -> void:
 		var rate := acceleration if input != Vector2.ZERO else friction
 		velocity = velocity.move_toward(wish, rate * delta)
 		move_and_slide()
-		if input.length() > 0.1:
-			var yaw := atan2(input.x, input.y)
-			model.rotation.y = lerp_angle(model.rotation.y, yaw, 1.0 - exp(-turn_speed * delta))
 	global_position.y = 0.0
+
+	# ataque básico: funciona andando, parado e no meio do dash
+	_update_attack(delta)
+
+	# para onde o mago olha: logo depois de atacar, para o alvo; senão, para
+	# onde está andando (no dash, a direção do dash)
+	_aim_face_left = maxf(0.0, _aim_face_left - delta)
+	if _aim_face_left > 0.0:
+		model.rotation.y = lerp_angle(model.rotation.y, _aim_yaw, 1.0 - exp(-30.0 * delta))
+	elif not is_dashing() and input.length() > 0.1:
+		var yaw := atan2(input.x, input.y)
+		model.rotation.y = lerp_angle(model.rotation.y, yaw, 1.0 - exp(-turn_speed * delta))
 
 	model.dash = 1.0 - _dash_left / dash_time if is_dashing() else 0.0
 	model.animate(delta, Vector2(velocity.x, velocity.z).length(), speed)
@@ -119,6 +191,40 @@ func _process(delta: float) -> void:
 			_spawn_ghost()
 	for m in _ghost_mats:
 		m.set_shader_parameter("mage_pos", global_position)
+
+
+func _update_attack(delta: float) -> void:
+	_attack_cd = maxf(0.0, _attack_cd - delta)
+	_attack_buffer = maxf(0.0, _attack_buffer - delta)
+	# um toque um pouco antes de liberar ainda conta (não "come" o clique)
+	if Input.is_action_just_pressed("attack"):
+		_attack_buffer = 0.15
+	if _attack_cd <= 0.0 and (Input.is_action_pressed("attack") or _attack_buffer > 0.0):
+		_fire()
+
+
+## Dispara uma bolinha de mana na direção da mira.
+func _fire() -> void:
+	var dir := aim_direction()
+	_attack_cd = attack_interval
+	_attack_buffer = 0.0
+	_aim_yaw = atan2(dir.x, dir.z)
+	_aim_face_left = 0.35
+	model.rotation.y = _aim_yaw  # vira na hora: o disparo sai do lado certo
+	model.cast()
+
+	var bolt := ManaBolt.new()
+	bolt.direction = dir
+	bolt.speed = attack_speed
+	bolt.max_distance = attack_range
+	bolt.damage = attack_damage
+	bolt.exclude.append(get_rid())
+	# sai do centro do mago (o alcance conta daqui); o corpo dele esconde o
+	# primeiro instante
+	bolt.position = get_parent().to_local(global_position + Vector3.UP * attack_height)
+	get_parent().add_child(bolt)
+	MagicFx.muzzle(get_parent(), global_position + Vector3.UP * (attack_height + 0.15) + dir * 0.55)
+	attacked.emit(bolt)
 
 
 ## Deixa uma silhueta brilhante parada onde o mago está; ela some sozinha.

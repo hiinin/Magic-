@@ -207,7 +207,7 @@ func _build() -> void:
 	sbox.add_child(_title("Configurações"))
 
 	var tabs := TabContainer.new()
-	tabs.custom_minimum_size = Vector2(0, 640)
+	tabs.custom_minimum_size = Vector2(0, 690)
 	sbox.add_child(tabs)
 
 	var keys_tab := VBoxContainer.new()
@@ -231,14 +231,14 @@ func _build() -> void:
 	_grid.columns = 3
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.add_theme_constant_override("h_separation", 16)
-	_grid.add_theme_constant_override("v_separation", 8)
+	_grid.add_theme_constant_override("v_separation", 6)
 	scroll.add_child(_grid)
 
 	for a: Dictionary in InputSetup.ACTIONS:
 		_grid.add_child(_cell_label(a.name, C_TEXT))
 		for i in InputSetup.SLOTS:
 			var b := Button.new()
-			b.custom_minimum_size = Vector2(320, 50)
+			b.custom_minimum_size = Vector2(320, 46)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.pressed.connect(_start_capture.bind(a.id, i))
 			b.gui_input.connect(_on_slot_gui_input.bind(a.id, i))

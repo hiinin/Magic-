@@ -1,0 +1,192 @@
+@tool
+class_name TrainingDummy
+extends StaticBody3D
+## Boneco de treino: saco de palha num poste, montado com formas simples no
+## mesmo estilo do mago. Não morre. Ao levar um golpe pisca branco, balança
+## para trás, solta palha e mostra o dano.
+##
+## Os pés ficam em y = 0. Bloqueia o jogador (camada 1).
+
+const TOON := preload("res://shaders/toon_char.gdshader")
+const BLOB := preload("res://shaders/blob_shadow.gdshader")
+
+@export var wood_color := Color("7a5032")
+@export var straw_color := Color("c9a25e")
+@export var sack_color := Color("d8bb8a")
+@export var rope_color := Color("6b4a2a")
+@export var stitch_color := Color("3a2418")
+
+## Golpes e dano recebidos desde o começo (para testes e para conferir).
+var hits := 0
+var total_damage := 0
+
+var _pivot: Node3D
+var _mats: Array[ShaderMaterial] = []
+var _flash := 0.0
+var _tilt := 0.0         # ângulo do balanço (rad)
+var _tilt_vel := 0.0
+var _tilt_axis := Vector3.RIGHT
+var _straw: CPUParticles3D
+
+
+func _ready() -> void:
+	_build()
+	if not Engine.is_editor_hint():
+		_warm_up()
+
+
+## Desenha por um instante, escondidos, a palha e um número de dano: os
+## shaders compilam já aqui e o primeiro golpe não engasga o jogo.
+func _warm_up() -> void:
+	var straw := MeshInstance3D.new()
+	straw.mesh = _straw.mesh
+	straw.position = Vector3(0, 1.0, 0)
+	straw.scale = Vector3.ONE * 0.01
+	add_child(straw)
+	var num := DamageNumber.spawn(self, global_position + Vector3.UP, 0)
+	num.remove_from_group(DamageNumber.GROUP)
+	num.modulate = Color(1, 1, 1, 0)
+	get_tree().create_timer(0.3).timeout.connect(func() -> void:
+		straw.queue_free()
+		if is_instance_valid(num):
+			num.queue_free())
+
+
+## Chamado por quem acerta (o projétil do mago, por exemplo).
+func take_hit(damage: int, dir: Vector3, point: Vector3) -> void:
+	hits += 1
+	total_damage += damage
+	_flash = 1.0
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	if flat.length() > 0.01:
+		_tilt_axis = Vector3.UP.cross(flat.normalized()).normalized()
+		_tilt_vel += 3.0
+	_straw.global_position = point
+	_straw.restart()
+	var jitter := Vector3(randf_range(-0.15, 0.15), 0.0, 0.0)
+	DamageNumber.spawn(get_parent(), global_position + Vector3.UP * 1.45 + jitter, damage)
+
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	# balanço de mola amortecida
+	_tilt_vel += (-70.0 * _tilt - 7.0 * _tilt_vel) * delta
+	_tilt += _tilt_vel * delta
+	_pivot.basis = Basis(_tilt_axis, _tilt) if absf(_tilt) > 0.0001 else Basis.IDENTITY
+	if _flash > 0.0:
+		_flash = maxf(0.0, _flash - delta / 0.12)
+		for m in _mats:
+			m.set_shader_parameter("flash", _flash)
+
+
+# ---------------------------------------------------------------- montagem
+
+func _build() -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_mats.clear()
+
+	var col := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.3
+	shape.height = 1.4
+	col.shape = shape
+	col.position = Vector3(0, 0.7, 0)
+	add_child(col)
+
+	var shadow_mat := ShaderMaterial.new()
+	shadow_mat.shader = BLOB
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(0.62, 0.5)
+	plane.material = shadow_mat
+	var shadow := MeshInstance3D.new()
+	shadow.mesh = plane
+	shadow.position.y = 0.015
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shadow)
+
+	_part(self, _cyl(0.2, 0.24, 0.06), wood_color.darkened(0.25), Vector3(0, 0.03, 0))
+	_pivot = Node3D.new()
+	_pivot.name = "Pivot"
+	add_child(_pivot)
+	_part(_pivot, _cyl(0.045, 0.05, 1.2), wood_color, Vector3(0, 0.6, 0))
+	# corpo: saco de palha amarrado com corda
+	_part(_pivot, _cyl(0.19, 0.23, 0.5), straw_color, Vector3(0, 0.66, 0))
+	_part(_pivot, _cyl(0.235, 0.235, 0.04), rope_color, Vector3(0, 0.52, 0))
+	_part(_pivot, _cyl(0.205, 0.205, 0.04), rope_color, Vector3(0, 0.8, 0))
+	# braço de madeira atravessado
+	_part(_pivot, _box(Vector3(0.72, 0.07, 0.07)), wood_color, Vector3(0, 0.86, 0))
+	for s: int in [1, -1]:
+		_part(_pivot, _cyl(0.05, 0.04, 0.1), straw_color, Vector3(0.36 * s, 0.86, 0), Vector3(0, 0, 90))
+	# cabeça de saco com olhos em X costurados
+	_part(_pivot, _sph(0.17), sack_color, Vector3(0, 1.1, 0))
+	_part(_pivot, _cyl(0.07, 0.09, 0.05), rope_color, Vector3(0, 0.96, 0))
+	for s: int in [1, -1]:
+		for r: float in [45.0, -45.0]:
+			_part(_pivot, _box(Vector3(0.075, 0.018, 0.02)), stitch_color,
+					Vector3(0.065 * s, 1.13, 0.162), Vector3(0, 0, r))
+
+	_straw = CPUParticles3D.new()
+	_straw.emitting = false
+	_straw.one_shot = true
+	_straw.local_coords = false
+	_straw.amount = 8
+	_straw.lifetime = 0.5
+	_straw.explosiveness = 1.0
+	_straw.spread = 70.0
+	_straw.direction = Vector3.UP
+	_straw.initial_velocity_min = 1.0
+	_straw.initial_velocity_max = 2.2
+	_straw.gravity = Vector3(0, -6.0, 0)
+	_straw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.09, 0.05)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_color = straw_color
+	quad.material = m
+	_straw.mesh = quad
+	add_child(_straw)
+
+
+func _part(parent: Node3D, mesh: Mesh, col: Color, pos := Vector3.ZERO, rot := Vector3.ZERO) -> MeshInstance3D:
+	var m := ShaderMaterial.new()
+	m.shader = TOON
+	m.set_shader_parameter("albedo", col)
+	_mats.append(m)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation_degrees = rot
+	parent.add_child(mi)
+	return mi
+
+
+static func _cyl(top: float, bottom: float, h: float) -> CylinderMesh:
+	var m := CylinderMesh.new()
+	m.top_radius = top
+	m.bottom_radius = bottom
+	m.height = h
+	m.radial_segments = 12
+	m.rings = 1
+	return m
+
+
+static func _sph(r: float) -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = r
+	m.height = r * 2.0
+	m.radial_segments = 12
+	m.rings = 6
+	return m
+
+
+static func _box(s: Vector3) -> BoxMesh:
+	var m := BoxMesh.new()
+	m.size = s
+	return m

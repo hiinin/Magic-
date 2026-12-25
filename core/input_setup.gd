@@ -24,6 +24,8 @@ const ACTIONS := [
 			axis = JOY_AXIS_LEFT_X, dir = -1.0, button = JOY_BUTTON_DPAD_LEFT},
 	{id = &"move_right", name = "Andar para a direita", keys = [KEY_D, KEY_RIGHT],
 			axis = JOY_AXIS_LEFT_X, dir = 1.0, button = JOY_BUTTON_DPAD_RIGHT},
+	{id = &"attack", name = "Ataque básico", mouse = [MOUSE_BUTTON_LEFT], keys = [KEY_J],
+			axis = JOY_AXIS_TRIGGER_RIGHT, dir = 1.0, button = JOY_BUTTON_X},
 	{id = &"dash", name = "Dash", keys = [KEY_SHIFT], button = JOY_BUTTON_A},
 	{id = &"toggle_fullscreen", name = "Tela cheia", keys = [KEY_F11]},
 ]
@@ -173,10 +175,17 @@ static func _load() -> void:
 		_apply(a.id)
 
 
+## Padrão da ação: primeiro os botões do mouse (campo `mouse`), depois as
+## teclas (campo `keys`), até encher os SLOTS.
 static func _defaults(a: Dictionary) -> Array:
 	var list := []
-	for i in SLOTS:
-		list.append(_key(a.keys[i] as Key) if i < a.keys.size() else null)
+	for b in a.get("mouse", []):
+		var m := InputEventMouseButton.new()
+		m.button_index = b
+		list.append(m)
+	for k in a.get("keys", []):
+		list.append(_key(k as Key))
+	list.resize(SLOTS)
 	return list
 
 
