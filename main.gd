@@ -1,0 +1,29 @@
+extends Node
+## Cena principal: prepara os controles, mostra o mundo pixelado e o menu do
+## Esc. Tela cheia: atalho "Tela cheia" (F11 por padrão) ou Alt+Enter.
+##
+## A cena principal nunca pausa (o menu e a imagem continuam vivos); quem
+## pausa é o mundo.
+
+@onready var world: Node = $PixelView/WorldViewport/World
+
+var pause_menu: PauseMenu
+
+
+func _ready() -> void:
+	InputSetup.setup()
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	world.process_mode = Node.PROCESS_MODE_PAUSABLE
+	pause_menu = PauseMenu.new()
+	pause_menu.name = "PauseMenu"
+	add_child(pause_menu)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo():
+		return
+	var k := event as InputEventKey
+	var alt_enter := k != null and k.pressed and k.physical_keycode == KEY_ENTER and k.alt_pressed
+	if event.is_action_pressed(&"toggle_fullscreen") or alt_enter:
+		var win := get_window()
+		win.mode = Window.MODE_WINDOWED if win.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN

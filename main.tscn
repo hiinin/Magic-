@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1_main"]
+[ext_resource type="Script" path="res://systems/render/pixel_view.gd" id="2_view"]
+[ext_resource type="PackedScene" path="res://systems/map/world.tscn" id="3_world"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1_main")
+
+[node name="PixelView" type="Control" parent="." node_paths=PackedStringArray("viewport", "camera")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_view")
+viewport = NodePath("WorldViewport")
+camera = NodePath("WorldViewport/World/PixelCamera")
+
+[node name="WorldViewport" type="SubViewport" parent="PixelView"]
+size = Vector2i(480, 270)
+render_target_update_mode = 4
+
+[node name="World" parent="PixelView/WorldViewport" instance=ExtResource("3_world")]

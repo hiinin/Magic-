@@ -1,0 +1,382 @@
+class_name PauseMenu
+extends CanvasLayer
+## Menu do Esc: pausa o jogo e abre Continuar / Configurações / Sair.
+##
+## Configurações tem, por enquanto, só a aba Atalhos. A lista de atalhos é
+## montada a partir de InputSetup.ACTIONS: ação nova entra lá e aparece aqui
+## sozinha. Clique num atalho e aperte a nova tecla (ou botão do mouse);
+## botão direito apaga; Esc cancela.
+##
+## A tela é desenhada em 1920x1080 e escalada para caber na janela.
+
+const DESIGN := Vector2(1920, 1080)
+
+const C_BG := Color("140b1c")
+const C_PANEL := Color("1d1430")
+const C_GOLD := Color("e8b13a")
+const C_BLUE := Color("3352b8")
+const C_BUTTON := Color("2a2142")
+const C_TEXT := Color("f3e9d2")
+const C_MUTED := Color("a99ec0")
+
+var _frame: Control
+var _main_panel: Control
+var _settings_panel: Control
+var _grid: GridContainer
+var _status: Label
+var _continue_btn: Button
+var _slot_buttons := {}       # "acao:slot" -> Button
+var _capture := {}            # {action, slot} enquanto espera a tecla
+var _capture_frame := -1
+
+
+func _ready() -> void:
+	layer = 10
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build()
+	visible = false
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+func is_open() -> bool:
+	return visible
+
+
+func open() -> void:
+	visible = true
+	get_tree().paused = true
+	_show_main()
+
+
+func close() -> void:
+	_cancel_capture()
+	visible = false
+	get_tree().paused = false
+
+
+func _input(event: InputEvent) -> void:
+	if not _capture.is_empty():
+		_handle_capture(event)
+		return
+	if event.is_action_pressed(InputSetup.PAUSE) and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		if not visible:
+			open()
+		elif _settings_panel.visible:
+			_show_main()
+		else:
+			close()
+
+
+# ---------------------------------------------------------------- telas
+
+func _show_main() -> void:
+	_cancel_capture()
+	_main_panel.visible = true
+	_settings_panel.visible = false
+	_continue_btn.grab_focus.call_deferred()
+
+
+func _show_settings() -> void:
+	_main_panel.visible = false
+	_settings_panel.visible = true
+	_refresh_bindings()
+	_set_status("")
+	var first: Button = _slot_buttons.values()[0]
+	first.grab_focus.call_deferred()
+
+
+# ---------------------------------------------------------------- atalhos
+
+func _start_capture(action: StringName, slot: int) -> void:
+	_cancel_capture()
+	_capture = {action = action, slot = slot}
+	_capture_frame = Engine.get_process_frames()
+	var b: Button = _slot_buttons["%s:%d" % [action, slot]]
+	b.text = "Aperte uma tecla…"
+	_set_status("Aperte a nova tecla ou botão do mouse. Esc cancela.")
+
+
+func _cancel_capture() -> void:
+	if _capture.is_empty():
+		return
+	_capture = {}
+	_refresh_bindings()
+	_set_status("")
+
+
+func _handle_capture(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	var mouse := event as InputEventMouseButton
+	if key and key.pressed and not key.echo:
+		get_viewport().set_input_as_handled()
+		if InputSetup.is_reserved(key):
+			_cancel_capture()
+			return
+		_assign(key)
+	elif mouse and mouse.pressed:
+		get_viewport().set_input_as_handled()
+		# ignora o próprio clique que abriu a espera e a rodinha
+		if Engine.get_process_frames() == _capture_frame:
+			return
+		if mouse.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN,
+				MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
+			return
+		_assign(mouse)
+	elif event is InputEventJoypadButton and event.is_pressed():
+		# controle ainda não troca atalho: qualquer botão cancela a espera
+		get_viewport().set_input_as_handled()
+		_cancel_capture()
+	elif event is InputEventMouseButton or event is InputEventKey:
+		get_viewport().set_input_as_handled()
+
+
+func _assign(event: InputEvent) -> void:
+	var action: StringName = _capture.action
+	var slot: int = _capture.slot
+	_capture = {}
+	var lost := InputSetup.set_binding(action, slot, event)
+	_refresh_bindings()
+	var text := InputSetup.event_text(InputSetup.get_binding(action, slot))
+	if lost.is_empty():
+		_set_status("%s agora é %s." % [_action_name(action), text])
+	else:
+		_set_status("%s agora é %s (tirado de: %s)." % [_action_name(action), text, ", ".join(lost)])
+	_slot_buttons["%s:%d" % [action, slot]].grab_focus()
+
+
+func _on_slot_gui_input(event: InputEvent, action: StringName, slot: int) -> void:
+	var mouse := event as InputEventMouseButton
+	if mouse and mouse.pressed and mouse.button_index == MOUSE_BUTTON_RIGHT and _capture.is_empty():
+		InputSetup.clear_binding(action, slot)
+		_refresh_bindings()
+		_set_status("Atalho de %s apagado." % _action_name(action))
+
+
+func _reset_all() -> void:
+	_cancel_capture()
+	InputSetup.reset_defaults()
+	_refresh_bindings()
+	_set_status("Atalhos de volta ao padrão.")
+
+
+func _refresh_bindings() -> void:
+	for a: Dictionary in InputSetup.ACTIONS:
+		for i in InputSetup.SLOTS:
+			var b: Button = _slot_buttons["%s:%d" % [a.id, i]]
+			b.text = InputSetup.event_text(InputSetup.get_binding(a.id, i))
+
+
+func _action_name(action: StringName) -> String:
+	for a: Dictionary in InputSetup.ACTIONS:
+		if a.id == action:
+			return a.name
+	return String(action)
+
+
+func _set_status(text: String) -> void:
+	_status.text = text
+
+
+# ---------------------------------------------------------------- montagem
+
+func _build() -> void:
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+
+	_frame = Control.new()
+	_frame.size = DESIGN
+	_frame.theme = _make_theme()
+	add_child(_frame)
+
+	# --- menu principal
+	_main_panel = _panel(Vector2(620, 0))
+	var box := _column(_main_panel)
+	box.add_child(_title("Pausado"))
+	_continue_btn = _button("Continuar", close)
+	box.add_child(_continue_btn)
+	box.add_child(_button("Configurações", _show_settings))
+	box.add_child(_button("Sair do jogo", get_tree().quit))
+
+	# --- configurações
+	_settings_panel = _panel(Vector2(1180, 0))
+	var sbox := _column(_settings_panel)
+	sbox.add_child(_title("Configurações"))
+
+	var tabs := TabContainer.new()
+	tabs.custom_minimum_size = Vector2(0, 640)
+	sbox.add_child(tabs)
+
+	var keys_tab := VBoxContainer.new()
+	keys_tab.name = "Atalhos"
+	keys_tab.add_theme_constant_override("separation", 14)
+	tabs.add_child(keys_tab)
+
+	var header := GridContainer.new()
+	header.columns = 3
+	header.add_theme_constant_override("h_separation", 16)
+	for t in ["Ação", "Principal", "Alternativa"]:
+		header.add_child(_cell_label(t, C_GOLD))
+	keys_tab.add_child(header)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	keys_tab.add_child(scroll)
+
+	_grid = GridContainer.new()
+	_grid.columns = 3
+	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid.add_theme_constant_override("h_separation", 16)
+	_grid.add_theme_constant_override("v_separation", 8)
+	scroll.add_child(_grid)
+
+	for a: Dictionary in InputSetup.ACTIONS:
+		_grid.add_child(_cell_label(a.name, C_TEXT))
+		for i in InputSetup.SLOTS:
+			var b := Button.new()
+			b.custom_minimum_size = Vector2(320, 50)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.pressed.connect(_start_capture.bind(a.id, i))
+			b.gui_input.connect(_on_slot_gui_input.bind(a.id, i))
+			_grid.add_child(b)
+			_slot_buttons["%s:%d" % [a.id, i]] = b
+
+	var hint := Label.new()
+	hint.text = "Clique para trocar  ·  botão direito apaga  ·  Esc é sempre o menu"
+	hint.add_theme_color_override("font_color", C_MUTED)
+	hint.add_theme_font_size_override("font_size", 24)
+	keys_tab.add_child(hint)
+
+	_status = Label.new()
+	_status.custom_minimum_size = Vector2(0, 40)
+	_status.add_theme_color_override("font_color", C_GOLD)
+	_status.add_theme_font_size_override("font_size", 26)
+	sbox.add_child(_status)
+
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 20)
+	bottom.alignment = BoxContainer.ALIGNMENT_END
+	var reset := _button("Restaurar padrão", _reset_all)
+	var back := _button("Voltar", _show_main)
+	reset.custom_minimum_size.x = 340
+	back.custom_minimum_size.x = 220
+	bottom.add_child(reset)
+	bottom.add_child(back)
+	sbox.add_child(bottom)
+
+
+## Tela centralizada: CenterContainer > PanelContainer > VBox. Devolve o
+## CenterContainer (é ele que liga e desliga a tela); a coluna é _column().
+func _panel(min_size: Vector2) -> CenterContainer:
+	var center := CenterContainer.new()
+	center.size = DESIGN
+	_frame.add_child(center)
+	var p := PanelContainer.new()
+	p.custom_minimum_size = min_size
+	center.add_child(p)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	p.add_child(box)
+	return center
+
+
+func _column(screen: Control) -> VBoxContainer:
+	return screen.get_child(0).get_child(0) as VBoxContainer
+
+
+func _title(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 60)
+	l.add_theme_color_override("font_color", C_GOLD)
+	l.add_theme_color_override("font_outline_color", C_BG)
+	l.add_theme_constant_override("outline_size", 10)
+	return l
+
+
+func _button(text: String, on_press: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 72)
+	b.pressed.connect(on_press)
+	return b
+
+
+func _cell_label(text: String, color: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.custom_minimum_size = Vector2(380, 0)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+func _make_theme() -> Theme:
+	var t := Theme.new()
+	t.default_font_size = 32
+
+	var panel := _box(C_PANEL, C_GOLD, 4)
+	panel.content_margin_left = 48
+	panel.content_margin_right = 48
+	panel.content_margin_top = 36
+	panel.content_margin_bottom = 40
+	panel.shadow_color = Color(0, 0, 0, 0.5)
+	panel.shadow_size = 0
+	panel.shadow_offset = Vector2(10, 10)
+	t.set_stylebox("panel", "PanelContainer", panel)
+
+	t.set_stylebox("normal", "Button", _box(C_BUTTON, C_BUTTON.lightened(0.15), 3))
+	t.set_stylebox("hover", "Button", _box(C_BLUE, C_BLUE.lightened(0.3), 3))
+	t.set_stylebox("pressed", "Button", _box(C_BLUE.darkened(0.25), C_GOLD, 3))
+	t.set_stylebox("focus", "Button", _box(Color(0, 0, 0, 0), C_GOLD, 3))
+	t.set_stylebox("disabled", "Button", _box(C_BUTTON.darkened(0.3), C_BUTTON, 3))
+	t.set_color("font_color", "Button", C_TEXT)
+	t.set_color("font_hover_color", "Button", Color.WHITE)
+	t.set_color("font_pressed_color", "Button", C_GOLD)
+	t.set_color("font_focus_color", "Button", Color.WHITE)
+	t.set_color("font_color", "Label", C_TEXT)
+
+	var tab_sel := _box(C_PANEL.lightened(0.08), C_GOLD, 3)
+	var tab_off := _box(C_BG, C_BUTTON, 3)
+	for s: StyleBoxFlat in [tab_sel, tab_off]:
+		s.content_margin_left = 28
+		s.content_margin_right = 28
+		s.content_margin_top = 10
+		s.content_margin_bottom = 10
+	t.set_stylebox("tab_selected", "TabContainer", tab_sel)
+	t.set_stylebox("tab_unselected", "TabContainer", tab_off)
+	t.set_stylebox("tab_hovered", "TabContainer", tab_off)
+	var tab_panel := _box(C_BG, C_GOLD.darkened(0.4), 3)
+	tab_panel.content_margin_left = 28
+	tab_panel.content_margin_right = 28
+	tab_panel.content_margin_top = 24
+	tab_panel.content_margin_bottom = 20
+	t.set_stylebox("panel", "TabContainer", tab_panel)
+	t.set_color("font_selected_color", "TabContainer", C_GOLD)
+	t.set_color("font_unselected_color", "TabContainer", C_MUTED)
+	return t
+
+
+func _box(bg: Color, border: Color, width: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(width)
+	s.content_margin_left = 20
+	s.content_margin_right = 20
+	s.content_margin_top = 8
+	s.content_margin_bottom = 8
+	return s
+
+
+## Escala a tela de 1920x1080 para caber na janela, centralizada.
+func _fit() -> void:
+	var win := get_viewport().get_visible_rect().size
+	var s := minf(win.x / DESIGN.x, win.y / DESIGN.y)
+	_frame.scale = Vector2(s, s)
+	_frame.position = ((win - DESIGN * s) * 0.5).floor()
