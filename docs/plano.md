@@ -65,17 +65,19 @@ Rascunho do visual, feito com os modelos do jogo (ainda sem comportamento).
 
 - **Forte** é o mesmo inimigo, maior e puxado para o vermelho. Os 5 comuns viram 10 sem modelo novo.
 
-### Inimigos básicos em pixel art (proposta nova)
+### Inimigos básicos em pixel art (fantasia sombria)
 
-Os modelos 3D de morcego, slime, esqueleto e cogumelo ficaram com cara de jogo
-de navegador. Eles foram redesenhados como sprites, olhando pacotes de pixel art
-de masmorra no itch.io e no OpenGameArt (nenhum desenho foi copiado):
+Direção que você pediu: nada de cartoon, inimigo tem que ser medonho.
 
-- contorno roxo escuro, luz vindo de cima à esquerda, poucas cores por bicho;
-- marca própria do magic!: lasca de cristal lilás e olhos cor de âmbar;
-- forte = o mesmo bicho maior e avermelhado.
+- slime sem olhos: lodo podre, bocarra de presas e ossos de quem ele engoliu;
+- esqueleto endemoniado: chifres, sobrancelha cravada, brasa no fundo da órbita,
+  garras e cutelo serrilhado;
+- morcego esfolado: asas rasgadas, costelas e presas;
+- cogumelo de cadáver: sem olhos, o talo aberto numa boca cheia de dentes;
+- cores apagadas, silhueta pontuda, lasca de cristal lilás como marca do magic!;
+- forte = o mesmo bicho maior e cor de sangue.
 
-![Antes e depois](imagens/basicos_pixel.png)
+![Normal e forte](imagens/basicos_pixel.png)
 
 ![Ao lado do mago](imagens/basicos_no_jogo.png)
 

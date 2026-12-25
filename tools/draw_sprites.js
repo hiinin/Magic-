@@ -1,18 +1,16 @@
 // Desenha os sprites dos inimigos básicos, pixel a pixel, em blocos de cor.
 //   node tools/draw_sprites.js            (gera art/enemies/*.png)
 //
-// Identidade do magic!: a caverna foi tomada por um cristal doente. Todo
-// inimigo tem uma lasca de cristal lilás e olhos cor de âmbar; o contorno é
-// roxo escuro (nunca preto) e a sombra puxa para o frio.
+// Direção: fantasia sombria, nada de bicho fofo. Cores apagadas, silhueta
+// pontuda, nenhum olho grande (no máximo uma brasa no fundo da órbita).
+// Marca do magic!: a caverna foi tomada por um cristal doente, e todo inimigo
+// tem uma lasca lilás cravada.
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const OUT = '#1b0f22';
-const CRYSTAL = ['#4a2378', '#8e4ad0', '#cf8cff', '#f6e3ff'];
-const EYE = ['#c2410c', '#ffb020', '#fff2a8'];
-// tamanho geral: o esqueleto básico fica da altura do mago (~35 px no jogo)
-const SIZE = 0.75;
+const OUT = '#0d0710';
+const CRYSTAL = ['#33155a', '#6a2ea8', '#a862e6', '#e2c4ff'];
 
 // ---------------------------------------------------------------- pincel
 
@@ -87,16 +85,30 @@ class Sprite {
   }
   // espelha um desenho feito do lado esquerdo em volta de `mid`
   static mirror(mid, pts) { return pts.map(([x, y]) => [2 * mid - x, y]); }
-  // Rosto das versões pequenas: nessa escala, detalhe de 1 px só sai certo se
-  // for posto pixel a pixel. Carimba o desenho em (col, row) e repete do outro
-  // lado do eixo `mid` (sem virar o desenho, para o brilho ficar do mesmo lado).
-  pair(mid, col, row, rows, pal) {
-    const axis = Math.round(2 * mid * this.s);
-    rows.forEach((line, j) => [...line].forEach((ch, i) => {
-      if (ch === '.') return;
-      this.set(col + i, row + j, pal[ch]);
-      this.set(axis - col - line.length + i, row + j, pal[ch]);
-    }));
+  // cabeças e caveiras são desenhadas à mão, uma letra por pixel
+  stamp(cx, top, rows, pal) {
+    const col = Math.floor(cx * this.s) - Math.floor(rows[0].length / 2);
+    const row = Math.round(top * this.s);
+    rows.forEach((line, j) => [...line].forEach((ch, i) => { if (ch !== '.') this.set(col + i, row + j, pal[ch]); }));
+  }
+  // presa afinando até 1 px; dir 1 desce, -1 sobe
+  fang(x, y, len, dir, c, shade) {
+    const px = Math.round(x * this.s), py = Math.round(y * this.s), n = Math.max(2, Math.round(len * this.s));
+    for (let j = 0; j < n; j++) {
+      const w = n >= 6 ? (j < n * 0.25 ? 3 : j < n * 0.6 ? 2 : 1) : (j < n * 0.5 ? 2 : 1);
+      for (let i = 0; i < w; i++) this.set(px - (w === 3 ? 1 : 0) + i, py + j * dir, i === w - 1 && w > 1 ? shade : c);
+    }
+  }
+  // xadrez de 1 px: meio-tom sem inventar cor nova
+  dither(cx, cy, rx, ry, c) {
+    this.each((x, y, u, v) => {
+      const dx = (u - cx) / rx, dy = (v - cy) / ry;
+      if ((x + y) % 2 === 0 && dx * dx + dy * dy <= 1 && this.get(x, y) && this.get(x, y) !== OUT) this.set(x, y, c);
+    });
+  }
+  // sujeira: pontinhos espalhados, sempre nos mesmos lugares
+  grime(from, to, every) {
+    this.each((x, y) => { if (this.get(x, y) === from && ((x * 73856093) ^ (y * 19349663)) % every === 0) this.set(x, y, to); });
   }
   outline(c = OUT) {
     const add = [];
@@ -119,300 +131,315 @@ function crystal(sp, x, y, h, w, lean, pal = CRYSTAL) {
 }
 
 // ---------------------------------------------------------------- slime
+// Sem olhos: um lodo podre com uma bocarra, e os restos de quem ele engoliu.
 
 function slime(strong) {
-  const sp = new Sprite(40, 36, SIZE * (strong ? 1.4 : 1));
+  const sp = new Sprite(42, 31, strong ? 1.15 : 0.86);
   const c = strong
-    ? { dark: '#5c1030', mid: '#a81c34', base: '#d8383a', light: '#f46a46', hi: '#ffb784', deep: '#3d0a2a' }
-    : { dark: '#14503f', mid: '#1f7a4a', base: '#35a84c', light: '#74d048', hi: '#d4f77a', deep: '#0d3532' };
-  // lasca cravada no topo (fica atrás do corpo)
-  crystal(sp, 24, 15, strong ? 13 : 10, 3, 3);
+    ? ['#1c0408', '#36080e', '#560c14', '#7a151a', '#a02a22', '#e07a62']
+    : ['#0f1610', '#1d2a17', '#2f3d1c', '#475524', '#66752e', '#b9c46a'];
+  const bone = strong ? '#b0706a' : '#8d9068';
+  const boneDark = strong ? '#6a2c30' : '#545c38';
+  crystal(sp, 29, 10, 9, 2.4, 3);
   sp.part((l) => {
-    l.ell(20, 23, 13, 11, c.base, (u, v) => v <= 30);
-    l.ell(20, 29.5, 16.5, 4.6, c.base);
-    l.ell(6.5, 31.5, 3, 2.2, c.base);
-    l.ell(34, 32, 2.4, 1.8, c.base);
-    l.ell(13, 16, 5.5, 4, c.base);
-    l.shade(16.5, 19.5, 17, 14.5, c.mid);
-    l.shade(17.5, 21, 19.5, 15.5, c.dark);
-    // miolo mais claro em cima (gelatina deixa a luz passar)
-    l.ell(17, 19, 9.5, 6.5, c.light, l.on());
-    l.ell(18.5, 21.5, 9.5, 6.5, c.base, l.on());
-    // barriga translúcida embaixo
-    l.ell(20, 31, 10, 2.2, c.mid, l.on());
-    l.ell(21, 31.5, 6, 1.4, c.light, l.on());
+    l.poly([[2, 29], [4, 26], [7, 23], [7, 17], [10, 13], [8, 9], [11, 8], [13, 11], [17, 7], [21, 8], [25, 5], [30, 8], [33, 13], [34, 18], [39, 22], [38, 24], [41, 28], [36, 30], [31, 28], [27, 30], [22, 29], [15, 30], [11, 28], [6, 30]], c[3]);
+    l.shade(17, 14, 19, 17, c[2]);
+    l.shade(19, 16, 23, 17.5, c[1]);
+    l.ell(16, 13, 8, 4, c[4], l.on());
+    l.ell(18, 15, 8, 4, c[3], l.on());
+    // bolhas estouradas e veios
+    for (const [x, y, r] of [[30, 15, 1.8], [33, 24, 1.3], [9, 21, 1.5], [22, 11, 1]]) {
+      l.ell(x, y, r, r, c[1], l.on());
+      l.ell(x + 0.4, y + 0.5, r * 0.55, r * 0.55, c[4], l.on());
+    }
+    l.line(7, 25, 11, 20, 0.5, c[1], l.on());
+    l.line(35, 26, 31, 21, 0.5, c[1], l.on());
   });
-  // brilhos
-  sp.ell(12.5, 17, 3.2, 2, c.hi, sp.on());
-  sp.box(11, 16, 2, 1, '#ffffff');
-  sp.box(16, 14, 1, 1, c.hi);
-  sp.box(30, 24, 1, 2, c.light);
-  // bolhas e um ossinho engolido
-  sp.ell(29, 27, 1.8, 1.8, c.light, sp.on());
-  sp.box(29, 26, 1, 1, c.hi);
-  sp.ell(9.5, 26, 1.1, 1.1, c.light, sp.on());
-  sp.line(25, 30.5, 30, 29, 0.6, '#cfd8b0', sp.on());
-  sp.box(30, 28, 1, 2, '#cfd8b0');
-  // cara: sobrancelhas bravas, olhos âmbar, boca com dentes
-  sp.poly([[10.5, 20], [18, 23], [18, 24.5], [10.5, 22]], c.deep);
-  sp.poly([[29.5, 20], [22, 23], [22, 24.5], [29.5, 22]], c.deep);
-  for (const x of [12.5, 23.5]) {
-    sp.box(x - 0.5, 23, 5, 4, c.deep);
-    sp.box(x + 0.5, 23.5, 3, 3, EYE[1]);
-    sp.box(x + 0.5, 23.5, 1, 1, EYE[2]);
-    sp.box(x + 2, 24.5, 1, 2, c.deep);
-  }
-  sp.poly([[15, 28], [25, 28], [23, 31.5], [17, 31.5]], c.deep);
-  sp.box(16, 28, 2, 1.5, '#eef7d0');
-  sp.box(22, 28, 2, 1.5, '#eef7d0');
-  sp.box(19, 30.5, 2, 1, strong ? '#ff8a7a' : '#7fe0a0');
-  if (!strong) sp.pair(20, 9, 17, ['kkkk', 'kHek', 'keek', 'kkkk'], { k: c.deep, H: EYE[2], e: EYE[1] });
+  sp.dither(21, 30, 19, 3, c[0]);
+  // o que sobrou de alguém: um osso comprido saindo do lodo e costelas
+  sp.part((l) => {
+    l.line(12, 15, 5, 7, 0.8, '#cfc7a2');
+    l.ell(4.2, 5.6, 1.4, 1.4, '#cfc7a2');
+    l.ell(3.4, 7.8, 1.4, 1.4, '#cfc7a2');
+  });
+  sp.line(12, 15, 15, 17.5, 0.7, boneDark, sp.on());
+  sp.line(28, 13, 33, 16, 0.5, bone, sp.on());
+  sp.line(33, 16, 34, 20, 0.5, boneDark, sp.on());
+  sp.line(27, 16, 31, 19, 0.5, boneDark, sp.on());
+  // bocarra rasgada
+  sp.part((l) => {
+    l.poly([[9, 19], [13, 17], [17, 20], [22, 17], [27, 19], [32, 16], [31, 22], [27, 26], [22, 27], [16, 27], [12, 24]], c[0]);
+    l.ell(21, 23.5, 7, 2.6, '#2a050c', l.on());
+  });
+  // fios de gosma e dentes tortos (lascas de osso)
+  sp.line(17, 20, 18, 26, 0.5, c[3]);
+  sp.line(25.5, 19, 24, 26, 0.5, c[2]);
+  for (const [x, y, len] of [[11.5, 18.5, 3], [16, 19.5, 6], [22.5, 18, 7], [27, 19, 3], [30.5, 17.5, 5]])
+    sp.fang(x, y, len, 1, '#ddd5b0', '#8a8262');
+  for (const [x, y, len] of [[13.5, 25, 3], [19.5, 26, 5], [25, 26, 2.5], [28.5, 24.5, 4]])
+    sp.fang(x, y, len, -1, '#b4ac88', '#6c664c');
+  // brilho molhado
+  sp.line(10, 15, 12, 13, 0.5, c[5], sp.on());
+  sp.line(18, 9, 21, 9.5, 0.5, c[5], sp.on());
+  sp.box(27, 7, 1, 2, c[5]);
+  sp.box(36, 25, 1, 1, c[5]);
+  sp.box(9, 17, 1, 1, c[5]);
   sp.outline();
   return sp;
 }
 
 // ---------------------------------------------------------------- morcego
+// Bicho esfolado: asas rasgadas, costelas e uma boca maior que a cara.
+
+const BAT_HEAD = ['k...........k', 'kk.........kk', 'kmk.......kmk', 'kmmk.kkk.kmmk', '.kmmkbbbkmmk.', '..kbhbbbbbk..', '..kkkbbbkkk..',
+  '..kRkkbkkRk..', '..kbbkkkbbk..', '..kkwkkkwkk..', '...kwkkkwk...', '...kkrrrkk...', '....kwkwk....'];
+const BAT_HEAD_BIG = ['k...............k', 'kk.............kk', 'kmk...........kmk', 'kmmk.........kmmk', 'kmmmk.kkkkk.kmmmk', '.kmmmkbbbbbkmmmk.',
+  '..kbhhbbbbbbbbk..', '..kkkbbbbbbbkkk..', '..kbkkkbbbkkkbk..', '..kkRRkkbkkRRkk..', '..kbkkkbkbkkkbk..', '...kbbkkkkkbbk...',
+  '...kwkkkkkkkwk...', '...kwkwkkkwkwk...', '....kkrrrrrkk....', '.....kwkkkwk.....'];
 
 function bat(strong) {
-  const sp = new Sprite(52, 36, strong ? 1 : SIZE);
+  const sp = new Sprite(54, 34, strong ? 1.08 : 0.84);
   const c = strong
-    ? { dark: '#4a0c2c', mid: '#801430', base: '#b4243a', light: '#e0524a', mem: '#6a1234', memDark: '#480a2c', bone: '#d8484a', ear: '#ffa090' }
-    : { dark: '#22153c', mid: '#3a2560', base: '#59398a', light: '#8a62b8', mem: '#4a2a68', memDark: '#32184e', bone: '#8c64b4', ear: '#e0789c' };
-  const mid = 26;
-  const wing = [[22, 16], [17, 8], [11, 5], [6, 7], [1, 14], [2, 23], [6, 19], [9, 25], [13, 20], [17, 27], [20, 22], [23, 23]];
-  for (const pts of [wing, Sprite.mirror(mid, wing)]) {
-    const flip = pts !== wing;
+    ? { dark: '#1c040a', mem: '#4a0a14', fold: '#300610', base: '#72141c', mid: '#4e0c16', light: '#a83028', bone: '#b0584c' }
+    : { dark: '#120a12', mem: '#33182a', fold: '#1f0e1c', base: '#4a3440', mid: '#2e1e2a', light: '#76585c', bone: '#857072' };
+  const mid = 27.5;
+  const wing = [[24, 17], [20, 9], [14, 3], [10, 8], [4, 8], [0, 17], [3, 17], [1, 26], [6, 21], [6, 29], [11, 22], [13, 31], [15, 23], [19, 28], [20, 21], [24, 25]];
+  for (const flip of [false, true]) {
     const X = (x) => (flip ? 2 * mid - x : x);
     sp.part((l) => {
-      l.poly(pts, c.mem);
-      // dobras entre os dedos
-      l.poly([[X(11), 7], [X(2), 23], [X(6), 19], [X(9), 21]], c.memDark, l.on());
-      l.poly([[X(13), 8], [X(9), 25], [X(13), 20], [X(16), 19]], c.memDark, l.on());
-      l.poly([[X(17), 11], [X(17), 27], [X(20), 22], [X(22), 19]], c.memDark, l.on());
-      // ossos da asa
-      l.line(X(22), 16, X(17), 8.5, 1.1, c.bone);
-      l.line(X(17), 8.5, X(11), 5.8, 1, c.bone);
-      l.line(X(11), 5.8, X(6), 7.5, 0.8, c.bone);
-      l.line(X(6), 7.5, X(1.5), 14, 0.6, c.bone);
-      l.line(X(11), 6, X(2.5), 22, 0.45, c.bone);
-      l.line(X(11), 6, X(9), 23.5, 0.45, c.bone);
-      l.line(X(16), 9, X(16.8), 25.5, 0.45, c.bone);
-      // rasgo na membrana
-      if (flip && !strong) l.ell(X(5.5), 14.5, 1.3, 1.8, c.dark);
+      l.poly(flip ? Sprite.mirror(mid, wing) : wing, c.mem);
+      l.poly([[X(14), 4], [X(1), 26], [X(6), 21], [X(9), 19]], c.fold, l.on());
+      l.poly([[X(15), 6], [X(13), 31], [X(13), 22], [X(17), 16]], c.fold, l.on());
+      // buracos na membrana
+      l.ell(X(flip ? 8 : 5.5), flip ? 19 : 14, 1.4, 2.2, null);
+      if (!flip) l.ell(X(16.5), 21, 1, 1.6, null);
+      // braço e dedos
+      l.line(X(24), 17, X(19), 9, 1.1, c.bone);
+      l.line(X(19), 9, X(14), 4, 0.9, c.bone);
+      l.line(X(14), 4, X(4), 8.5, 0.5, c.bone);
+      l.line(X(4), 8.5, X(0.8), 16.5, 0.5, c.bone);
+      l.line(X(14), 4, X(1.8), 24.5, 0.5, c.bone);
+      l.line(X(14), 4, X(6.5), 27.5, 0.5, c.bone);
+      l.line(X(15), 6, X(13), 29.5, 0.5, c.bone);
     });
-    sp.line(X(11), 5, X(10), 2, 0.6, '#efe3c8');
+    // garra do polegar
+    sp.line(X(14), 3, X(11), 0.8, 0.5, '#cfc3ae');
+    sp.line(X(19), 9, X(20), 5, 0.5, '#cfc3ae');
   }
-  // orelhas
-  for (const e of [[[21, 14], [18, 3], [26, 10]], [[31, 14], [34, 3], [26, 10]]]) {
-    sp.part((l) => { l.poly(e, c.base); });
-  }
-  sp.poly([[21.5, 11], [20, 6], [23.5, 10]], c.ear, sp.on());
-  sp.poly([[30.5, 11], [32, 6], [28.5, 10]], c.ear, sp.on());
-  // corpo peludo
+  crystal(sp, 27.5, 9, 8, 2, 1);
+  // corpo magro
   sp.part((l) => {
-    l.ell(26, 18.5, 7.2, 8, c.base);
-    for (const [x, y] of [[20, 22], [22, 25], [25, 27], [29, 26], [32, 22]]) l.poly([[x - 2, y - 3], [x, y + 1.5], [x + 2, y - 3]], c.base);
-    l.shade(24, 16, 8.5, 9.5, c.mid);
-    l.ell(23.5, 14, 3.4, 2.6, c.light, l.on());
-    l.ell(26, 23.5, 3.6, 3, c.light, l.on());
-    l.ell(26.6, 24.3, 3.6, 3, c.mid, l.on());
+    l.poly([[22, 15], [33, 15], [32, 21], [30, 27], [28.5, 29], [26.5, 29], [25, 27], [23, 21]], c.base);
+    l.shade(25, 17, 8, 11, c.mid);
+    for (const y of [20, 22.5, 25]) {
+      l.line(23.5, y - 0.5, 27, y + 0.8, 0.5, c.dark, l.on());
+      l.line(31.5, y - 0.5, 28, y + 0.8, 0.5, c.dark, l.on());
+      l.line(24, y - 1.4, 26.5, y - 0.4, 0.5, c.light, l.on());
+    }
   });
-  // cara
-  for (const x of [21.5, 27.5]) {
-    sp.box(x - 0.5, 15.5, 4, 4, c.dark);
-    sp.box(x, 16.5, 3, 2.5, EYE[1]);
-    sp.box(x, 16.5, 1, 1, EYE[2]);
-    sp.box(x + 1.5, 17, 1, 2, c.dark);
+  // pernas com garras
+  for (const d of [-1, 1]) {
+    const x = mid + d * 3;
+    sp.line(x, 27, x + d * 1.5, 30.5, 0.5, c.bone);
+    sp.line(x + d * 1.5, 30.5, x + d * 0.5, 32.5, 0.5, '#cfc3ae');
+    sp.line(x + d * 1.5, 30.5, x + d * 3, 32, 0.5, '#cfc3ae');
   }
-  sp.line(21, 14.5, 24.5, 16, 0.5, c.dark);
-  sp.line(31, 14.5, 27.5, 16, 0.5, c.dark);
-  sp.box(25, 19.5, 2, 1, c.dark);
-  sp.box(23.5, 21, 5, 1.6, c.dark);
-  sp.box(23.5, 21.8, 1, 2.2, '#ffffff');
-  sp.box(27.5, 21.8, 1, 2.2, '#ffffff');
-  // patinhas
-  sp.line(23.5, 27, 22.5, 30, 0.6, c.bone);
-  sp.line(28.5, 27, 29.5, 30, 0.6, c.bone);
-  crystal(sp, 26, 11.5, strong ? 9 : 7, 2.2, 1);
-  if (!strong) {
-    sp.pair(26, 15, 11, ['kkkk', 'kHek', 'keek', 'kkkk'], { k: c.dark, H: EYE[2], e: EYE[1] });
-    sp.pair(26, 18, 16, ['w', 'w'], { w: '#ffffff' });
-  }
+  const pal = { k: OUT, m: c.light, b: c.base, h: c.light, w: '#e4dcc4', r: '#7a1018', R: strong ? '#ffb02a' : '#ff3418' };
+  sp.stamp(mid, strong ? 5.5 : 6, strong ? BAT_HEAD_BIG : BAT_HEAD, pal);
   sp.outline();
   return sp;
 }
 
 // ---------------------------------------------------------------- esqueleto
+// Morto-vivo endemoniado: chifres, sobrancelha de osso cravada, presas,
+// garras e um cutelo serrilhado levantado.
+
+const SKULL = ['h.............h', 'bk...........kb', 'kbk.kkkkkkk.kbk', '.kbkbhhbbbbkbk.', '..kmbhbbbbbmk..', '..kkbbbdbbbkk..',
+  '..kbkkbbbkkbk..', '..kkkkkbkkkkk..', '..kkkRkbkRkkk..', '..kmkkbbbkkmk..', '...kmbkkkbmk...', '...kkhkhkhkk...',
+  '...mkkkkkkkm...', '....mhkkkhm....', '.....mbbbm.....'];
+const SKULL_BIG = ['h.................h', 'bk...............kb', 'kbk.............kbk', '.kbk..kkkkkkk..kbk.', '.kbbkkbhhhbbbkkbbk.',
+  '..kbbbhhbbbbbbbbk..', '...kbhbbbdbbbbbk...', '...kkbbbbdbbbbkk...', '...kbkkbbdbbkkbk...', '...kkkkkbbbkkkkk...',
+  '...kkkkkkbkkkkkk...', '...kkkRRkbkRRkkk...', '...kmkkkkbkkkkmk...', '....kmbbkkkbbmk....', '....kkhkhkhkhkk....',
+  '....kkkkkkkkkkk....', '....mkkkkkkkkkm....', '.....mhkhkhkhm.....', '......mbbbbbm......'];
 
 function skeleton(strong) {
-  const sp = new Sprite(40, 46, strong ? 1 : SIZE);
+  const sp = new Sprite(47, 48, strong ? 1.12 : 0.86);
   const c = strong
-    ? { dark: '#6a1c34', mid: '#a83c44', base: '#d86a5c', hi: '#ffb4a0', cloth: '#4a0e24', clothL: '#7a1a30' }
-    : { dark: '#6d5266', mid: '#a88c86', base: '#dccaa4', hi: '#fff6d8', cloth: '#3a2058', clothL: '#5e3688' };
-  const metal = ['#38303e', '#6a5e6a', '#a8a0ac'];
-  const rust = ['#6a3420', '#a85a2c'];
+    ? { h: '#d8947e', b: '#a85848', m: '#6e2c2a', d: '#3e1219', cloth: '#1e0710', clothL: '#3c0c18' }
+    : { h: '#e6dec0', b: '#b4a686', m: '#7a6c5a', d: '#463a3c', cloth: '#2a0a14', clothL: '#4e141e' };
+  const metal = ['#242028', '#4a444e', '#948c96'];
+  const claw = '#e4dcc4';
+  const mid = 22.5;
   const bone = (x1, y1, x2, y2, r) => sp.part((l) => {
-    l.line(x1, y1, x2, y2, r, c.base);
-    l.line(x1 + 0.7, y1 + 0.4, x2 + 0.7, y2 + 0.4, r * 0.55, c.mid, l.on());
-    l.ell(x1, y1, r + 0.5, r + 0.3, c.base);
-    l.ell(x2, y2, r + 0.5, r + 0.3, c.base);
+    l.line(x1, y1, x2, y2, r, c.b);
+    l.line(x1 + 0.8, y1 + 0.4, x2 + 0.8, y2 + 0.4, r * 0.5, c.m, l.on());
+    l.ell(x1, y1, r + 0.6, r + 0.5, c.b);
+    l.ell(x2, y2, r + 0.6, r + 0.5, c.b);
+    l.box(x2 - 1, y2 - 1, 1, 1, c.h);
   });
-  // espada enferrujada (atrás da mão)
+  // cutelo serrilhado
   sp.part((l) => {
-    l.poly([[31.5, 30], [34.5, 8], [36.8, 5.5], [37.6, 9], [34.8, 30.5]], metal[1]);
-    l.line(33.2, 29, 36, 8, 0.45, metal[2]);
-    l.box(34, 15, 2, 3, rust[1]);
-    l.box(33, 22, 1.5, 2, rust[0]);
-    l.box(35.5, 11, 1.5, 1.5, rust[0]);
+    l.poly([[34.5, 28], [36.5, 17], [35, 15], [38, 13.5], [37, 11], [39.5, 10], [42, 2], [45.5, 6], [43.5, 12], [44.5, 15], [42, 16], [42.5, 19], [39.5, 20], [37.5, 29]], metal[1]);
+    l.line(42, 3, 36, 27, 0.5, metal[0], l.on());
+    l.line(43, 3.5, 45, 6, 0.5, metal[2], l.on());
+    l.line(44.5, 7, 43, 13, 0.5, metal[2], l.on());
+    l.line(43, 16, 38.5, 24, 0.5, metal[2], l.on());
+    l.box(40, 8, 2, 3, '#6a1812');
+    l.box(39, 13, 1, 4, '#6a1812');
+    l.box(41, 6, 1, 1, '#a02a18');
   });
-  // pernas e pés
-  bone(17, 33, 15, 38.5, 1.2);
-  bone(15, 38.5, 15, 42.5, 1);
-  bone(23, 33, 25.5, 38.5, 1.2);
-  bone(25.5, 38.5, 25, 42.5, 1);
-  sp.part((l) => { l.ell(13.8, 43.6, 3.2, 1.6, c.base); l.box(11, 44.2, 6, 1, c.mid); });
-  sp.part((l) => { l.ell(26.4, 43.6, 3.2, 1.6, c.base); l.box(23.5, 44.2, 6, 1, c.mid); });
-  // coluna e costelas
+  // pernas arqueadas e pés em garra
+  for (const d of [-1, 1]) {
+    bone(mid + d * 3.5, 30, mid + d * 7, 36, 1);
+    bone(mid + d * 7, 36, mid + d * 5.5, 43, 0.8);
+    const fx = mid + d * 5.5;
+    for (const [dx, dy] of [[4, 2.5], [1.5, 3.5], [-1.5, 3]]) sp.line(fx, 43.5, fx + d * dx, 43.5 + dy, 0.5, c.m);
+    for (const [dx, dy] of [[4, 2.5], [1.5, 3.5], [-1.5, 3]]) sp.box(fx + d * dx - 0.5, 43 + dy, 1, 1, claw);
+  }
+  // vão escuro do tronco, coluna e costelas partidas
   sp.part((l) => {
-    l.poly([[12.5, 20], [27.5, 20], [26, 31], [14, 31]], OUT);
-    l.box(19, 19, 2.2, 14, c.mid);
-    for (const [y, w] of [[21.4, 8], [24.6, 7.4], [27.8, 6]]) {
-      l.poly([[20 - w, y + 0.6], [19.4, y - 0.4], [19.4, y + 1.6], [20 - w + 0.8, y + 2.4]], c.base);
-      l.poly([[20.8 + w, y + 0.6], [20.8, y - 0.4], [20.8, y + 1.6], [20 + w, y + 2.4]], c.mid);
-      l.box(20 - w + 1, y + 0.4, 3, 1, c.hi);
+    l.poly([[14, 16], [31, 16], [29, 25], [25.5, 29], [19.5, 29], [16, 25]], '#1a0a12');
+    for (let y = 14; y < 31; y += 2) {
+      l.box(mid - 1, y, 2, 1.2, c.b);
+      l.box(mid - 1, y + 1, 2, 1, c.d);
     }
+    for (const [y, w] of [[18, 8.5], [21, 8], [24, 7], [27, 4.5]]) {
+      for (const d of [-1, 1]) {
+        if (d > 0 && y === 24) { l.line(mid + 1.5, y, mid + 3.5, y + 0.5, 0.5, c.m); continue; } // costela quebrada
+        l.line(mid + d * 1.5, y, mid + d * w * 0.75, y - 0.3, 0.5, d < 0 ? c.b : c.m);
+        l.line(mid + d * w * 0.75, y - 0.3, mid + d * w, y + 2, 0.5, d < 0 ? c.b : c.m);
+      }
+      l.box(mid - w * 0.75, y - 0.8, 2, 1, c.h);
+    }
+    l.line(13, 16, mid - 1, 17, 0.6, c.b);
+    l.line(32, 16, mid + 1, 17, 0.6, c.m);
   });
-  crystal(sp, 20, 30.5, 4.5, 1.4, 0.3);
-  // bacia e pano rasgado
+  crystal(sp, 22.5, 27, 7, 1.8, -1);
+  // bacia e trapos
   sp.part((l) => {
-    l.ell(20, 32, 6, 2.6, c.base);
-    l.poly([[14, 31.5], [26, 31.5], [25, 37], [23, 34.5], [21.5, 39], [19, 35], [17, 38], [15.5, 34.5], [14.2, 36]], c.cloth);
-    l.box(14, 31.5, 12, 1.4, c.clothL);
-    l.line(18, 33, 17.3, 36.5, 0.5, c.clothL);
+    l.poly([[17, 28.5], [28, 28.5], [27, 31], [24, 32.5], [21, 32.5], [18, 31]], c.m);
+    l.line(17.5, 29, 27.5, 29, 0.5, c.b);
   });
-  sp.box(19, 31.2, 2.5, 2, '#c8962c');
-  // braços
-  bone(11, 22.5, 8, 28.5, 1.1);
-  bone(8, 28.5, 8.3, 33.5, 0.9);
-  sp.part((l) => { l.ell(8.5, 35, 1.9, 1.9, c.base); l.box(6.9, 35.6, 1, 2, c.base); l.box(8.9, 35.8, 1, 2, c.base); });
-  bone(29.5, 22.5, 31.5, 27.5, 1.1);
-  bone(31.5, 27.5, 32.8, 30.5, 0.9);
   sp.part((l) => {
-    l.line(29.5, 29.8, 37, 30.8, 1.2, '#c8962c');
-    l.ell(33, 31.5, 2.2, 2.2, c.base);
-    l.box(32.2, 33, 1.4, 3, rust[0]);
+    l.poly([[17.5, 30.5], [27.5, 30.5], [28.5, 39], [26.5, 36], [25.5, 41], [23.5, 35], [22, 40], [20.5, 36], [18, 38.5], [16.5, 34]], c.cloth);
+    l.line(19, 32, 18, 36, 0.5, c.clothL, l.on());
+    l.line(25, 32, 25.5, 38, 0.5, c.clothL, l.on());
+    l.box(17.5, 30.5, 10, 1, c.clothL);
   });
-  // ombreira de ferro só de um lado
-  sp.part((l) => {
-    l.ell(10.5, 21, 4.4, 3.4, metal[1]);
-    l.shade(9.3, 19.6, 4.6, 3.6, metal[0]);
-    l.ell(9.4, 19.4, 1.8, 1.1, metal[2], l.on());
-  });
-  sp.box(11, 21.5, 1, 1, rust[1]);
-  sp.part((l) => { l.ell(29.5, 21.8, 2.4, 2.2, c.base); });
-  // caveira grande
-  const skull = new Sprite(40, 46, sp.s);
-  skull.part((l) => {
-    l.ell(20, 11, 10.5, 9.5, c.base);
-    l.poly([[13, 14], [27, 14], [25, 20], [22, 21.5], [18, 21.5], [15, 20]], c.base);
-    l.shade(17.5, 9, 12.5, 12, c.mid);
-    l.ell(15.5, 6, 3.8, 2.8, c.hi, l.on());
-  });
-  // órbitas, nariz, dentes e rachadura
-  for (const x of [15.6, 24.4]) {
-    skull.ell(x, 13, 3.4, 3.2, OUT);
-    skull.ell(x + (x < 20 ? 0.5 : -0.5), 13.6, 1.5, 1.5, EYE[0]);
-    skull.box(x + (x < 20 ? 0 : -1), 13, 1.6, 1.6, EYE[1]);
-    skull.box(x + (x < 20 ? 0 : -1), 13, 1, 1, EYE[2]);
+  // braço livre, comprido, com garras
+  bone(13, 17.5, 8.5, 24.5, 1);
+  bone(8.5, 24.5, 7, 32, 0.8);
+  for (const [x, y] of [[3, 38], [6, 40], [10.5, 38.5]]) {
+    sp.line(7, 33, (7 + x) / 2 - 0.5, (33 + y) / 2, 0.5, c.b);
+    sp.line((7 + x) / 2 - 0.5, (33 + y) / 2, x, y, 0.5, claw);
   }
-  skull.line(12, 9.6, 18.6, 10.6, 0.6, c.dark);
-  skull.line(28, 9.6, 21.4, 10.6, 0.6, c.dark);
-  skull.poly([[20, 15], [21.8, 18], [18.2, 18]], OUT);
-  skull.box(16, 19, 8, 2, OUT);
-  for (const x of [16, 18, 20, 22]) skull.box(x + 0.4, 19, 1.2, 1.2, c.hi);
-  skull.line(24, 2.5, 22.5, 5.5, 0.4, c.dark);
-  skull.line(22.5, 5.5, 24, 7, 0.4, c.dark);
-  skull.line(24, 7, 23.5, 9, 0.4, c.dark);
-  skull.outline();
-  const lift = Math.round(1.5 * sp.s);
-  for (let y = 0; y < sp.h; y++)
-    for (let x = 0; x < sp.w; x++) if (skull.get(x, y)) sp.set(x, y - lift, skull.get(x, y));
-  if (strong) { crystal(sp, 12.5, 6, 6, 1.8, -2); crystal(sp, 27.5, 6, 6, 1.8, 2); }
-  if (!strong) {
-    sp.pair(20, 11, 9, ['He', 'er'], { H: EYE[2], e: EYE[1], r: EYE[0] });
-    sp.pair(20, 12, 13, ['wk', 'kk'], { w: c.hi, k: OUT });
+  // braço da arma
+  bone(32, 17.5, 37.5, 23, 1);
+  bone(37.5, 23, 36, 29, 0.8);
+  sp.part((l) => {
+    l.line(33, 28, 39.5, 30, 0.8, metal[2]);
+    l.line(36, 29, 35, 35, 0.8, '#4a2418');
+    l.ell(36, 30.5, 2.2, 2.2, c.b);
+    for (const y of [29.5, 31, 32.5]) l.line(34, y, 37.5, y + 0.3, 0.5, c.h);
+  });
+  // espinhos de osso nos ombros
+  for (const d of [-1, 1]) {
+    sp.part((l) => {
+      l.ell(mid + d * 9.5, 17, 3, 2.4, d < 0 ? c.b : c.m);
+      l.poly([[mid + d * 8, 16], [mid + d * 14, 10], [mid + d * 11.5, 17]], c.b);
+      l.poly([[mid + d * 10, 18], [mid + d * 15, 15], [mid + d * 11.5, 19]], c.m);
+    });
   }
+  if (strong) { crystal(sp, 12, 15, 9, 2, -3); crystal(sp, 33, 15, 7, 1.6, 2); }
+  // cabeça baixa entre os ombros
+  const pal = { k: OUT, h: c.h, b: c.b, m: c.m, d: c.d, R: strong ? '#ffc43a' : '#ff2a12' };
+  sp.stamp(mid, 2, strong ? SKULL_BIG : SKULL, pal);
+  sp.grime(c.b, c.m, 13);
   sp.outline();
   return sp;
 }
 
 // ---------------------------------------------------------------- cogumelo
+// Fungo de cadáver: chapéu podre e esfarrapado, sem olhos, o talo aberto numa
+// boca cheia de dentes e raízes que viraram garras.
 
 function mushroom(strong) {
-  const sp = new Sprite(44, 42, strong ? 1 : SIZE);
+  const sp = new Sprite(45, 41, strong ? 1.12 : 0.86);
   const c = strong
-    ? { dark: '#4c0a2a', mid: '#8e1430', base: '#c82c36', light: '#ee5c40', hi: '#ff9e68', spot: '#ffe4c0', spotS: '#e8a48c' }
-    : { dark: '#2e1648', mid: '#54246a', base: '#7e3a86', light: '#aa5698', hi: '#de8aac', spot: '#f4e8c4', spotS: '#c4a8a4' };
-  const stem = { dark: '#5c3e56', mid: '#a68474', base: '#d8c098', hi: '#f8e8c0' };
-  // raízes e pés
-  for (const [x, dir] of [[16, -1], [28, 1]]) {
+    ? ['#1e060a', '#3a0a10', '#5c1016', '#82201c', '#a83c2a', '#d07050']
+    : ['#160a16', '#2a1224', '#421a30', '#5c2a36', '#7c4440', '#a87464'];
+  const flesh = strong ? ['#2a1216', '#5a3432', '#8a5a4e', '#b08872'] : ['#221a20', '#4a3e42', '#756860', '#a39884'];
+  // raízes-garra
+  for (const d of [-1, 1]) {
+    const x = 22.5 + d * 5;
     sp.part((l) => {
-      l.ell(x, 38.5, 4, 2.4, stem.mid);
-      l.ell(x - 0.8, 37.8, 2.6, 1.4, stem.base);
-      for (const k of [-2, 0, 2]) l.box(x + k - 0.5, 39.8, 1.3, 1.6, stem.dark);
+      l.line(x, 33, x + d * 4, 37, 1.3, flesh[1]);
+      l.line(x + d * 4, 37, x + d * 8, 39, 0.7, flesh[2]);
+      l.line(x + d * 3, 37, x + d * 3, 40, 0.7, flesh[1]);
     });
+    for (const [dx, y] of [[8.5, 39], [3, 40]]) sp.box(x + d * dx - 0.5, y, 1, 1.5, '#d8cfb4');
   }
-  // braços curtos
-  sp.part((l) => { l.line(14, 29, 9, 33, 1.8, stem.mid); l.ell(8.8, 33.6, 2.2, 2.2, stem.base); });
-  sp.part((l) => { l.line(30, 29, 35, 33, 1.8, stem.mid); l.ell(35.2, 33.6, 2.2, 2.2, stem.mid); });
-  // talo gordo
-  sp.part((l) => {
-    l.poly([[15, 20], [29, 20], [31, 32], [30, 37], [26, 39], [18, 39], [14, 37], [13, 32]], stem.base);
-    l.shade(19, 29, 11, 13, stem.mid);
-    l.ell(17, 33, 1.6, 4, stem.hi, l.on());
-    // sombra que o chapéu joga no rosto
-    l.box(12, 20, 20, 6, stem.mid);
-    l.box(12, 20, 20, 3.6, stem.dark);
-  });
-  // cara
-  for (const x of [17, 24]) {
-    sp.box(x - 0.5, 27, 4.5, 4.4, OUT);
-    sp.box(x + 0.4, 28, 2.8, 2.6, EYE[1]);
-    sp.box(x + 0.4, 28, 1, 1, EYE[2]);
-    sp.box(x + 1.8, 28.5, 1, 2.1, OUT);
+  // braços de raiz
+  for (const d of [-1, 1]) {
+    const x = (v) => 22.5 + d * v;
+    sp.part((l) => {
+      l.line(x(9), 24, x(14), 28, 1.2, flesh[d < 0 ? 2 : 1]);
+      l.line(x(14), 28, x(16), 34, 0.8, flesh[d < 0 ? 2 : 1]);
+    });
+    for (const [dx, dy] of [[18.5, 37], [16, 38], [13.5, 36.5]]) sp.line(x(16), 34, x(dx), dy, 0.5, '#d8cfb4');
   }
-  sp.line(15.5, 25.8, 20.5, 27.8, 0.7, OUT);
-  sp.line(28.5, 25.8, 23.5, 27.8, 0.7, OUT);
-  sp.poly([[18, 35], [20, 33.2], [24, 33.2], [26, 35], [24, 36], [20, 36]], OUT);
-  sp.box(19.5, 33.5, 1.2, 1.4, stem.hi);
-  sp.box(23.3, 33.5, 1.2, 1.4, stem.hi);
-  // lamelas por baixo do chapéu
+  // talo retorcido
   sp.part((l) => {
-    l.ell(22, 20.5, 19, 3, c.dark);
-    for (let x = 5; x < 40; x += 3) l.line(x, 21, x + (22 - x) * 0.18, 22.8, 0.45, stem.mid, l.on());
+    l.poly([[14, 16], [31, 16], [33, 23], [32, 30], [34, 35], [28, 38], [24, 36], [21, 38], [12, 35], [13, 29], [12, 23]], flesh[2]);
+    l.shade(19, 24, 13, 15, flesh[1]);
+    l.line(18, 22, 17.5, 33, 0.5, flesh[3], l.on());
+    l.line(27, 26, 28.5, 33, 0.5, flesh[0], l.on());
+    l.box(14, 16, 18, 4, flesh[0]);
   });
-  // chapéu com a borda caída
+  // boca rasgada no talo
   sp.part((l) => {
-    l.ell(22, 20, 20.5, 15, c.base, (u, v) => v <= 20.5);
-    for (const x of [4, 10, 16, 22, 28, 34, 40]) l.ell(x, 20, 3, 2.2, c.base);
-    l.shade(18, 13, 21, 13.5, c.mid);
-    l.shade(19.5, 15, 24, 15.5, c.dark);
-    l.ell(15, 10.5, 8, 4.2, c.light, l.on());
-    l.ell(17, 12.5, 8, 4.2, c.base, l.on());
-    l.ell(11.5, 9.5, 2.8, 1.5, c.hi, l.on());
+    l.poly([[22.5, 20], [26, 22], [30, 26], [29, 31], [25, 34.5], [20, 34.5], [16, 31], [15, 26], [19, 22]], '#12040a');
+    l.ell(22.5, 29, 4.5, 3.5, '#4a0812', l.on());
   });
-  // pintas tortas, com um lado na sombra
-  for (const [x, y, rx, ry] of [[13, 14, 3.4, 2.4], [28, 10, 2.8, 2], [32.5, 17, 2.4, 1.8], [22, 7, 1.6, 1.1], [6.5, 18.5, 1.6, 1.3], [23, 17, 1.4, 1.1]]) {
-    sp.ell(x, y, rx, ry, c.spot, sp.on());
-    sp.ell(x + 0.6, y + ry * 0.55, rx * 0.8, ry * 0.45, c.spotS, sp.on());
+  for (const [x, y, len] of [[17.5, 24, 4], [21, 21.5, 6], [25, 22, 5], [28, 25, 4]]) sp.fang(x, y, len, 1, '#e8e0c4', '#968c70');
+  for (const [x, y, len] of [[18, 32, 4], [22.5, 34, 5], [26.5, 32.5, 4]]) sp.fang(x, y, len, -1, '#c4bc9c', '#776e56');
+  // baba
+  sp.line(22, 34, 21.5, 38, 0.5, strong ? '#e8a040' : '#9ab04a');
+  // lamelas que pendem feito carne
+  sp.part((l) => {
+    l.ell(22.5, 17, 19, 3, c[0]);
+    for (let x = 6; x < 41; x += 3) l.line(x, 17, x + (x % 2 ? 0.5 : -0.5), 19.5 + (x % 5), 0.5, flesh[1]);
+  });
+  // chapéu esfarrapado, caído para um lado
+  sp.part((l) => {
+    l.poly([[1, 21], [2, 14], [7, 8], [14, 3], [22, 1], [31, 3], [38, 8], [43, 13], [44, 19], [41, 24], [39, 18], [35, 21], [32, 16], [28, 19], [24, 15], [19, 18], [15, 15], [11, 19], [8, 16], [5, 22], [4, 17]], c[3]);
+    l.shade(19, 8, 21, 12, c[2]);
+    l.shade(21, 10, 24, 13, c[1]);
+    l.ell(14, 8, 8, 3.6, c[4], l.on());
+    l.ell(16, 10, 8, 3.6, c[3], l.on());
+    // podridão: buracos e rachaduras
+    for (const [x, y, rx, ry] of [[30, 10, 3, 2], [11, 13, 2, 1.4], [37, 15, 1.6, 1.8]]) {
+      l.ell(x, y, rx, ry, c[0], l.on());
+      l.ell(x + 0.5, y + 0.7, rx * 0.5, ry * 0.4, '#06030a', l.on());
+    }
+    l.line(22, 1, 20, 6, 0.5, c[0], l.on());
+    l.line(20, 6, 23, 9, 0.5, c[0], l.on());
+    l.line(23, 9, 21.5, 14, 0.5, c[0], l.on());
+  });
+  // verrugas pálidas, de formato torto
+  for (const [x, y, rx, ry] of [[8, 13, 2, 1.3], [16, 6, 1.6, 1], [27, 5, 1.2, 1], [17, 12, 1, 0.8], [35, 9, 1.8, 1.2], [40, 17, 1, 1.2], [26, 12, 0.9, 0.9]]) {
+    sp.ell(x, y, rx, ry, '#8a7c66', sp.on());
+    sp.ell(x - 0.4, y - 0.4, rx * 0.6, ry * 0.5, '#c0b496', sp.on());
   }
-  crystal(sp, 30, 8, strong ? 9 : 7, 2.2, 2);
-  crystal(sp, 34.5, 10, 5, 1.6, 2.5);
-  if (strong) crystal(sp, 12, 8, 7, 2, -2);
-  // esporos soltos
-  for (const [x, y] of [[3, 7], [41, 26], [5, 27]]) { sp.box(x, y, 2, 2, '#d8ff8a'); sp.box(x + 2, y - 2, 1, 1, '#8cd060'); }
-  if (!strong) sp.pair(22, 12, 20, ['kkkk', 'kHek', 'keek', 'kkkk'], { k: OUT, H: EYE[2], e: EYE[1] });
+  sp.line(8, 8, 13, 4.5, 0.5, c[5], sp.on());
+  sp.grime(c[2], c[1], 7);
+  sp.grime(flesh[2], flesh[1], 9);
+  crystal(sp, 32, 6, strong ? 9 : 7, 2, 2);
+  crystal(sp, 36, 9, 5, 1.5, 3);
+  if (strong) crystal(sp, 11, 7, 8, 2, -2);
   sp.outline();
+  // esporos doentes
+  for (const [x, y] of [[2, 6], [43, 27], [4, 29], [41, 3]]) sp.box(x, y, 1, 1, strong ? '#e8a040' : '#9ab04a');
   return sp;
 }
 

@@ -1,21 +1,13 @@
 extends SceneTree
-## Monta a ficha dos inimigos básicos em pixel art (art/enemies), com o
-## desenho antigo ao lado para comparar. Precisa de janela:
+## Monta a ficha dos inimigos básicos em pixel art (art/enemies), com a
+## versão forte ao lado. Precisa de janela:
 ##   godot --path . --script res://tools/sprite_sheet.gd [-- captura.png]
 ## Com uma captura de tools/capture.gd (01_parado.png), monta também os
 ## inimigos ao lado do mago, na escala do jogo (montagem, ainda não spawnam).
 
-const PAGE := Vector2i(1080, 1960)
+const PAGE := Vector2i(1080, 1720)
 const OUT_FILE := "res://docs/imagens/basicos_pixel.png"
 const MOCK_FILE := "res://docs/imagens/basicos_no_jogo.png"
-## Recortes da ficha antiga (modelos 3D) para o "antes".
-const OLD := {
-	"morcego": Rect2i(40, 220, 140, 110),
-	"slime": Rect2i(265, 250, 120, 95),
-	"esqueleto": Rect2i(490, 210, 120, 115),
-	"cogumelo": Rect2i(685, 210, 140, 115),
-}
-
 
 func _initialize() -> void:
 	_run()
@@ -29,37 +21,23 @@ func _run() -> void:
 	page.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(page)
 
-	_rect(page, Rect2(Vector2.ZERO, PAGE), Color("24172a"))
-	_text(page, "Inimigos básicos: pixel art", 540, 16, 60, Color("e8b13a"), 1080)
-	_text(page, "antes (3D)", 150, 96, 30, Color("9a8cb0"), 280)
-	_text(page, "agora", 500, 96, 30, Color.WHITE, 300)
-	_text(page, "forte", 860, 96, 30, Color("ff8a7a"), 320)
+	_rect(page, Rect2(Vector2.ZERO, PAGE), Color("140d18"))
+	_text(page, "Inimigos básicos: fantasia sombria", 540, 16, 54, Color("c8423a"), 1080)
+	_text(page, "normal", 290, 96, 30, Color.WHITE, 400)
+	_text(page, "forte", 790, 96, 30, Color("ff8a7a"), 400)
 
-	var old_sheet := Image.load_from_file("res://docs/imagens/inimigos.png")
-	var names := ["morcego", "slime", "esqueleto", "cogumelo"]
+	var names := ["esqueleto", "slime", "morcego", "cogumelo"]
 	var y := 140
 	for n: String in names:
-		_rect(page, Rect2(20, y, 1040, 372), Color("5e4033"))
-		_rect(page, Rect2(20, y, 260, 372), Color("4a3330"))
-		if old_sheet:
-			var old := old_sheet.get_region(OLD[n])
-			_image(page, old, Vector2(150, y + 180), 1.6)
+		_rect(page, Rect2(20, y, 1040, 372), Color("3a2a26"))
 		var normal := Image.load_from_file("res://art/enemies/%s.png" % n)
 		var strong := Image.load_from_file("res://art/enemies/%s_forte.png" % n)
 		# mesma escala para os dois: o forte aparece maior de verdade
-		var zoom := 6.0 if n == "morcego" else 7.0
-		_image(page, normal, Vector2(500, y + 180), zoom)
-		_image(page, strong, Vector2(860, y + 180), zoom)
-		_text(page, n.capitalize(), 500, y + 326, 36, Color.WHITE, 300)
+		var zoom := 7.0 if n == "slime" else 6.0
+		_image(page, normal, Vector2(290, y + 172), zoom)
+		_image(page, strong, Vector2(790, y + 172), zoom)
+		_text(page, n.capitalize(), 540, y + 320, 36, Color.WHITE, 300)
 		y += 386
-
-	_text(page, "No tamanho do jogo (tela 1080p)", 540, y + 4, 34, Color("d6cdec"), 1080)
-	_rect(page, Rect2(20, y + 52, 1040, 220), Color("5e4033"))
-	var x := 130
-	for n: String in names:
-		var img := Image.load_from_file("res://art/enemies/%s.png" % n)
-		_image(page, img, Vector2(x, y + 162), 4.0)
-		x += 260 if n != "slime" else 270
 
 	for i in 6:
 		await process_frame
