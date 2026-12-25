@@ -84,16 +84,29 @@ Direção que você pediu: nada de cartoon, inimigo tem que ser medonho.
 Os arquivos estão em `art/enemies/` e saem de `node tools/draw_sprites.js`.
 Ainda não spawnam no jogo e não têm animação nem poderes. O mago continua 3D.
 
-### Os mesmos inimigos em 3D
+### Os mesmos inimigos em 3D (clima de Silent Hill)
 
 Como o mago é 3D, os quatro também foram modelados em 3D
-(`entities/enemies/dark_models.gd`), com o mesmo desenho sombrio. A foto é do
-jogo rodando, mas eles ainda não spawnam. Refazer as fotos:
-`godot --path . --script res://tools/dark_3d_sheet.gd`.
+(`entities/enemies/dark_models.gd`). A referência é o terror de Silent Hill:
+ferrugem, sangue seco, ataduras, couro costurado e rosto escondido, com
+desenhos nossos (nenhum monstro de lá foi copiado).
+
+- esqueleto carrasco: chapa de ferro pregada sobre os olhos, correntes, avental
+  de couro e uma lâmina pesada demais, arrastada pelo chão (deixa risco e solta
+  faísca). Já tem o passo animado;
+- massa de carne (o slime): sem olhos, costurada, com pregos e um braço saindo;
+- morcego cego: cabeça enfaixada, asas remendadas, corrente na perna;
+- cogumelo amarrado: um corpo preso em camisa de força, tomado pelo fungo.
+
+![Esqueleto arrastando a lâmina](imagens/esqueleto_arrastando.gif)
 
 ![Em 3D no jogo](imagens/basicos_3d_no_jogo.png)
 
-![2D e 3D lado a lado](imagens/basicos_3d.png)
+![Cada um de perto](imagens/basicos_3d.png)
+
+As fotos e o GIF saem do jogo rodando, mas eles ainda não spawnam. Refazer:
+`godot --path . --script res://tools/dark_3d_sheet.gd`, e para o GIF
+`tools/drag_gif.gd` seguido de `node tools/make_gif.js`.
 
 ### Mini-chefes e último chefão
 

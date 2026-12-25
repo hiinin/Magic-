@@ -1,6 +1,6 @@
 extends SceneTree
 ## Fotografa os inimigos 3D (DarkModels) dentro do jogo, ao lado do mago, e
-## monta a comparação com os sprites 2D. Precisa de janela:
+## monta uma ficha com cada um de perto. Precisa de janela:
 ##   godot --path . --script res://tools/dark_3d_sheet.gd
 ## Gera docs/imagens/basicos_3d_no_jogo.png e basicos_3d.png.
 
@@ -8,7 +8,7 @@ const GAME_FILE := "res://docs/imagens/basicos_3d_no_jogo.png"
 const SHEET_FILE := "res://docs/imagens/basicos_3d.png"
 const NAMES: Array[StringName] = [&"esqueleto", &"slime", &"morcego", &"cogumelo"]
 ## Recorte de cada foto de perto, em pixels do jogo.
-const CUT := Vector2i(68, 66)
+const CUT := Vector2i(100, 80)
 
 var _view: PixelView
 var _world: Node3D
@@ -39,8 +39,8 @@ func _run() -> void:
 func _game_shot() -> void:
 	# [tipo, forte, x, z, giro]
 	var spots := [
-		[&"esqueleto", false, -2.3, -0.1, 22.0],
-		[&"esqueleto", true, 5.0, 0.3, -28.0],
+		[&"esqueleto", false, -2.5, -0.3, 48.0],
+		[&"esqueleto", true, 3.9, 0.5, -52.0],
 		[&"slime", false, 2.1, 1.0, -18.0],
 		[&"slime", true, -1.7, 2.6, 14.0],
 		[&"cogumelo", false, -4.6, 1.3, 26.0],
@@ -86,14 +86,14 @@ func _closeups() -> Dictionary:
 			await RenderingServer.frame_post_draw
 			var low := _view.viewport.get_texture().get_image()
 			var c := Vector2i(cam.unproject_position(spot + Vector3(0, 0.75, 0)))
-			var cut := CUT if not pose[0] else Vector2i(86, 78)
+			var cut := CUT if not pose[0] else Vector2i(118, 96)
 			out[n].append(low.get_region(Rect2i(c - cut / 2, cut)))
 			m.free()
 	mage.visible = true
 	return out
 
 
-## Sprite 2D ao lado do modelo 3D, no mesmo tamanho de pixel.
+## Cada um de frente, virado e na versão forte.
 func _sheet(closeups: Dictionary) -> void:
 	var page := SubViewport.new()
 	page.size = Vector2i(1600, 1720)
@@ -104,10 +104,10 @@ func _sheet(closeups: Dictionary) -> void:
 	bg.size = page.size
 	bg.color = Color("140d18")
 	page.add_child(bg)
-	_text(page, "Inimigos em 3D", 800, 14, 56, Color("c8423a"))
-	var cols := [220, 600, 990, 1380]
-	var titles := ["2D (antes)", "3D de frente", "3D virado", "3D forte"]
-	for i in 4:
+	_text(page, "Inimigos em 3D: clima de terror", 800, 14, 56, Color("c8423a"))
+	var cols := [280, 800, 1320]
+	var titles := ["de frente", "virado", "forte"]
+	for i in 3:
 		_text(page, titles[i], cols[i], 92, 30, Color.WHITE)
 	var y := 140
 	for n in NAMES:
@@ -116,13 +116,11 @@ func _sheet(closeups: Dictionary) -> void:
 		row.size = Vector2(1560, 376)
 		row.color = Color("2c201e")
 		page.add_child(row)
-		var sprite := Image.load_from_file(ProjectSettings.globalize_path("res://art/enemies/%s.png" % n))
-		_image(page, sprite, Vector2(cols[0], y + 170), 5.0)
 		var shots: Array = closeups[n]
-		_image(page, shots[0], Vector2(cols[1], y + 180), 5.0)
-		_image(page, shots[1], Vector2(cols[2], y + 180), 5.0)
-		_image(page, shots[2], Vector2(cols[3], y + 180), 4.4)
-		_text(page, String(n).capitalize(), 220, y + 324, 36, Color.WHITE)
+		_image(page, shots[0], Vector2(cols[0], y + 188), 4.6)
+		_image(page, shots[1], Vector2(cols[1], y + 188), 4.6)
+		_image(page, shots[2], Vector2(cols[2], y + 188), 3.9)
+		_text(page, String(n).capitalize(), 550, y + 320, 36, Color.WHITE)
 		y += 390
 	await _frames(6)
 	await RenderingServer.frame_post_draw
