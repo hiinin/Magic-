@@ -37,7 +37,7 @@ Cada etapa deixa o jogo jogável. Nenhuma estação do lobby fica sem ter o que 
 | Larva | Surge em grupo e corre em linha reta |
 
 - **Elite:** o mesmo modelo, maior e de outra cor.
-- **Chefe da caverna (para depois do 3º mapa):** golem de pedra ou aranha gigante.
+- **Mini-chefes e chefão:** ver os modelos no fim deste arquivo.
 
 ## Como começa uma partida
 
@@ -64,7 +64,17 @@ Rascunho do visual, feito com os modelos do jogo (ainda sem comportamento).
 ![O que o inimigo solta](imagens/poderes.png)
 
 - **Forte** é o mesmo inimigo, maior e puxado para o vermelho. Os 5 comuns viram 10 sem modelo novo.
-- **Mini-chefes:** Slime Rei e Capitão Ossada, também feitos a partir dos comuns.
+
+### Mini-chefes e último chefão
+
+Tamanho que você pediu: **mini-chefe com pelo menos 3 vezes o mago** e **último chefão com 5 a 6 vezes**. Por enquanto são só modelos, para ver. O clima é o dos monstros do Tibia, com desenho próprio.
+
+![Mini-chefes](imagens/minichefes.png)
+
+![Último chefão](imagens/chefoes.png)
+
+- **Na tela:** o dragão (6 vezes) ocupa quase a altura toda. Na luta final a câmera vai precisar se afastar um pouco.
+- **Modelos:** `entities/enemies/boss_models.gd`.
 
 ### Regras dos poderes (proposta)
 
@@ -77,3 +87,15 @@ Rascunho do visual, feito com os modelos do jogo (ainda sem comportamento).
 | Depois do timer | Fantasma não solta poder (o Megabonk faz assim) |
 
 Os modelos estão em `entities/enemies/mob_models.gd` e `entities/pickups/pickup_models.gd`. Para gerar as fotos de novo: `godot --path . --script res://tools/concept_sheet.gd`.
+
+## Ferramentas para fazer modelos 3D
+
+Hoje os modelos são montados por código no próprio Godot e a câmera do jogo já os pixeliza: não precisa instalar nada. Se quiser modelos mais detalhados ou com animação feita à mão:
+
+| Ferramenta | Para que serve | Link |
+|---|---|---|
+| Blender + conector oficial | Modelar e animar em 3D, comigo controlando o Blender | [tutorial](https://claude.com/resources/tutorials/using-the-blender-connector-in-claude) |
+| Blockbench + plugin MCP (grátis) | Modelos low-poly simples, bom para este estilo | [GitHub](https://github.com/jasonjgardner/blockbench-mcp-plugin) |
+| Sprite Sheet Maker (Blender) | Só se um dia quiser sprites 2D em vez do 3D ao vivo | [extensão](https://extensions.blender.org/add-ons/sprite-sheet-maker/) |
+
+O plugin do Blockbench não tem senha e consegue rodar código: se instalar, deixe só no seu computador (o padrão) e desligue a opção `risky_eval`.

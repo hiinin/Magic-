@@ -24,6 +24,16 @@ func _run() -> void:
 	await process_frame
 	await _mobs_sheet()
 	await _pickups_sheet()
+	var mage_h := await _mage_height()
+	await _boss_sheet("minichefes", "Mini-chefes", "3 vezes o mago (ou um pouco mais)", [
+		[[&"ciclope", "Ciclope", 108], [&"minotauro", "Minotauro", 262]],
+		[[&"capitao", "Capitão Ossada", 108], [&"slime_rei", "Slime Rei", 262]],
+		[[&"aranha", "Aranha Rainha", 200]],
+	], mage_h)
+	await _boss_sheet("chefoes", "Último chefão", "5 a 6 vezes o mago: duas opções", [
+		[[&"dragao", "Dragão Ancião", 199]],
+		[[&"demonio", "Demônio da Noite", 205]],
+	], mage_h)
 	print("fichas salvas em ", out_dir)
 	quit(0)
 
@@ -52,24 +62,15 @@ func _mobs_sheet() -> void:
 		items.append([MobModels.build(kinds[i], true), cols[i], 150])
 		texts.append([names[i] + "\nforte", cols[i], 156, 30, Color("ffb0a4"), 43])
 
-	texts.append(["Mini-chefes", 108, 182, 42, Color.WHITE, 216])
-	var mage: Node3D = load("res://entities/player/mage_model.gd").new()
-	items.append([mage, 34, 244])
-	items.append([MobModels.build(&"slime_rei"), 104, 244])
-	items.append([MobModels.build(&"capitao"), 176, 244])
-	texts.append(["Seu mago\n(comparar)", 34, 255, 28, soft, 60])
-	texts.append(["Slime Rei", 104, 255, 34, Color.WHITE, 70])
-	texts.append(["Capitão\nOssada", 176, 255, 34, Color.WHITE, 70])
-
-	texts.append(["Depois do timer: fantasmas", 108, 274, 40, Color("9fd8ff"), 216])
+	texts.append(["Depois do timer: fantasmas", 108, 182, 40, Color("9fd8ff"), 216])
 	var ghosts := [&"fantasma", &"fantasma_antigo", &"fantasma_roxo", &"fantasma_vermelho"]
 	var ghost_names := ["Comum\nno zero", "Antigo\n+1:30", "Roxo\n+3:00", "Vermelho\n+5:00"]
 	var ghost_cols := [27, 78, 133, 187]
 	for i in 4:
-		items.append([MobModels.build(ghosts[i]), ghost_cols[i], 323])
-		texts.append([ghost_names[i], ghost_cols[i], 329, 32, Color.WHITE, 52])
+		items.append([MobModels.build(ghosts[i]), ghost_cols[i], 231])
+		texts.append([ghost_names[i], ghost_cols[i], 237, 32, Color.WHITE, 52])
 
-	await _shoot("inimigos", 350, items, texts)
+	await _shoot("inimigos", 260, items, texts)
 
 
 func _pickups_sheet() -> void:
@@ -107,10 +108,54 @@ func _pickups_sheet() -> void:
 	await _shoot("poderes", 300, items, texts)
 
 
+## Altura do mago em blocos, medida no próprio modelo.
+func _mage_height() -> float:
+	var mage: Node3D = load("res://entities/player/mage_model.gd").new()
+	root.add_child(mage)
+	await process_frame
+	var h := BossModels.measure(mage).size.y
+	mage.queue_free()
+	return h
+
+
+## Ficha de chefes em escala real: cada linha tem o mago ao lado para comparar.
+## A posição de cada linha e dos nomes sai do tamanho dos modelos na tela.
+func _boss_sheet(file: String, title: String, subtitle: String, rows: Array, mage_h: float) -> void:
+	const WIDE := 360
+	var items: Array = []
+	var texts: Array = []
+	texts.append([title, WIDE / 2, 4, 64, Color("e8b13a"), WIDE])
+	texts.append([subtitle, WIDE / 2, 29, 40, Color("d6cdec"), WIDE])
+	var cos_p := cos(deg_to_rad(PITCH))
+	var sin_p := sin(deg_to_rad(PITCH))
+	var cursor := 50.0
+	for row: Array in rows:
+		var built: Array = []
+		var up := 0.0
+		var down := 0.0
+		for e: Array in row:
+			var model := BossModels.build(e[0], mage_h)
+			var box := BossModels.measure(model)
+			# na tela, altura sobe e profundidade desce
+			up = maxf(up, (box.end.y * cos_p - box.position.z * sin_p) * PPU)
+			down = maxf(down, (box.end.z * sin_p) * PPU)
+			built.append([model, e])
+		var feet := roundi(cursor + up * 0.93)
+		var label_y := roundi(feet + down * 0.9) + 3
+		for it: Array in built:
+			items.append([it[0], it[1][2], feet])
+			texts.append([it[1][1], it[1][2], label_y, 40, Color.WHITE, 140])
+		items.append([load("res://entities/player/mage_model.gd").new(), 24, feet])
+		texts.append(["Mago", 24, label_y, 30, Color("d6cdec"), 44])
+		cursor = label_y + 26.0
+	await _shoot(file, roundi(cursor), items, texts, WIDE, 3)
+
+
 ## Monta a cena 3D em resolução baixa, fotografa, amplia e escreve os textos.
-func _shoot(file: String, h: int, items: Array, texts: Array) -> void:
+func _shoot(file: String, h: int, items: Array, texts: Array, width := W, zoom := ZOOM) -> void:
+	h += h % 2
 	var low := SubViewport.new()
-	low.size = Vector2i(W, h)
+	low.size = Vector2i(width, h)
 	low.own_world_3d = true
 	low.msaa_3d = Viewport.MSAA_DISABLED
 	low.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -141,14 +186,14 @@ func _shoot(file: String, h: int, items: Array, texts: Array) -> void:
 	var depth := PPU * sin(deg_to_rad(PITCH))
 	for it: Array in items:
 		var model: Node3D = it[0]
-		model.position = Vector3((it[1] - W * 0.5) / PPU, 0.0, (it[2] - h * 0.5) / depth)
+		model.position = Vector3((it[1] - width * 0.5) / PPU, 0.0, (it[2] - h * 0.5) / depth)
 		low.add_child(model)
 
 	for i in 20:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var img := low.get_texture().get_image()
-	img.resize(W * ZOOM, h * ZOOM, Image.INTERPOLATE_NEAREST)
+	img.resize(width * zoom, h * zoom, Image.INTERPOLATE_NEAREST)
 	low.queue_free()
 
 	var page := SubViewport.new()
@@ -168,8 +213,8 @@ func _shoot(file: String, h: int, items: Array, texts: Array) -> void:
 		label.add_theme_color_override("font_outline_color", Color("120a1c"))
 		label.add_theme_constant_override("outline_size", 10)
 		label.add_theme_constant_override("line_spacing", -3)
-		label.size = Vector2(t[5] * ZOOM, 0)
-		label.position = Vector2((t[1] - t[5] * 0.5) * ZOOM, t[2] * ZOOM)
+		label.size = Vector2(t[5] * zoom, 0)
+		label.position = Vector2((t[1] - t[5] * 0.5) * zoom, t[2] * zoom)
 		page.add_child(label)
 
 	for i in 5:
