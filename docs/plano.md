@@ -131,6 +131,13 @@ Tamanho que você pediu: **mini-chefe com pelo menos 3 vezes o mago** e **últim
 
 Os modelos estão em `entities/enemies/mob_models.gd` e `entities/pickups/pickup_models.gd`. Para gerar as fotos de novo: `godot --path . --script res://tools/concept_sheet.gd`.
 
+## Elementos
+
+Raio, Fogo e Gelo, com as fusões Plasma, Vapor e Tormenta Glacial. No máximo
+dois ao mesmo tempo: um só fica bem mais forte, dois ganham dois cajados,
+reação e habilidade de fusão. A árvore, as teclas e os números estão em
+[elementos.md](elementos.md).
+
 ## Ferramentas para fazer modelos 3D
 
 Hoje os modelos são montados por código no próprio Godot e a câmera do jogo já os pixeliza: não precisa instalar nada. Se quiser modelos mais detalhados ou com animação feita à mão:

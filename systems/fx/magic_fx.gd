@@ -32,13 +32,16 @@ static func fizzle(parent: Node, pos: Vector3) -> void:
 
 
 ## Anel que abre virado para a câmera + faíscas que se espalham.
-static func burst(parent: Node, pos: Vector3, size: float, time: float, sparks: int) -> void:
+static func burst(parent: Node, pos: Vector3, size: float, time: float, sparks: int,
+		color := LIGHT, edge := DARK) -> void:
 	var root := Node3D.new()
 	root.name = "MagicBurst"
 	parent.add_child(root)
 	root.global_position = pos
 
 	var mat := material()
+	mat.set_shader_parameter("color", color)
+	mat.set_shader_parameter("edge_color", edge)
 	mat.set_shader_parameter("billboard", true)
 	mat.set_shader_parameter("energy", 1.6)
 	var quad := QuadMesh.new()

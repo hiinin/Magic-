@@ -8,6 +8,8 @@ extends Node
 @onready var world: Node = $PixelView/WorldViewport/World
 
 var pause_menu: PauseMenu
+var element_tree: ElementTree
+var element_hud: ElementHud
 
 
 func _ready() -> void:
@@ -17,6 +19,20 @@ func _ready() -> void:
 	pause_menu = PauseMenu.new()
 	pause_menu.name = "PauseMenu"
 	add_child(pause_menu)
+	var player: Player = world.get_node("Player")
+	var screen_fx := ScreenFx.new()
+	screen_fx.name = "ScreenFx"
+	world.add_child(screen_fx)
+	element_hud = ElementHud.new()
+	element_hud.name = "ElementHud"
+	element_hud.player = player
+	add_child(element_hud)
+	# depois do menu do Esc: assim o Esc com a árvore aberta só fecha a árvore
+	element_tree = ElementTree.new()
+	element_tree.name = "ElementTree"
+	element_tree.player = player
+	element_tree.hud = element_hud
+	add_child(element_tree)
 
 
 func _unhandled_input(event: InputEvent) -> void:

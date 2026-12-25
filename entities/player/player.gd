@@ -42,7 +42,7 @@ extends CharacterBody3D
 
 ## O dash recarregou e pode ser usado de novo.
 signal dash_recharged
-## Saiu um disparo do ataque básico.
+## Saiu um disparo do ataque básico (o raio não tem projétil: bolt = null).
 signal attacked(bolt: ManaBolt)
 
 const GHOST_SHADER := preload("res://shaders/dash_ghost.gdshader")
@@ -60,6 +60,18 @@ var _ghost_mats: Array[ShaderMaterial] = []
 var _puff: CPUParticles3D
 var _sparkle: CPUParticles3D
 
+## Elementos, habilidades e recargas.
+var caster: ElementCaster
+## Valores sem elemento (os elementos mudam os de cima).
+var base_speed := 0.0
+var base_dash_cooldown := 0.0
+var base_attack_interval := 0.0
+## Multiplica a velocidade (conjurando um feixe, anda devagar).
+var move_mult := 1.0
+var _dash_from := Vector3.ZERO
+var _trail_colors: Array[Color] = []
+var _trail_count := 0
+
 var _attack_cd := 0.0
 var _attack_buffer := 0.0
 var _aim_yaw := 0.0
@@ -75,6 +87,13 @@ func _ready() -> void:
 	add_child(_puff)
 	_sparkle = _make_sparkle()
 	add_child(_sparkle)
+	base_speed = speed
+	base_dash_cooldown = dash_cooldown
+	base_attack_interval = attack_interval
+	caster = ElementCaster.new()
+	caster.name = "Elements"
+	caster.player = self
+	add_child(caster)
 	_warm_up_shaders()
 
 
@@ -86,6 +105,7 @@ func _warm_up_shaders() -> void:
 	mat.shader = GHOST_SHADER
 	mat.set_shader_parameter("fade", 0.0)
 	var warm := model.make_silhouette(mat)
+	add_child(warm)
 	for billboard: bool in [false, true]:
 		var fx := MagicFx.material()
 		fx.set_shader_parameter("fade", 0.0)
@@ -95,7 +115,20 @@ func _warm_up_shaders() -> void:
 		mi.material_override = fx
 		mi.position = Vector3.UP
 		warm.add_child(mi)
-	add_child(warm)
+	# e os dos elementos (partículas, chão e peças planas)
+	for flat: ShaderMaterial in [ElementFx.flat_material(Color.WHITE), MagicFx.material()]:
+		flat.set_shader_parameter("fade", 0.0)
+		var mi := MeshInstance3D.new()
+		mi.mesh = QuadMesh.new()
+		mi.material_override = flat
+		mi.position = Vector3.UP
+		warm.add_child(mi)
+	var floor_mark := ElementFx.ground(warm, Vector3.ZERO, 0.2, 0, Color.WHITE, Color.WHITE, 0.0)
+	(floor_mark.material_override as ShaderMaterial).set_shader_parameter("fade", 0.0)
+	var specks := ElementFx.particles([Color(0, 0, 0, 0), Color(0, 0, 0, 0)], 2, 0.2, 0.05)
+	specks.position = Vector3.UP
+	warm.add_child(specks)
+	specks.emitting = true
 	get_tree().create_timer(0.3).timeout.connect(warm.queue_free)
 
 
@@ -162,8 +195,9 @@ func _process(delta: float) -> void:
 		move_and_slide()
 		if not is_dashing():
 			velocity = _dash_dir * speed  # sai do dash já andando
+			caster.dash_finished(_dash_from, global_position * Vector3(1, 0, 1))
 	else:
-		var wish := Vector3(input.x, 0.0, input.y) * speed
+		var wish := Vector3(input.x, 0.0, input.y) * speed * move_mult
 		var rate := acceleration if input != Vector2.ZERO else friction
 		velocity = velocity.move_toward(wish, rate * delta)
 		move_and_slide()
@@ -211,6 +245,9 @@ func _fire() -> void:
 	_aim_yaw = atan2(dir.x, dir.z)
 	_aim_face_left = 0.35
 	model.rotation.y = _aim_yaw  # vira na hora: o disparo sai do lado certo
+	if not caster.elements.is_empty():
+		attacked.emit(caster.basic_attack(dir))
+		return
 	model.cast()
 
 	var bolt := ManaBolt.new()
@@ -227,11 +264,51 @@ func _fire() -> void:
 	attacked.emit(bolt)
 
 
+## Vira o mago na hora para `dir` (habilidades).
+func face_aim(dir: Vector3) -> void:
+	_aim_yaw = atan2(dir.x, dir.z)
+	_aim_face_left = 0.45
+	model.rotation.y = _aim_yaw
+
+
+## Ponto no chão onde as habilidades mirando caem (no máximo a `reach`).
+func aim_point(reach: float) -> Vector3:
+	var target: Variant = aim_target_override
+	if target == null and not _aim_with_pad and PixelView.current:
+		target = PixelView.current.mouse_to_world(0.0)
+	if target == null:
+		target = global_position + aim_direction() * 5.0
+	var d: Vector3 = target - global_position
+	d.y = 0.0
+	return global_position * Vector3(1, 0, 1) + d.limit_length(reach)
+
+
+## Rastro do dash na cor dos elementos (duas cores alternadas na fusão).
+func set_trail_colors(elements: Array) -> void:
+	_trail_colors.clear()
+	var spark := Color(0.85, 0.97, 1.0)
+	var old := Color(0.22, 0.36, 0.92)
+	for element: StringName in elements:
+		_trail_colors.append(Elements.color(element, "core"))
+		_trail_colors.append(Elements.color(element))
+	if not elements.is_empty():
+		spark = Elements.color(elements[0], "core")
+		old = Elements.color(elements[-1])
+	var grad: Gradient = _sparkle.color_ramp
+	grad.set_color(0, spark)
+	grad.set_color(1, old)
+
+
 ## Deixa uma silhueta brilhante parada onde o mago está; ela some sozinha.
 func _spawn_ghost() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = GHOST_SHADER
 	mat.set_shader_parameter("mage_pos", global_position)
+	if not _trail_colors.is_empty():
+		var i := (_trail_count % (_trail_colors.size() / 2)) * 2
+		mat.set_shader_parameter("color_new", _trail_colors[i])
+		mat.set_shader_parameter("color_old", _trail_colors[i + 1])
+	_trail_count += 1
 	var ghost := model.make_silhouette(mat)
 	ghost.add_to_group(TRAIL_GROUP)
 	get_parent().add_child(ghost)
@@ -252,6 +329,7 @@ func _start_dash(input: Vector2) -> void:
 		var yaw := model.rotation.y
 		_dash_dir = Vector3(sin(yaw), 0.0, cos(yaw))
 	model.rotation.y = atan2(_dash_dir.x, _dash_dir.z)
+	_dash_from = global_position * Vector3(1, 0, 1)
 	_dash_left = dash_time
 	_iframes_left = dash_iframes
 	_cooldown_left = dash_cooldown

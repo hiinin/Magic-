@@ -27,6 +27,14 @@ const ACTIONS := [
 	{id = &"attack", name = "Ataque básico", mouse = [MOUSE_BUTTON_LEFT], keys = [KEY_J],
 			axis = JOY_AXIS_TRIGGER_RIGHT, dir = 1.0, button = JOY_BUTTON_X},
 	{id = &"dash", name = "Dash", keys = [KEY_SHIFT], button = JOY_BUTTON_A},
+	{id = &"skill_q", name = "Habilidade 1", keys = [KEY_Q],
+			button = JOY_BUTTON_LEFT_SHOULDER},
+	{id = &"skill_e", name = "Habilidade 2", keys = [KEY_E], button = JOY_BUTTON_RIGHT_SHOULDER},
+	{id = &"ultimate", name = "Suprema / Fusão", keys = [KEY_R], button = JOY_BUTTON_Y},
+	{id = &"elements_menu", name = "Árvore de elementos", keys = [KEY_TAB], button = JOY_BUTTON_BACK},
+	{id = &"element_1", name = "Ligar/desligar Raio", keys = [KEY_1]},
+	{id = &"element_2", name = "Ligar/desligar Fogo", keys = [KEY_2]},
+	{id = &"element_3", name = "Ligar/desligar Gelo", keys = [KEY_3]},
 	{id = &"toggle_fullscreen", name = "Tela cheia", keys = [KEY_F11]},
 ]
 

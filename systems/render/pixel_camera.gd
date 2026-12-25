@@ -21,6 +21,12 @@ extends Camera3D
 ## Resto da posição, em pixels do jogo (x para a direita, y para cima).
 var subpixel := Vector2.ZERO
 var _focus := Vector3.ZERO
+var _shake := 0.0       # força do tremor, em pixels do jogo
+var _shake_left := 0.0
+var _shake_time := 0.0
+
+## A câmera em uso (para os efeitos poderem tremer a tela).
+static var current_camera: PixelCamera
 
 
 func _ready() -> void:
@@ -29,6 +35,7 @@ func _ready() -> void:
 	near = 0.05
 	far = distance * 2.0 + 40.0
 	current = true
+	current_camera = self
 	process_priority = 100
 	RenderingServer.global_shader_parameter_set("pixel_ppu", pixels_per_unit)
 	RenderingServer.global_shader_parameter_set("pixel_pitch", pitch_deg)
@@ -43,6 +50,16 @@ func set_view_height(pixels: int) -> void:
 	size = pixels / pixels_per_unit
 
 
+## Treme a tela por `time` segundos, com `pixels` pixels de força.
+static func shake(pixels: float, time: float) -> void:
+	var cam := current_camera
+	if cam == null or (cam._shake_left > 0.0 and pixels < cam._shake):
+		return
+	cam._shake = pixels
+	cam._shake_time = time
+	cam._shake_left = time
+
+
 ## Pula direto para o alvo (sem a suavização), por exemplo ao trocar de mapa.
 func snap_to_target() -> void:
 	if target:
@@ -54,6 +71,7 @@ func _process(delta: float) -> void:
 	if target:
 		var goal := target.global_position + Vector3.UP * focus_height
 		_focus = _focus.lerp(goal, 1.0 - exp(-follow_sharpness * delta))
+	_shake_left = maxf(0.0, _shake_left - delta)
 	_place()
 
 
@@ -69,6 +87,10 @@ func _place() -> void:
 	var c_snap := roundf(c / texel) * texel
 	subpixel = Vector2((a - a_snap) / texel, (c - c_snap) / texel)
 	var depth := _focus.dot(fwd) - distance
+	if _shake_left > 0.0:
+		var k := _shake * _shake_left / _shake_time
+		a_snap += roundf(randf_range(-k, k)) * texel
+		c_snap += roundf(randf_range(-k, k)) * texel
 	global_transform = Transform3D(b, right * a_snap + up * c_snap + fwd * depth)
 
 

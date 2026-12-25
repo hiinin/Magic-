@@ -27,11 +27,13 @@ var _tilt := 0.0         # ângulo do balanço (rad)
 var _tilt_vel := 0.0
 var _tilt_axis := Vector3.RIGHT
 var _straw: CPUParticles3D
+var _frozen := false
 
 
 func _ready() -> void:
 	_build()
 	if not Engine.is_editor_hint():
+		add_to_group(Combat.GROUP)
 		_warm_up()
 
 
@@ -52,19 +54,37 @@ func _warm_up() -> void:
 			num.queue_free())
 
 
-## Chamado por quem acerta (o projétil do mago, por exemplo).
-func take_hit(damage: int, dir: Vector3, point: Vector3) -> void:
+## Chamado por quem acerta (o projétil do mago, por exemplo). `leve` é o
+## dano contínuo (queimadura, nevasca): não balança nem solta palha.
+func take_hit(damage: int, dir: Vector3, point: Vector3,
+		color := Color(0.85, 0.96, 1.0), soft := false) -> void:
 	hits += 1
 	total_damage += damage
-	_flash = 1.0
+	_flash = maxf(_flash, 0.35 if soft else 1.0)
 	var flat := Vector3(dir.x, 0.0, dir.z)
-	if flat.length() > 0.01:
+	if not soft and not _frozen and flat.length() > 0.01:
 		_tilt_axis = Vector3.UP.cross(flat.normalized()).normalized()
 		_tilt_vel += 3.0
-	_straw.global_position = point
-	_straw.restart()
-	var jitter := Vector3(randf_range(-0.15, 0.15), 0.0, 0.0)
-	DamageNumber.spawn(get_parent(), global_position + Vector3.UP * 1.45 + jitter, damage)
+	if not soft:
+		_straw.global_position = point
+		_straw.restart()
+	var jitter := Vector3(randf_range(-0.3 if soft else -0.15, 0.3 if soft else 0.15), 0.0, 0.0)
+	DamageNumber.spawn(get_parent(), global_position + Vector3.UP * 1.45 + jitter, damage, color)
+
+
+## Cor por cima do boneco (frio e gelo).
+func set_tint(color: Color, amount: float) -> void:
+	for m in _mats:
+		m.set_shader_parameter("glow_color", color)
+		m.set_shader_parameter("glow", amount)
+
+
+## Congelado não balança.
+func set_frozen(value: bool) -> void:
+	_frozen = value
+	if value:
+		_tilt = 0.0
+		_tilt_vel = 0.0
 
 
 func _process(delta: float) -> void:

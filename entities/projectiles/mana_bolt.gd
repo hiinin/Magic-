@@ -27,6 +27,11 @@ var _trail: CPUParticles3D
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_build_visual()
+
+
+## Aparência do projétil (os de elemento trocam esta função).
+func _build_visual() -> void:
 	var mat := MagicFx.material()
 	mat.set_shader_parameter("energy", 1.7)
 	mat.set_shader_parameter("rim", 0.45)
@@ -64,7 +69,7 @@ func _process(delta: float) -> void:
 	if _dead:
 		return
 	# pulsa de leve (1 pixel a mais ou a menos)
-	_orb.scale = Vector3.ONE * (1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.03))
+	_pulse()
 	var step := minf(speed * delta, max_distance - _traveled)
 	var from := global_position
 	var to := from + direction * step
@@ -72,17 +77,33 @@ func _process(delta: float) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
 		global_position = hit.position
-		var body: Object = hit.collider
-		if body and body.has_method("take_hit"):
-			body.take_hit(damage, direction, hit.position)
-		MagicFx.impact(get_parent(), hit.position)
-		_die()
+		if _on_hit(hit.collider, hit.position, hit.rid):
+			_die()
+		else:
+			_traveled += from.distance_to(hit.position)
 		return
 	global_position = to
 	_traveled += step
 	if _traveled >= max_distance - 0.001:
-		MagicFx.fizzle(get_parent(), global_position)
+		_on_expire()
 		_die()
+
+
+func _pulse() -> void:
+	_orb.scale = Vector3.ONE * (1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.03))
+
+
+## Acertou algo. Devolve verdadeiro se o projétil acaba aqui.
+func _on_hit(body: Object, point: Vector3, _rid: RID) -> bool:
+	if body and body.has_method("take_hit"):
+		body.take_hit(damage, direction, point)
+	MagicFx.impact(get_parent(), point)
+	return true
+
+
+## Chegou no fim do alcance sem acertar.
+func _on_expire() -> void:
+	MagicFx.fizzle(get_parent(), global_position)
 
 
 ## Some na hora, mas deixa o rastro terminar antes de apagar o nó.

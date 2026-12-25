@@ -1,10 +1,10 @@
 // Monta um GIF animado com os quadros crus do tools/drag_gif.gd, ampliando
-// sem suavizar.   node tools/make_gif.js <quadros.raw> <saida.gif>
+// sem suavizar.   node tools/make_gif.js <quadros.raw> <saida.gif> [escala] [atraso]
 const fs = require('fs');
 
-const SCALE = 5;
-const DELAY = 9; // centésimos de segundo por quadro
-const [input, output] = process.argv.slice(2);
+const [input, output, scaleArg, delayArg] = process.argv.slice(2);
+const SCALE = Number(scaleArg || 5);
+const DELAY = Number(delayArg || 9); // centésimos de segundo por quadro
 const raw = fs.readFileSync(input);
 const w = raw.readUInt32LE(0), h = raw.readUInt32LE(4), count = raw.readUInt32LE(8);
 const size = w * h * 3;

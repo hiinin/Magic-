@@ -1,0 +1,134 @@
+class_name ElementHud
+extends CanvasLayer
+## Barra de baixo: os três elementos (1, 2, 3), o ataque, as habilidades
+## (Q, E, R) com a recarga e avisos curtos.
+
+const DESIGN := Vector2(1920, 1080)
+const SLOT := 92.0
+const BG := Color("140b1c")
+const FRAME := Color("4a3c6a")
+const TEXT := Color("f3e9d2")
+const MUTED := Color("a99ec0")
+
+var player: Player
+
+var _canvas: Control
+var _toast := ""
+var _toast_left := 0.0
+
+
+func _ready() -> void:
+	layer = 3
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_canvas = Control.new()
+	_canvas.size = DESIGN
+	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.draw.connect(_draw_hud)
+	add_child(_canvas)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+	player.caster.message.connect(show_message)
+	player.caster.changed.connect(func() -> void:
+		var list := player.caster.elements
+		if list.is_empty():
+			show_message("Mana pura")
+		elif list.size() == 1:
+			show_message("%s: elemento PURO" % Elements.TITLES[list[0]])
+		else:
+			var f := player.caster.fusion()
+			show_message("%s: %s + %s" % [Elements.TITLES[f], Elements.NAMES[list[0]], Elements.NAMES[list[1]]]))
+
+
+func show_message(text: String) -> void:
+	_toast = text
+	_toast_left = 2.6
+
+
+func _fit() -> void:
+	var win := get_viewport().get_visible_rect().size
+	var s := minf(win.x / DESIGN.x, win.y / DESIGN.y)
+	_canvas.scale = Vector2(s, s)
+	_canvas.position = Vector2((win.x - DESIGN.x * s) * 0.5, win.y - DESIGN.y * s).floor()
+
+
+func _process(delta: float) -> void:
+	_toast_left = maxf(0.0, _toast_left - delta)
+	_canvas.queue_redraw()
+
+
+func _draw_hud() -> void:
+	var caster := player.caster
+	var font := ThemeDB.fallback_font
+	var y := DESIGN.y - SLOT - 46.0
+
+	# elementos ligados
+	for i in Elements.ORDER.size():
+		var element := Elements.ORDER[i]
+		var rect := Rect2(560.0 + i * 74.0, y + 24.0, 64, 64)
+		var on := element in caster.elements
+		_box(rect, Elements.color(element) if on else FRAME, 0.95 if on else 0.6)
+		UiIcons.draw(_canvas, element, rect.position + Vector2(8, 8), 4.0, element, 1.0 if on else 0.4)
+		_label(font, _key(StringName("element_%d" % (i + 1))), Vector2(rect.position.x, rect.end.y + 24), 64, 20,
+				TEXT if on else MUTED)
+
+	# ataque + habilidades
+	var x := 830.0
+	var attack_element: StringName = &"mana" if caster.elements.is_empty() else caster.elements[0]
+	_slot(font, Vector2(x, y), &"attack", attack_element, attack_element, "Ataque", 0.0, 1.0)
+	if caster.elements.size() == 2:
+		# meio a meio: os dois elementos
+		UiIcons.draw(_canvas, caster.elements[1], Vector2(x + 40, y + 36), 4.0, caster.elements[1])
+	x += SLOT + 22.0
+	for slot: StringName in ElementCaster.SLOTS:
+		var id := caster.skill_id(slot)
+		var tint: StringName = &"mana"
+		var name := "—"
+		var left := 0.0
+		var total := 1.0
+		if id != &"":
+			tint = id if id in Elements.FUSIONS else StringName(String(id).split("_")[0])
+			name = caster.skill_name(id)
+			left = caster.cooldown_left(id)
+			total = Elements.COOLDOWNS[id]
+		_slot(font, Vector2(x, y), ElementCaster.ACTIONS[slot], id, tint, name, left, total)
+		x += SLOT + 22.0
+
+	_label(font, "%s: árvore de elementos" % _key(&"elements_menu"), Vector2(1310, y + 62), 420, 24, MUTED,
+			HORIZONTAL_ALIGNMENT_LEFT)
+	if _toast_left > 0.0:
+		_label(font, _toast, Vector2(360, y - 54), 1200, 34,
+				Color(TEXT, minf(1.0, _toast_left * 2.0)))
+
+
+func _slot(font: Font, pos: Vector2, action: StringName, icon: StringName, tint: StringName,
+		title: String, left: float, total: float) -> void:
+	var rect := Rect2(pos, Vector2(SLOT, SLOT))
+	var empty := icon == &""
+	_box(rect, FRAME if empty else Elements.color(tint, "dark" if left > 0.0 else "main"), 0.9)
+	if not empty:
+		UiIcons.draw(_canvas, icon, pos + Vector2(16, 16), 5.0, tint, 0.35 if left > 0.0 else 1.0)
+	if left > 0.0:
+		var h := SLOT * clampf(left / total, 0.0, 1.0)
+		_canvas.draw_rect(Rect2(pos.x, pos.y + SLOT - h, SLOT, h), Color(0, 0, 0, 0.55))
+		_label(font, str(ceili(left)), pos + Vector2(0, 60), SLOT, 38, TEXT)
+	_label(font, _key(action), pos + Vector2(0, -8), SLOT, 22, TEXT if not empty else MUTED)
+	_label(font, title, pos + Vector2(-20, SLOT + 22), SLOT + 40, 15, TEXT if not empty else MUTED)
+
+
+func _box(rect: Rect2, border: Color, alpha: float) -> void:
+	_canvas.draw_rect(rect, Color(BG, 0.82))
+	_canvas.draw_rect(rect.grow(-2), Color(border, alpha), false, 4.0)
+
+
+func _label(font: Font, text: String, pos: Vector2, width: float, size: int, color: Color,
+		align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
+	_canvas.draw_string_outline(font, pos, text, align, width, size, 6, Color(BG, color.a))
+	_canvas.draw_string(font, pos, text, align, width, size, color)
+
+
+func _key(action: StringName) -> String:
+	var event := InputSetup.get_binding(action, 0)
+	if event == null:
+		event = InputSetup.get_binding(action, 1)
+	var text := InputSetup.event_text(event)
+	return {"Mouse esquerdo": "Clique", "Mouse direito": "Clique dir."}.get(text, text)
