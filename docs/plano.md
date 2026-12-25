@@ -84,6 +84,17 @@ Direção que você pediu: nada de cartoon, inimigo tem que ser medonho.
 Os arquivos estão em `art/enemies/` e saem de `node tools/draw_sprites.js`.
 Ainda não spawnam no jogo e não têm animação nem poderes. O mago continua 3D.
 
+### Os mesmos inimigos em 3D
+
+Como o mago é 3D, os quatro também foram modelados em 3D
+(`entities/enemies/dark_models.gd`), com o mesmo desenho sombrio. A foto é do
+jogo rodando, mas eles ainda não spawnam. Refazer as fotos:
+`godot --path . --script res://tools/dark_3d_sheet.gd`.
+
+![Em 3D no jogo](imagens/basicos_3d_no_jogo.png)
+
+![2D e 3D lado a lado](imagens/basicos_3d.png)
+
 ### Mini-chefes e último chefão
 
 Tamanho que você pediu: **mini-chefe com pelo menos 3 vezes o mago** e **último chefão com 5 a 6 vezes**. Por enquanto são só modelos, para ver. O clima é o dos monstros do Tibia, com desenho próprio.
