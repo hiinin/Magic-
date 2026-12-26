@@ -5,10 +5,15 @@ extends Node
 ## A cena principal nunca pausa (o menu e a imagem continuam vivos); quem
 ## pausa é o mundo.
 
+const BasicTree := preload("res://systems/ui/basic_tree.gd")
+const CrystalMenu := preload("res://systems/ui/crystal_menu.gd")
+
 @onready var world: Node = $PixelView/WorldViewport/World
 
 var pause_menu: PauseMenu
 var element_tree: ElementTree
+var basic_tree: BasicTree
+var crystal_menu: CrystalMenu
 var element_hud: ElementHud
 
 
@@ -33,6 +38,22 @@ func _ready() -> void:
 	element_tree.player = player
 	element_tree.hud = element_hud
 	add_child(element_tree)
+	basic_tree = BasicTree.new()
+	basic_tree.name = "BasicTree"
+	basic_tree.player = player
+	basic_tree.hud = element_hud
+	add_child(basic_tree)
+	# o cristal do meio do mapa abre a escolha entre as duas
+	crystal_menu = CrystalMenu.new()
+	crystal_menu.name = "CrystalMenu"
+	crystal_menu.player = player
+	crystal_menu.hud = element_hud
+	crystal_menu.crystal = world.get_node("TreeCrystal")
+	crystal_menu.camera = world.get_node("PixelCamera")
+	crystal_menu.element_tree = element_tree
+	crystal_menu.basic_tree = basic_tree
+	add_child(crystal_menu)
+	element_hud.crystal = crystal_menu.crystal
 
 
 func _unhandled_input(event: InputEvent) -> void:

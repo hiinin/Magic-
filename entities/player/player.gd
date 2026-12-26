@@ -54,6 +54,7 @@ signal dash_recharged
 signal attacked(bolt: ManaBolt)
 
 const GHOST_SHADER := preload("res://shaders/dash_ghost.gdshader")
+const MageTalents := preload("res://systems/talents/mage_talents.gd")
 ## Grupo das silhuetas do rastro (para achar todas, por exemplo nos testes).
 const TRAIL_GROUP := &"dash_trail"
 ## Velocidade enquanto finca o pé (parte da normal).
@@ -65,6 +66,7 @@ var _dash_left := 0.0
 var _dash_dir := Vector3.FORWARD
 var _iframes_left := 0.0
 var _cooldown_left := 0.0
+var _dashes := 1        # dashes guardados
 var _trail_timer := 0.0
 var _ghost_mats: Array[ShaderMaterial] = []
 var _puff: CPUParticles3D
@@ -72,10 +74,15 @@ var _sparkle: CPUParticles3D
 
 ## Elementos, habilidades e recargas.
 var caster: ElementCaster
-## Valores sem elemento (os elementos mudam os de cima).
+## Árvore básica: velocidade, dash e tiro.
+var talents := MageTalents.new()
+## Valores sem elemento nem árvore (os dois mudam os de cima).
 var base_speed := 0.0
 var base_dash_cooldown := 0.0
 var base_attack_interval := 0.0
+var base_attack_range := 0.0
+## Alcance a mais do ataque, para os golpes que não usam attack_range.
+var reach_mult := 1.0
 ## Multiplica a velocidade (conjurando um feixe, anda devagar).
 var move_mult := 1.0
 var _plant_left := 0.0  # descarregando uma magia, o mago finca o pé
@@ -85,6 +92,9 @@ var _trail_count := 0
 
 var _attack_cd := 0.0
 var _attack_buffer := 0.0
+var _shots := 0         # ataques até o Quinto Tiro
+var _passing := {}      # Passo Fantasma: quem ele está atravessando
+var _ghosted := {}      # Passo Fantasma: quem já levou dano neste dash
 var _aim_yaw := 0.0
 var _aim_face_left := 0.0
 var _aim_with_pad := false
@@ -103,10 +113,12 @@ func _ready() -> void:
 	base_speed = speed
 	base_dash_cooldown = dash_cooldown
 	base_attack_interval = attack_interval
+	base_attack_range = attack_range
 	caster = ElementCaster.new()
 	caster.name = "Elements"
 	caster.player = self
 	add_child(caster)
+	talents.changed.connect(caster.refresh_stats)
 	_warm_up_shaders()
 
 
@@ -181,19 +193,16 @@ func is_dashing() -> bool:
 
 
 func is_dash_ready() -> bool:
-	return _cooldown_left <= 0.0 and not is_dashing()
+	return _dashes > 0 and not is_dashing()
 
 
 func _process(delta: float) -> void:
 	_iframes_left = maxf(0.0, _iframes_left - delta)
 	_plant_left = maxf(0.0, _plant_left - delta)
-	var was_cooling := _cooldown_left > 0.0
-	_cooldown_left = maxf(0.0, _cooldown_left - delta)
-	if was_cooling and _cooldown_left <= 0.0:
-		_on_dash_recharged()
+	_recharge_dash(delta)
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 
-	if Input.is_action_just_pressed("dash") and _cooldown_left <= 0.0 and not is_dashing():
+	if Input.is_action_just_pressed("dash") and is_dash_ready():
 		_start_dash(input)
 
 	if is_dashing():
@@ -202,6 +211,7 @@ func _process(delta: float) -> void:
 		# no último quadro anda só o pedaço que falta (distância sempre igual)
 		velocity = _dash_dir * (dash_distance / dash_time) * (step / maxf(delta, 0.0001))
 		move_and_slide()
+		_ghost_hits()
 		if not is_dashing():
 			velocity = _dash_dir * speed  # sai do dash já andando
 			caster.dash_finished(_dash_from, global_position * Vector3(1, 0, 1))
@@ -211,6 +221,8 @@ func _process(delta: float) -> void:
 		velocity = velocity.move_toward(wish, rate * delta)
 		move_and_slide()
 	global_position.y = 0.0
+	if not is_dashing() and not _passing.is_empty():
+		_release_passed()
 
 	# ataque básico: funciona andando, parado e no meio do dash
 	_update_attack(delta)
@@ -246,7 +258,22 @@ func _update_attack(delta: float) -> void:
 		_fire()
 
 
-## Dispara uma bolinha de mana na direção da mira.
+## Recarrega um dash de cada vez, até encher.
+func _recharge_dash(delta: float) -> void:
+	var most := talents.max_dashes()
+	if _dashes >= most:
+		_dashes = most
+		_cooldown_left = 0.0
+		return
+	_cooldown_left = maxf(0.0, _cooldown_left - delta)
+	if _cooldown_left <= 0.0:
+		_dashes += 1
+		if _dashes < most:
+			_cooldown_left = dash_cooldown
+		_on_dash_recharged()
+
+
+## Um ataque na direção da mira (a árvore básica pode somar um segundo tiro).
 func _fire() -> void:
 	var dir := aim_direction()
 	_attack_cd = attack_interval
@@ -254,18 +281,40 @@ func _fire() -> void:
 	_aim_yaw = atan2(dir.x, dir.z)
 	_aim_face_left = 0.35
 	model.rotation.y = _aim_yaw  # vira na hora: o disparo sai do lado certo
-	if caster.fusion() != Elements.VAPOR:  # o sopro é contínuo: tremeria sem parar
+	var steam := caster.fusion() == Elements.VAPOR
+	if not steam:  # o sopro é contínuo: tremeria sem parar
 		PixelCamera.push(dir, 1.6)
+
+	var power := 1.0
+	if talents.has(MageTalents.QUINTO):
+		_shots += 1
+		if _shots >= 5:
+			_shots = 0
+			power = MageTalents.STRONG_SHOT
+			PixelCamera.push(dir, 4.0)
+			var look: StringName = &"mana" if caster.elements.is_empty() else (
+					caster.elements[0] if caster.is_pure() else caster.fusion())
+			ElementFx.shockwave(get_parent(), global_position, 1.0, look, 0.25)
+	_shoot(dir, power)
+	if talents.has(MageTalents.TIRO_DUPLO):
+		var second := -dir if steam else dir
+		ElementFx.after(self, MageTalents.SECOND_DELAY, func() -> void:
+			_shoot(second, power * MageTalents.SECOND_SHOT, false))
+
+
+## Um tiro. `power` multiplica o dano; `gesture` = o mago faz o golpe.
+func _shoot(dir: Vector3, power := 1.0, gesture := true) -> void:
 	if not caster.elements.is_empty():
-		attacked.emit(caster.basic_attack(dir))
+		attacked.emit(caster.basic_attack(dir, power, gesture))
 		return
-	model.cast()
+	if gesture:
+		model.cast()
 
 	var bolt := ManaBolt.new()
 	bolt.direction = dir
 	bolt.speed = attack_speed
 	bolt.max_distance = attack_range
-	bolt.damage = attack_damage
+	bolt.damage = roundi(attack_damage * power)
 	bolt.exclude.append(get_rid())
 	# sai do centro do mago (o alcance conta daqui); o corpo dele esconde o
 	# primeiro instante
@@ -348,11 +397,42 @@ func _start_dash(input: Vector2) -> void:
 	_dash_from = global_position * Vector3(1, 0, 1)
 	_dash_left = dash_time
 	_iframes_left = dash_iframes
-	_cooldown_left = dash_cooldown
+	if _cooldown_left <= 0.0:  # com um já recarregando, o tempo dele continua
+		_cooldown_left = dash_cooldown
+	_dashes -= 1
+	_ghosted.clear()
+	if talents.has(MageTalents.FANTASMA):
+		for t: Node3D in Combat.in_radius(self, global_position, dash_distance + 1.0):
+			if t is PhysicsBody3D and not _passing.has(t):
+				_passing[t] = true
+				add_collision_exception_with(t)
 	_trail_timer = 0.0
 	_puff.global_position = global_position + Vector3.UP * 0.08
 	_puff.direction = -_dash_dir + Vector3.UP * 0.4
 	_puff.restart()
+
+
+## Passo Fantasma: fere, uma vez por dash, quem o mago atravessa.
+func _ghost_hits() -> void:
+	if _passing.is_empty():
+		return
+	var element: StringName = &"" if caster.elements.is_empty() else caster.elements[0]
+	for t: Node3D in Combat.in_radius(self, global_position, 0.5):
+		if _passing.has(t) and not _ghosted.has(t):
+			_ghosted[t] = true
+			Combat.hit(t, MageTalents.GHOST_DAMAGE, element, _dash_dir)
+			MagicFx.impact(get_parent(), t.global_position + Vector3.UP * 0.8)
+
+
+## Volta a trombar com quem ficou para trás (se o dash parou em cima de
+## alguém, só depois de o mago sair de dentro dele).
+func _release_passed() -> void:
+	for t: Variant in _passing.keys():
+		if not is_instance_valid(t):
+			_passing.erase(t)
+		elif Combat.flat_distance(t.global_position, global_position) > 0.7:
+			remove_collision_exception_with(t)
+			_passing.erase(t)
 
 
 ## Dash de volta: o mago brilha e solta faíscas, na cor do rastro.

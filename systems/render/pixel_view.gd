@@ -64,6 +64,11 @@ func mouse_to_world(height: float) -> Variant:
 	return Plane(Vector3.UP, height).intersects_ray(from, dir)
 
 
+## Onde um ponto do mundo aparece na janela (o contrário de mouse_to_world).
+func world_to_screen(point: Vector3) -> Vector2:
+	return get_global_transform() * (camera.unproject_position(point) * pixel_scale + _draw_offset())
+
+
 func _draw_offset() -> Vector2:
 	var sub := camera.subpixel if camera else Vector2.ZERO
 	return ((Vector2(-sub.x, sub.y) - Vector2.ONE) * pixel_scale).round()

@@ -11,11 +11,13 @@ const RAIO := Elements.RAIO
 
 
 ## Ataque: um disco que atravessa tudo, vai até o fim e volta para o mago.
-static func attack(world: Node3D, player: Player, dir: Vector3, area: float) -> void:
+static func attack(world: Node3D, player: Player, dir: Vector3, area: float, power := 1.0) -> void:
 	var disc := FrostDisc.new()
 	disc.player = player
 	disc.direction = dir
 	disc.area = area
+	disc.power = power
+	disc.reach = FrostDisc.RANGE * player.reach_mult
 	world.add_child(disc)
 	disc.global_position = ElementFx.on_floor(player.global_position) + Vector3.UP * player.attack_height + dir * 0.5
 	MagicFx.muzzle(world, disc.global_position + dir * 0.2, E)
@@ -29,6 +31,8 @@ class FrostDisc extends Node3D:
 	var player: Player
 	var direction := Vector3.FORWARD
 	var area := 1.0
+	var power := 1.0
+	var reach := RANGE
 	var _t := 0.0
 	var _gone := 0.0
 	var _back := false
@@ -56,7 +60,7 @@ class FrostDisc extends Node3D:
 		if not _back:
 			# sai rápido e freia até parar na ponta
 			var k := minf(_t / GO, 1.0)
-			var goal := RANGE * (1.0 - (1.0 - k) * (1.0 - k))
+			var goal := reach * (1.0 - (1.0 - k) * (1.0 - k))
 			var free := Combat.reach_to_wall(self, global_position, direction, goal - _gone + 0.3, player) - 0.3
 			var step := minf(goal - _gone, maxf(free, 0.0))
 			global_position += direction * step
@@ -84,11 +88,11 @@ class FrostDisc extends Node3D:
 				continue
 			_hit[t] = true
 			var dir := direction if not _back else -direction
-			Combat.hit(t, 8.0, RAIO if _back else GELO, dir)
+			Combat.hit(t, 8.0 * power, RAIO if _back else GELO, dir)
 			StormSpells.spark(get_parent(), t.global_position + Vector3.UP * 0.8, E)
 			if _back:
 				StormSpells.scatter_arcs(get_parent(), t.global_position, 2.8 * area, 1, [t], E,
-						func(n: Node3D) -> void: Combat.hit(n, 5.0, RAIO, Vector3.ZERO, true, true))
+						func(n: Node3D) -> void: Combat.hit(n, 5.0 * power, RAIO, Vector3.ZERO, true, true))
 
 
 ## Estacas + raio: cinco cristais cercam a mira e prendem todos numa jaula de raios.

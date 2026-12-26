@@ -95,10 +95,7 @@ func _apply() -> void:
 	Combat.freeze_time = 3.0 if pure and elements[0] == Elements.GELO else 2.0
 	Combat.fusion = fusion()
 
-	var conductor := pure and elements[0] == Elements.RAIO
-	player.speed = player.base_speed * (1.18 if conductor else 1.0)
-	player.dash_cooldown = 1.0 if conductor else player.base_dash_cooldown
-	player.attack_interval = attack_interval()
+	refresh_stats()
 	player.set_trail_colors(elements)
 	player.model.set_elements(elements)
 
@@ -109,6 +106,17 @@ func _apply() -> void:
 	elif not frost and _orbit:
 		_orbit.queue_free()
 		_orbit = null
+
+
+## Velocidade, dash e ataque: o elemento dá a base e a árvore básica soma.
+func refresh_stats() -> void:
+	var talents := player.talents
+	var conductor := is_pure() and elements[0] == Elements.RAIO
+	player.speed = player.base_speed * (1.18 if conductor else 1.0) * talents.speed_mult()
+	player.dash_cooldown = talents.dash_cooldown(1.0 if conductor else player.base_dash_cooldown)
+	player.attack_interval = attack_interval() / talents.rate_mult()
+	player.reach_mult = talents.reach_mult()
+	player.attack_range = player.base_attack_range * player.reach_mult
 
 
 ## Tempo entre ataques conforme os elementos.
@@ -174,34 +182,36 @@ func attack_name() -> String:
 
 
 ## Ataque básico com elemento. Devolve o projétil, ou null para os que não
-## são projétil (raio, sopro de vapor, disco).
-func basic_attack(dir: Vector3) -> ManaBolt:
+## são projétil (raio, sopro de vapor, disco). `power` multiplica o dano (tiro
+## forte ou segundo tiro) e `gesture` = o corpo faz o golpe.
+func basic_attack(dir: Vector3, power := 1.0, gesture := true) -> ManaBolt:
 	var world: Node3D = player.get_parent()
 	var origin := ElementFx.on_floor(player.global_position)
-	var area := area_of(ATTACK)
+	var area := area_of(ATTACK) * (Player.MageTalents.STRONG_AREA if power > 1.0 else 1.0)
 	var pure := is_pure()
 	var shot := _shot
 	_shot += 1
-	player.model.cast(-1 if pure else 0)  # na fusão os dois cajados batem juntos
+	if gesture:
+		player.model.cast(-1 if pure else 0)  # na fusão os dois cajados batem juntos
 
 	match fusion():
 		Elements.PLASMA:
 			var orb := PlasmaSpells.attack(world, player.model, origin, player.attack_height, dir,
-					player.attack_range, shot, area)
+					player.attack_range, shot, area, power)
 			orb.exclude.append(player.get_rid())
 			world.add_child(orb)
 			return orb
 		Elements.VAPOR:
-			SteamSpells.attack(world, player, dir, shot, area)
+			SteamSpells.attack(world, player, dir, shot, area, power)
 			return null
 		Elements.TORMENTA:
-			TempestSpells.attack(world, player, dir, area)
+			TempestSpells.attack(world, player, dir, area, power)
 			return null
 
 	var element := elements[0]
 	MagicFx.muzzle(world, origin + Vector3.UP * (player.attack_height + 0.15) + dir * 0.55, element)
 	if element == Elements.RAIO:
-		StormSpells.attack(world, player.model.staff_tip(), origin, dir, player.attack_range, 9.0, 5, area)
+		StormSpells.attack(world, player.model.staff_tip(), origin, dir, player.attack_range, 9.0 * power, 5, area)
 		return null
 
 	var bolt: ElementBolt
@@ -213,12 +223,12 @@ func basic_attack(dir: Vector3) -> ManaBolt:
 		bolt.max_distance = player.attack_range
 		if element == Elements.FOGO:
 			bolt.speed = 12.0
-			bolt.damage = 14
+			bolt.damage = roundi(14 * power)
 			bolt.blast = 1.8 * area
-			bolt.burning_ground = true
+			bolt.burning_ground = power >= 1.0
 		else:
 			bolt.speed = 18.0
-			bolt.damage = 10
+			bolt.damage = roundi(10 * power)
 			bolt.pierce = 2
 			bolt.width = 0.35 * (area - 1.0)
 		bolt.exclude.append(player.get_rid())

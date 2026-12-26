@@ -12,19 +12,19 @@ const RAIO := Elements.RAIO
 
 ## Ataque: esfera que explode e solta arcos nos vizinhos.
 static func attack(world: Node3D, model: MageModel, origin: Vector3, height: float, dir: Vector3, reach: float,
-		shot: int, area: float) -> ElementBolt:
+		shot: int, area: float, power := 1.0) -> ElementBolt:
 	var bolt := ElementBolt.new()
 	bolt.element = E
 	bolt.mark = FOGO if shot % 2 == 0 else RAIO
 	bolt.direction = dir
 	bolt.speed = 14.0
-	bolt.damage = 13
+	bolt.damage = roundi(13 * power)
 	bolt.max_distance = reach
 	bolt.blast = 1.2 * area
 	var other: StringName = RAIO if shot % 2 == 0 else FOGO
 	bolt.on_blast = func(pos: Vector3) -> void:
 		StormSpells.scatter_arcs(world, pos, bolt.blast + 2.4 * area, 2, Combat.in_radius(world, pos, bolt.blast), E,
-				func(t: Node3D) -> void: Combat.hit(t, 7.0, other, Combat.away(pos, t)))
+				func(t: Node3D) -> void: Combat.hit(t, 7.0 * power, other, Combat.away(pos, t)))
 	bolt.position = world.to_local(origin + Vector3.UP * height)
 	# os dois cajados alimentam a esfera
 	var muzzle := origin + Vector3.UP * (height + 0.1) + dir * 0.7

@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://entities/player/player.tscn" id="2_player"]
 [ext_resource type="Script" path="res://systems/render/pixel_camera.gd" id="3_cam"]
 [ext_resource type="Script" path="res://entities/dummy/training_dummy.gd" id="4_dummy"]
+[ext_resource type="Script" path="res://systems/map/tree_crystal.gd" id="5_crystal"]
 
 [sub_resource type="Environment" id="Environment_cave"]
 background_mode = 1
@@ -33,6 +34,10 @@ environment = SubResource("Environment_cave")
 script = ExtResource("1_cave")
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="TreeCrystal" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.6)
+script = ExtResource("5_crystal")
 
 [node name="TrainingDummy" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -2.5)

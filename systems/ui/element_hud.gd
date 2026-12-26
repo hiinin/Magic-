@@ -11,6 +11,8 @@ const TEXT := Color("f3e9d2")
 const MUTED := Color("a99ec0")
 
 var player: Player
+## Cristal do meio do mapa: perto dele aparece a tecla de interagir.
+var crystal: Node3D
 
 var _canvas: Control
 var _toast := ""
@@ -94,6 +96,10 @@ func _draw_hud() -> void:
 
 	_label(font, "%s: árvore de elementos" % _key(&"elements_menu"), Vector2(1310, y + 62), 420, 24, MUTED,
 			HORIZONTAL_ALIGNMENT_LEFT)
+	if crystal and crystal.near and PixelView.current:
+		var at := PixelView.current.world_to_screen(crystal.global_position + Vector3.UP * 2.3)
+		at = (at - _canvas.position) / _canvas.scale
+		_label(font, "%s: abrir o cristal" % _key(&"interact"), at - Vector2(250, 0), 500, 30, TEXT)
 	if _toast_left > 0.0:
 		_label(font, _toast, Vector2(360, y - 54), 1200, 34,
 				Color(TEXT, minf(1.0, _toast_left * 2.0)))

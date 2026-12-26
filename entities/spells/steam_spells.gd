@@ -14,11 +14,13 @@ const SPREAD := 0.34
 
 
 ## Ataque: um jato contínuo em cone, curto e largo, que pega todo mundo.
-static func attack(world: Node3D, player: Player, dir: Vector3, shot: int, area: float) -> void:
+static func attack(world: Node3D, player: Player, dir: Vector3, shot: int, area: float,
+		power := 1.0) -> void:
+	var length := 5.4 * area * player.reach_mult
 	var origin := ElementFx.on_floor(player.global_position)
 	var muzzle := origin + Vector3.UP * player.attack_height + dir * 0.6
-	var reach := Combat.reach_to_wall(world, origin + Vector3.UP * player.attack_height, dir, 5.4 * area, player)
-	var drawn := 5.4 * area - 0.6
+	var reach := Combat.reach_to_wall(world, origin + Vector3.UP * player.attack_height, dir, length, player)
+	var drawn := length - 0.6
 	var sheet := SheetFx.pick(&"vapor_sopro", drawn)
 	SheetFx.play(world, sheet, muzzle, STEAM.merged({direction = dir, reach = true, stand = 0.0, bias = 0.3,
 			stretch = drawn / SheetFx.size_of(sheet)}))
@@ -30,7 +32,7 @@ static func attack(world: Node3D, player: Player, dir: Vector3, shot: int, area:
 		if along <= 0.0 or along > reach + 0.3 or (to - dir * along).length() > along * tan(SPREAD) + 0.35:
 			continue
 		# três toques de um lado, três do outro: fogo e gelo se encontram
-		Combat.hit(t, 7.0, FOGO if shot % 6 < 3 else GELO, dir, true, shot % 2 == 0)
+		Combat.hit(t, 7.0 * power, FOGO if shot % 6 < 3 else GELO, dir, true, shot % 2 == 0)
 		if shot % 2 == 1:
 			StormSpells.spark(world, t.global_position + Vector3.UP * 0.8, E)
 

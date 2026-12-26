@@ -138,6 +138,12 @@ dois ao mesmo tempo: um só fica bem mais forte; dois trocam o ataque, a Q, a E 
 a R por golpes próprios da fusão e ganham reação. A árvore, as teclas, a área das
 magias e os números estão em [elementos.md](elementos.md).
 
+## Árvore básica
+
+O cristal no meio do mapa abre a escolha entre a árvore de elementos e a básica
+(movimento, tiro e destino). Os nós, o que já funciona e o que espera vida, almas e
+caça-níquel estão em [arvore-basica.md](arvore-basica.md).
+
 ## Ferramentas para fazer modelos 3D
 
 Hoje os modelos são montados por código no próprio Godot e a câmera do jogo já os pixeliza: não precisa instalar nada. Se quiser modelos mais detalhados ou com animação feita à mão:
