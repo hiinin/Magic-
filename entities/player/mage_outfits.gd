@@ -1,5 +1,4 @@
 @tool
-class_name MageOutfits
 extends RefCounted
 ## Monta o corpo de cada um dos sete magos. O jogo desenha 1 bloco em 24
 ## pixels, então o que conta é a silhueta: cabeça, ombros, costas e barra.

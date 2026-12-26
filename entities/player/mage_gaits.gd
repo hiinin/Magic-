@@ -1,5 +1,4 @@
 @tool
-class_name MageGaits
 extends RefCounted
 ## O jeito de andar (e de ficar parado) de cada mago. Só o visual muda: todos
 ## andam na mesma velocidade de antes.

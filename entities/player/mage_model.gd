@@ -12,6 +12,10 @@ extends Node3D
 ## o modelo na hora (também no editor).
 
 const TOON := preload("res://shaders/toon_char.gdshader")
+# Carregados pelo caminho, sem class_name: assim o jogo abre mesmo que o editor
+# ainda não tenha registrado os arquivos.
+const MageOutfits := preload("res://entities/player/mage_outfits.gd")
+const MageGaits := preload("res://entities/player/mage_gaits.gd")
 const WAIST_Y := 0.46     # altura da cintura
 const GRIP := 0.55        # altura em que a mão segura o cajado
 const ARM := 0.31         # comprimento do braço
