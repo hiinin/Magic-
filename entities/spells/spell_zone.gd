@@ -18,18 +18,10 @@ var _next := 0.0
 var _count := 0
 
 
-## Zona redonda já com a marca no chão. `mode` < 0: sem marca.
+## Zona redonda. Quem chama desenha o que se vê, com o mesmo raio.
 static func spawn(parent: Node, pos: Vector3, r: float, time: float, every: float, dmg: float,
-		elem: StringName, mode := -1) -> SpellZone:
-	var z := line(parent, [pos], r, time, every, dmg, elem)
-	if mode >= 0:
-		var a := Elements.color(elem)
-		var b := Elements.color(elem, "dark")
-		if mode == ElementFx.Ground.FROST:
-			a = Color(0.75, 0.93, 1.0)
-			b = Elements.color(elem)
-		ElementFx.ground(parent, pos, r, mode, a, b, time)
-	return z
+		elem: StringName) -> SpellZone:
+	return line(parent, [pos], r, time, every, dmg, elem)
 
 
 static func line(parent: Node, pts: Array, r: float, time: float, every: float, dmg: float,

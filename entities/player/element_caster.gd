@@ -1,8 +1,12 @@
 class_name ElementCaster
 extends Node
-## Os elementos do mago: quais estão ligados, o ataque básico de cada um, as
-## habilidades (Q, E, R) com recarga, o efeito no dash e os atributos que
-## mudam. Filho do Player.
+## Os elementos do mago: quais estão ligados, o ataque básico, as habilidades
+## (Q, E, R) com recarga, o efeito no dash e os atributos que mudam. Com dois
+## elementos os golpes são outros: os da fusão. Filho do Player.
+##
+## Área: todo golpe pega o tamanho em area_of(id) na hora de sair e usa esse
+## mesmo número no dano e no desenho. Uma melhoria futura só precisa mexer em
+## Player.spell_area (tudo) ou em area_bonus[id] (um golpe só).
 
 signal changed
 signal message(text: String)
@@ -10,19 +14,31 @@ signal casted(id: StringName)
 
 const SLOTS: Array[StringName] = [&"q", &"e", &"r"]
 const ACTIONS := {&"q": &"skill_q", &"e": &"skill_e", &"r": &"ultimate"}
+## Ids do ataque e do dash em area_of / area_bonus.
+const ATTACK := &"ataque"
+const DASH := &"dash"
 const TOGGLES := {&"element_1": Elements.RAIO, &"element_2": Elements.FOGO, &"element_3": Elements.GELO}
 
 var player: Player
 var elements: Array[StringName] = []
 
+## Área a mais de um golpe só: 0.3 = 30% maior, por cima da área geral.
+var area_bonus := {}
+
 var _cooldowns := {}
-var _hand := -1        # próxima mão na fusão
+var _shot := 0         # ataques já feitos com estes elementos
 var _orbit: OrbitShards
 var _slow_left := 0.0
+var _change: Node3D    # efeitos da última troca de elementos
 
 
 func is_pure() -> bool:
 	return elements.size() == 1
+
+
+## Tamanho da área de um golpe (id da habilidade, ATTACK ou DASH). 1 = normal.
+func area_of(id: StringName) -> float:
+	return Combat.area_mult * (1.0 + area_bonus.get(id, 0.0))
 
 
 func fusion() -> StringName:
@@ -52,7 +68,7 @@ func set_elements(list: Array) -> void:
 		return
 	elements = clean
 	_cooldowns.clear()
-	_hand = -1
+	_shot = 0
 	_apply()
 	_transform_fx()
 	changed.emit()
@@ -85,84 +101,112 @@ func _apply() -> void:
 func attack_interval() -> float:
 	if elements.is_empty():
 		return player.base_attack_interval
-	if elements.size() == 2:
-		return 0.27
+	match fusion():
+		Elements.PLASMA: return 0.34
+		Elements.VAPOR: return 0.2
+		Elements.TORMENTA: return 0.42
 	match elements[0]:
 		Elements.FOGO: return 0.42
 		Elements.RAIO: return 0.26
 		_: return 0.35
 
 
-## Explosão de transformação em volta do mago.
+## Explosão de transformação em volta do mago: um golpe de cada elemento e, na
+## fusão, o dos dois juntos.
 func _transform_fx() -> void:
-	var world := player.get_parent()
-	var pos := player.global_position * Vector3(1, 0, 1)
-	var ids: Array = [&"mana"] if elements.is_empty() else elements.duplicate()
+	# com a árvore aberta o jogo está parado: só a última troca aparece ao voltar
+	if is_instance_valid(_change):
+		_change.queue_free()
+	var world := Node3D.new()
+	_change = world
+	player.get_parent().add_child(world)
+	get_tree().create_timer(2.0, false).timeout.connect(world.queue_free)
+	var pos := ElementFx.on_floor(player.global_position)
+	var last: StringName = &"mana" if elements.is_empty() else (fusion() if elements.size() == 2 else elements[0])
+	if elements.is_empty():
+		for p in SheetFx.ring(pos + Vector3.UP * 0.6, 0.6, 1.0):
+			SheetFx.play(world, &"mana_estalo", p, {stand = 0.0, delay = randf() * 0.1})
+	for i in elements.size():
+		# na fusão cada elemento ocupa metade da volta
+		var ring := SheetFx.ring(pos, 0.95, 0.75)
+		var half := PackedVector3Array()
+		for k in ring.size():
+			if elements.size() == 1 or k % 2 == i:
+				half.append(ring[k])
+		match elements[i]:
+			Elements.FOGO: SheetFx.many(world, &"fogo_labareda", half)
+			Elements.GELO: SheetFx.many(world, &"gelo_cristal_p", half, {time = 0.25})
+			Elements.RAIO:
+				SheetFx.play(world, &"raio_queda", pos, {bias = 0.6})
+				for p in half:
+					SheetFx.play(world, &"raio_estalo", p + Vector3.UP * 0.4, {stand = 0.0, delay = randf() * 0.12})
 	if elements.size() == 2:
-		ids.append(fusion())
-	for i in ids.size():
-		var id: StringName = ids[i]
-		var column := ElementFx.particles([Elements.color(id, "core"), Elements.color(id),
-				Color(Elements.color(id, "dark"), 0.0)], 34, 0.7, 0.18, ElementFx.Shape.DIAMOND, 1.7)
-		column.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-		column.emission_ring_axis = Vector3.UP
-		column.emission_ring_radius = 0.55 + i * 0.12
-		column.emission_ring_inner_radius = 0.35
-		column.emission_ring_height = 0.2
-		column.direction = Vector3.UP
-		column.spread = 4.0
-		column.initial_velocity_min = 2.0
-		column.initial_velocity_max = 5.5
-		column.explosiveness = 0.6
-		column.local_coords = false
-		ElementFx.shrink(column, 1.0, 0.1)
-		ElementFx.puff(world, pos + Vector3.UP * 0.15, column)
-		ElementFx.shockwave(world, pos, 1.3 + i * 0.6, id, 0.35 + i * 0.08)
-	ElementFx.light(world, pos + Vector3.UP * 1.2, Elements.color(ids[-1]), 6.0, 6.0, 0.6)
+		SheetFx.play(world, StringName(String(last) + "_explosao_p"), pos,
+				{delay = 0.14, bias = -0.3}.merged(ElementFx.STEAM if last == Elements.VAPOR else {}))
+	ElementFx.shockwave(world, pos, 1.6, last, 0.4)
+	ElementFx.light(world, pos + Vector3.UP * 1.2, Elements.color(last), 6.0, 6.0, 0.6)
 	PixelCamera.shake(2.0, 0.2)
 
 
 # ---------------------------------------------------------------- ataque
 
-## Ataque básico com elemento. Devolve o projétil, ou null (raio).
-func basic_attack(dir: Vector3) -> ManaBolt:
-	var hand := -1
-	var element := elements[0]
-	if elements.size() == 2:
-		# na fusão os cajados alternam
-		hand = _hand
-		element = elements[0] if hand < 0 else elements[1]
-		_hand = -_hand
-	var pure := is_pure()
-	player.model.cast(hand)
-	var world: Node3D = player.get_parent()
-	var origin := player.global_position * Vector3(1, 0, 1)
-	var muzzle := origin + Vector3.UP * (player.attack_height + 0.15) + dir * 0.55
-	MagicFx.burst(world, muzzle, 0.55, 0.14, 4, Elements.color(element, "core"), Elements.color(element))
-	ElementFx.light(world, muzzle, Elements.color(element), 2.0, 3.0, 0.15)
+## Nome do ataque básico de agora (para a barra e a árvore).
+func attack_name() -> String:
+	if elements.is_empty():
+		return "Mana"
+	if is_pure():
+		return Elements.NODES[elements[0]][6].name
+	return Elements.FUSIONS[fusion()].attack.name
 
+
+## Ataque básico com elemento. Devolve o projétil, ou null para os que não
+## são projétil (raio, sopro de vapor, disco).
+func basic_attack(dir: Vector3) -> ManaBolt:
+	var world: Node3D = player.get_parent()
+	var origin := ElementFx.on_floor(player.global_position)
+	var area := area_of(ATTACK)
+	var pure := is_pure()
+	var shot := _shot
+	_shot += 1
+	player.model.cast(-1 if pure else 0)  # na fusão os dois cajados batem juntos
+
+	match fusion():
+		Elements.PLASMA:
+			var orb := PlasmaSpells.attack(world, player.model, origin, player.attack_height, dir,
+					player.attack_range, shot, area)
+			orb.exclude.append(player.get_rid())
+			world.add_child(orb)
+			return orb
+		Elements.VAPOR:
+			SteamSpells.attack(world, player, dir, shot, area)
+			return null
+		Elements.TORMENTA:
+			TempestSpells.attack(world, player, dir, area)
+			return null
+
+	var element := elements[0]
+	MagicFx.muzzle(world, origin + Vector3.UP * (player.attack_height + 0.15) + dir * 0.55, element)
 	if element == Elements.RAIO:
-		StormSpells.attack(world, player.model.staff_tip(hand), origin, dir, player.attack_range,
-				9.0, 5 if pure else 2)
+		StormSpells.attack(world, player.model.staff_tip(), origin, dir, player.attack_range, 9.0, 5, area)
 		return null
 
 	var bolt: ElementBolt
-	var angles := [0.0]
-	if element == Elements.GELO and pure:
-		angles = [0.0, 0.2, -0.2]
-	for angle: float in angles:
+	for angle: float in ([0.0] if element == Elements.FOGO else [0.0, 0.2, -0.2]):
 		bolt = ElementBolt.new()
 		bolt.element = element
+		bolt.mark = element
 		bolt.direction = dir.rotated(Vector3.UP, angle)
 		bolt.max_distance = player.attack_range
 		if element == Elements.FOGO:
 			bolt.speed = 12.0
 			bolt.damage = 14
-			bolt.blast = 1.8 if pure else 1.1
-			bolt.burning_ground = pure
+			bolt.blast = 1.8 * area
+			bolt.burning_ground = true
 		else:
 			bolt.speed = 18.0
 			bolt.damage = 10
+			bolt.pierce = 2
+			bolt.width = 0.35 * (area - 1.0)
 		bolt.exclude.append(player.get_rid())
 		bolt.position = world.to_local(origin + Vector3.UP * player.attack_height)
 		world.add_child(bolt)
@@ -175,14 +219,13 @@ func basic_attack(dir: Vector3) -> ManaBolt:
 func skill_id(slot: StringName) -> StringName:
 	if elements.is_empty():
 		return &""
-	var first := String(elements[0])
+	if is_pure():
+		return StringName("%s_%s" % [elements[0], slot])
+	# fusão: Q = a do primeiro elemento transformada, E = a do segundo
 	match slot:
-		&"q":
-			return StringName(first + "_q")
-		&"e":
-			return StringName(first + "_e") if is_pure() else StringName(String(elements[1]) + "_q")
-		_:
-			return StringName(first + "_r") if is_pure() else fusion()
+		&"q": return StringName("%s_%s" % [fusion(), elements[0]])
+		&"e": return StringName("%s_%s" % [fusion(), elements[1]])
+		_: return fusion()
 
 
 func skill_name(id: StringName) -> String:
@@ -191,8 +234,10 @@ func skill_name(id: StringName) -> String:
 	var parts := String(id).split("_")
 	if parts.size() != 2:
 		return ""
-	var index: int = {"q": 2, "e": 5, "r": 7}[parts[1]]
-	return Elements.NODES[StringName(parts[0])][index].name
+	var owner_id := StringName(parts[0])
+	if owner_id in Elements.FUSIONS:
+		return Elements.FUSIONS[owner_id].skills[StringName(parts[1])].name
+	return Elements.NODES[owner_id][{"q": 2, "e": 5, "r": 7}[parts[1]]].name
 
 
 func cooldown_left(id: StringName) -> float:
@@ -215,52 +260,63 @@ func try_cast(slot: StringName) -> bool:
 
 func _cast(id: StringName) -> void:
 	var world: Node3D = player.get_parent()
-	var center := player.global_position * Vector3(1, 0, 1)
+	var center := ElementFx.on_floor(player.global_position)
 	var dir := player.aim_direction()
+	var area := area_of(id)
 	player.face_aim(dir)
 	var channel := 0.35
 	match id:
-		&"fogo_q": FireSpells.nova(world, center)
-		&"fogo_e": FireSpells.wall(world, player.aim_point(7.0), dir)
+		&"fogo_q": FireSpells.nova(world, center, area)
+		&"fogo_e": FireSpells.wall(world, player.aim_point(7.0), dir, area)
 		&"fogo_r":
-			FireSpells.meteor(world, player.aim_point(8.0))
+			FireSpells.meteor(world, player.aim_point(8.0), area)
 			channel = 1.0
-		&"gelo_q": FrostSpells.spikes(world, center, dir)
-		&"gelo_e": FrostSpells.blizzard(world, player.aim_point(8.0))
+		&"gelo_q": FrostSpells.spikes(world, center, dir, area)
+		&"gelo_e": FrostSpells.blizzard(world, player.aim_point(8.0), area)
 		&"gelo_r":
-			FrostSpells.absolute_zero(world, center)
+			FrostSpells.absolute_zero(world, center, area)
 			channel = 1.4
-		&"raio_q": StormSpells.discharge(world, player.aim_point(8.0))
-		&"raio_e": StormSpells.orb(world, center, dir)
+		&"raio_q": StormSpells.discharge(world, player.aim_point(8.0), area)
+		&"raio_e": StormSpells.orb(world, center, dir, area)
 		&"raio_r":
-			StormSpells.judgment(world, center)
+			StormSpells.judgment(world, center, area)
 			channel = 2.2
-		Elements.VAPOR:
-			FusionSpells.geysers(world, player.aim_point(8.0))
-			channel = 0.9
-		Elements.PLASMA:
-			FusionSpells.plasma_beam(world, player)
+		&"plasma_raio": PlasmaSpells.ember_bolt(world, player.aim_point(8.0), area)
+		&"plasma_fogo": PlasmaSpells.crown(world, center, area)
+		&"plasma":
+			PlasmaSpells.beam(world, player, area)
 			channel = 0.0
 			_slow_left = 2.0
 			player.move_mult = 0.4
-		Elements.TORMENTA:
-			FusionSpells.vortex(world, center, dir)
+		&"vapor_fogo": SteamSpells.scald(world, center, area)
+		&"vapor_gelo": SteamSpells.boiling_spikes(world, center, dir, area)
+		&"vapor":
+			SteamSpells.geysers(world, player.aim_point(8.0), area)
+			channel = 0.9
+		&"tormenta_gelo": TempestSpells.cage(world, player.aim_point(8.0), area)
+		&"tormenta_raio": TempestSpells.frozen_thunder(world, player.aim_point(8.0), area)
+		&"tormenta":
+			TempestSpells.vortex(world, center, dir, area)
 			channel = 0.6
 	if channel > 0.0:
 		player.model.channel(channel)
 	# brilho no chão de quem conjurou
-	var tint := fusion() if id == fusion() else StringName(String(id).split("_")[0])
-	ElementFx.shockwave(world, center, 1.0, tint, 0.25)
+	ElementFx.shockwave(world, center, 1.0, Elements.of_skill(id), 0.25)
 
 
-## O dash deixa o rastro de cada elemento ligado.
+## O dash deixa o rastro do elemento, ou o da fusão.
 func dash_finished(from: Vector3, to: Vector3) -> void:
+	if elements.is_empty():
+		return
 	var world := player.get_parent()
-	for element: StringName in elements:
-		match element:
-			Elements.FOGO: FireSpells.dash_trail(world, from, to)
-			Elements.GELO: FrostSpells.dash_trail(world, from, to)
-			Elements.RAIO: StormSpells.dash_trail(world, from, to)
+	var area := area_of(DASH)
+	match elements[0] if is_pure() else fusion():
+		Elements.FOGO: FireSpells.dash_trail(world, from, to, area)
+		Elements.GELO: FrostSpells.dash_trail(world, from, to, area)
+		Elements.RAIO: StormSpells.dash_trail(world, from, to, area)
+		Elements.PLASMA: PlasmaSpells.dash_trail(world, from, to, area)
+		Elements.VAPOR: SteamSpells.dash_trail(world, from, to, area)
+		Elements.TORMENTA: TempestSpells.dash_trail(world, from, to, area)
 
 
 func _process(delta: float) -> void:

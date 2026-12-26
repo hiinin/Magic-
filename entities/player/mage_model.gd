@@ -112,7 +112,7 @@ var _all_mats: Array[ShaderMaterial] = []
 const CAST_TIME := 0.28
 var _cast_t := -1.0
 var _cast := 0.0
-var _cast_hand := -1                 # -1 = mão direita, 1 = esquerda
+var _cast_hand := -1                 # -1 = mão direita, 1 = esquerda, 0 = as duas
 
 ## Elementos do mago (0 a 2). Mude com set_elements().
 var elements: Array[StringName] = []
@@ -134,10 +134,10 @@ func flash_ready() -> void:
 
 
 ## Toca a animação de conjurar (cajado para a frente). Pode ser chamada de
-## novo antes de acabar: recomeça. `hand`: -1 direita, 1 esquerda.
+## novo antes de acabar: recomeça. `hand`: -1 direita, 1 esquerda, 0 as duas.
 func cast(hand := -1) -> void:
 	_cast_t = 0.0
-	_cast_hand = hand if _staffs.has(hand) else -1
+	_cast_hand = hand if hand == 0 and _staffs.size() == 2 or _staffs.has(hand) else -1
 
 
 ## Pose de habilidade: cajados erguidos e o mago sai um pouco do chão.
@@ -274,6 +274,10 @@ func rebuild() -> void:
 	_staffs.clear()
 	_halo = null
 	_build()
+	# o gesto no meio podia ser do cajado que saiu
+	_cast_t = -1.0
+	_cast = 0.0
+	_cast_hand = -1
 	# todos os materiais das peças, para o brilho de "dash pronto"
 	_all_mats.clear()
 	for n in find_children("*", "MeshInstance3D", true, false):
@@ -719,12 +723,13 @@ func _pose() -> void:
 	# ponta inclinada para o alvo
 	var cst := _cast
 	if cst > 0.001:
-		var side := "r" if _cast_hand < 0 else "l"
-		var used: Node3D = staff if _cast_hand < 0 else staff_l
-		used.position += Vector3(0.0, 0.07, 0.16) * cst
-		used.rotation_degrees.x += 34.0 * cst
-		(joints["arm_" + side] as Node3D).rotation_degrees.x -= 50.0 * cst
-		(joints["elbow_" + side] as Node3D).rotation_degrees.x += 32.0 * cst
+		for hand: int in ([-1, 1] if _cast_hand == 0 else [_cast_hand]):
+			var side := "r" if hand < 0 else "l"
+			var used: Node3D = staff if hand < 0 else staff_l
+			used.position += Vector3(0.0, 0.07, 0.16) * cst
+			used.rotation_degrees.x += 34.0 * cst
+			(joints["arm_" + side] as Node3D).rotation_degrees.x -= 50.0 * cst
+			(joints["elbow_" + side] as Node3D).rotation_degrees.x += 32.0 * cst
 		(joints["spine"] as Node3D).rotation_degrees.y += 9.0 * cst * _cast_hand
 		(joints["hat"] as Node3D).rotation_degrees.x -= 5.0 * cst
 
@@ -749,7 +754,7 @@ func _pose() -> void:
 	for hand: int in _staffs:
 		# o cristal brilha mais no dash (dica visual da invulnerabilidade) e
 		# acende forte ao conjurar
-		var boost := 5.0 * cst if hand == _cast_hand else 0.0
+		var boost := 5.0 * cst if hand == _cast_hand or _cast_hand == 0 else 0.0
 		(_staffs[hand].mat as ShaderMaterial).set_shader_parameter("emission_energy",
 				2.4 + 0.7 * sin(_time * 3.0 + hand) + 2.5 * d + boost + 4.0 * ch)
 	# piscada de vez em quando

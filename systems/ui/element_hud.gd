@@ -59,7 +59,7 @@ func _process(delta: float) -> void:
 func _draw_hud() -> void:
 	var caster := player.caster
 	var font := ThemeDB.fallback_font
-	var y := DESIGN.y - SLOT - 46.0
+	var y := DESIGN.y - SLOT - 62.0
 
 	# elementos ligados
 	for i in Elements.ORDER.size():
@@ -73,11 +73,10 @@ func _draw_hud() -> void:
 
 	# ataque + habilidades
 	var x := 830.0
-	var attack_element: StringName = &"mana" if caster.elements.is_empty() else caster.elements[0]
-	_slot(font, Vector2(x, y), &"attack", attack_element, attack_element, "Ataque", 0.0, 1.0)
-	if caster.elements.size() == 2:
-		# meio a meio: os dois elementos
-		UiIcons.draw(_canvas, caster.elements[1], Vector2(x + 40, y + 36), 4.0, caster.elements[1])
+	var fused := caster.fusion()
+	var look: StringName = fused if fused != &"" else (&"mana" if caster.elements.is_empty() else caster.elements[0])
+	_slot(font, Vector2(x, y), &"attack", StringName(String(fused) + "_ataque") if fused != &"" else look, look,
+			caster.attack_name(), 0.0, 1.0)
 	x += SLOT + 22.0
 	for slot: StringName in ElementCaster.SLOTS:
 		var id := caster.skill_id(slot)
@@ -86,7 +85,7 @@ func _draw_hud() -> void:
 		var left := 0.0
 		var total := 1.0
 		if id != &"":
-			tint = id if id in Elements.FUSIONS else StringName(String(id).split("_")[0])
+			tint = Elements.of_skill(id)
 			name = caster.skill_name(id)
 			left = caster.cooldown_left(id)
 			total = Elements.COOLDOWNS[id]
@@ -112,7 +111,26 @@ func _slot(font: Font, pos: Vector2, action: StringName, icon: StringName, tint:
 		_canvas.draw_rect(Rect2(pos.x, pos.y + SLOT - h, SLOT, h), Color(0, 0, 0, 0.55))
 		_label(font, str(ceili(left)), pos + Vector2(0, 60), SLOT, 38, TEXT)
 	_label(font, _key(action), pos + Vector2(0, -8), SLOT, 22, TEXT if not empty else MUTED)
-	_label(font, title, pos + Vector2(-20, SLOT + 22), SLOT + 40, 15, TEXT if not empty else MUTED)
+	var lines := _split(font, title, SLOT + 14.0, 16)
+	for i in lines.size():
+		_label(font, lines[i], pos + Vector2(-11, SLOT + 22 + i * 18), SLOT + 22, 16, TEXT if not empty else MUTED)
+
+
+## Nome comprido vira duas linhas, cortado onde elas ficam mais parecidas.
+func _split(font: Font, text: String, width: float, size: int) -> PackedStringArray:
+	var wide := func(t: String) -> float: return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var words := text.split(" ")
+	if words.size() < 2 or wide.call(text) <= width:
+		return [text]
+	var best := PackedStringArray()
+	var least := INF
+	for i in range(1, words.size()):
+		var pair: PackedStringArray = [" ".join(words.slice(0, i)), " ".join(words.slice(i))]
+		var longest := maxf(wide.call(pair[0]), wide.call(pair[1]))
+		if longest < least:
+			least = longest
+			best = pair
+	return best
 
 
 func _box(rect: Rect2, border: Color, alpha: float) -> void:

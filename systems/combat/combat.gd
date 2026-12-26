@@ -14,6 +14,10 @@ static var burn_cap := 5
 static var freeze_time := 2.0
 ## Fusão ativa (liga as reações), ou &"".
 static var fusion := &""
+## Tamanho da área de tudo o que o mago faz: 1 = normal, 1.5 = 50% maior.
+## Vale para o dano E para o desenho. Muda por Player.spell_area; cada golpe
+## recebe o valor já com o bônus dele (ElementCaster.area_of).
+static var area_mult := 1.0
 
 
 static func flat_distance(a: Vector3, b: Vector3) -> float:
@@ -72,3 +76,37 @@ static func area(node: Node, pos: Vector3, radius: float, damage: float, element
 		dir.y = 0.0
 		hit(t, damage, element, dir.normalized(), mark, soft)
 	return list.size()
+
+
+## Onda que sai de `pos` e chega na borda em `time` segundos: chama
+## `on_hit(alvo)` uma vez para cada um, na hora em que passa por ele.
+static func wave(node: Node, pos: Vector3, radius: float, time: float, on_hit: Callable) -> void:
+	for t: Node3D in in_radius(node, pos, radius):
+		var id := t.get_instance_id()
+		var wait := time * minf(1.0, flat_distance(t.global_position, pos) / radius)
+		ElementFx.after(node, wait, func() -> void:
+			# o alvo pode ter morrido enquanto a onda vinha
+			var alive := instance_from_id(id) as Node3D
+			if alive:
+				on_hit.call(alive))
+
+
+## Direção no chão de `pos` até o alvo (para onde o golpe empurra).
+static func away(pos: Vector3, target: Node3D) -> Vector3:
+	var d := target.global_position - pos
+	return Vector3(d.x, 0.0, d.z).normalized()
+
+
+## Até onde dá para ir de `from` na direção `dir` antes de bater numa parede
+## (quem conjura e os alvos no caminho não contam).
+static func reach_to_wall(node: Node3D, from: Vector3, dir: Vector3, reach: float, caster: CollisionObject3D) -> float:
+	var space := node.get_world_3d().direct_space_state
+	var skip: Array[RID] = [caster.get_rid()]
+	for i in 32:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * reach, 1, skip))
+		if hit.is_empty():
+			return reach
+		if not (hit.collider as Node).is_in_group(GROUP):
+			return from.distance_to(hit.position)
+		skip.append(hit.rid)
+	return reach

@@ -40,9 +40,17 @@ extends CharacterBody3D
 ## Altura em que o projétil voa.
 @export var attack_height := 0.9
 
+@export_group("Habilidades")
+## Área de todas as magias: 1 = normal, 1.5 = 50% maior. Aumenta o alcance do
+## dano e o desenho juntos. É aqui que uma futura melhoria de área mexe.
+@export_range(0.5, 3.0, 0.05) var spell_area := 1.0:
+	set(value):
+		spell_area = clampf(value, 0.1, 5.0)
+		Combat.area_mult = spell_area
+
 ## O dash recarregou e pode ser usado de novo.
 signal dash_recharged
-## Saiu um disparo do ataque básico (o raio não tem projétil: bolt = null).
+## Saiu um ataque básico (raio, sopro e disco não são projétil: bolt = null).
 signal attacked(bolt: ManaBolt)
 
 const GHOST_SHADER := preload("res://shaders/dash_ghost.gdshader")
@@ -87,6 +95,7 @@ func _ready() -> void:
 	add_child(_puff)
 	_sparkle = _make_sparkle()
 	add_child(_sparkle)
+	Combat.area_mult = spell_area
 	base_speed = speed
 	base_dash_cooldown = dash_cooldown
 	base_attack_interval = attack_interval
@@ -106,17 +115,9 @@ func _warm_up_shaders() -> void:
 	mat.set_shader_parameter("fade", 0.0)
 	var warm := model.make_silhouette(mat)
 	add_child(warm)
-	for billboard: bool in [false, true]:
-		var fx := MagicFx.material()
-		fx.set_shader_parameter("fade", 0.0)
-		fx.set_shader_parameter("billboard", billboard)
-		var mi := MeshInstance3D.new()
-		mi.mesh = SphereMesh.new() if not billboard else QuadMesh.new()
-		mi.material_override = fx
-		mi.position = Vector3.UP
-		warm.add_child(mi)
-	# e os dos elementos (partículas, chão e peças planas)
-	for flat: ShaderMaterial in [ElementFx.flat_material(Color.WHITE), MagicFx.material()]:
+	var ring := ShaderMaterial.new()
+	ring.shader = ElementFx.RING
+	for flat: ShaderMaterial in [ElementFx.flat_material(Color.WHITE), ring]:
 		flat.set_shader_parameter("fade", 0.0)
 		var mi := MeshInstance3D.new()
 		mi.mesh = QuadMesh.new()
@@ -125,6 +126,9 @@ func _warm_up_shaders() -> void:
 		warm.add_child(mi)
 	var floor_mark := ElementFx.ground(warm, Vector3.ZERO, 0.2, 0, Color.WHITE, Color.WHITE, 0.0)
 	(floor_mark.material_override as ShaderMaterial).set_shader_parameter("fade", 0.0)
+	# folhas animadas e brilho dos arcos (invisíveis: opacidade zero)
+	SheetFx.attach(warm, &"mana_bola", Vector3.UP, {opacity = 0.0})
+	LightningArc.spawn(warm, global_position, global_position + Vector3.UP, &"mana", 0.02, 0.1).scale = Vector3.ONE * 0.01
 	var specks := ElementFx.particles([Color(0, 0, 0, 0), Color(0, 0, 0, 0)], 2, 0.2, 0.05)
 	specks.position = Vector3.UP
 	warm.add_child(specks)

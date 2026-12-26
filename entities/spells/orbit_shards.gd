@@ -1,7 +1,7 @@
 class_name OrbitShards
 extends Node3D
 ## Passiva do gelo puro: três estilhaços giram em volta do mago e ferem (e
-## esfriam) quem encostar. Fica como filho do Player.
+## esfriam) quem encostar. Fica como filho do Player e cresce com a área.
 
 const RADIUS := 1.15
 const HIT_EVERY := 0.8
@@ -40,14 +40,16 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	var area := Combat.area_mult
 	for i in _shards.size():
 		var a := _t * 2.6 + TAU * i / _shards.size()
 		var shard := _shards[i]
-		shard.position = Vector3(cos(a) * RADIUS, 0.75 + sin(_t * 4.0 + i * 2.0) * 0.1, sin(a) * RADIUS)
+		shard.position = Vector3(cos(a) * RADIUS * area, 0.75 + sin(_t * 4.0 + i * 2.0) * 0.1, sin(a) * RADIUS * area)
+		shard.scale = Vector3.ONE * area
 		shard.rotation.y = _t * 5.0
 		for t: Node3D in Combat.targets(self):
-			if Combat.flat_distance(t.global_position, shard.global_position) <= 0.42 \
+			if Combat.flat_distance(t.global_position, shard.global_position) <= 0.12 * area + 0.3 \
 					and _t >= _next.get(t, 0.0):
 				_next[t] = _t + HIT_EVERY
 				Combat.hit(t, 6.0, Elements.GELO, t.global_position - global_position)
-				ElementFx.shards(get_parent().get_parent(), shard.global_position, Elements.color(Elements.GELO), 5, 2.0)
+				StormSpells.spark(get_parent().get_parent(), shard.global_position, Elements.GELO)

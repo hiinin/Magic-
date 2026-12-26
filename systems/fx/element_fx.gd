@@ -1,14 +1,32 @@
 class_name ElementFx
 extends RefCounted
-## Peças dos efeitos dos elementos: partículas em pixel, ondas de choque,
-## marcas no chão, clarões de luz, cacos e explosões. Tudo se apaga sozinho.
+## Peças dos efeitos dos elementos: explosões, ondas, avisos e marcas no chão,
+## clarões de luz, partículas em pixel. Tudo se apaga sozinho.
+##
+## Os desenhos animados vêm das folhas (SheetFx). O que marca uma área (anel,
+## marca no chão) usa sempre o raio exato do dano.
 
 const PUFF := preload("res://shaders/fx_puff.gdshader")
 const GROUND := preload("res://shaders/fx_ground.gdshader")
 const FLAT := preload("res://shaders/fx_flat.gdshader")
+const RING := preload("res://shaders/fx_ring.gdshader")
+
+## O vapor é translúcido: dá para ver os inimigos dentro da nuvem.
+const STEAM := {opacity = 0.62, energy = 1.05, light = 0.5}
 
 enum Shape { DOT, DIAMOND, FLAME }
 enum Ground { SCORCH, FROST, ELECTRIC, TELEGRAPH, RUNE, FIRE }
+
+
+static func on_floor(pos: Vector3) -> Vector3:
+	return Vector3(pos.x, 0.0, pos.z)
+
+
+## Chama `action` daqui a `time` segundos (pausa junto com o jogo).
+static func after(parent: Node, time: float, action: Callable) -> void:
+	var tw := parent.create_tween()
+	tw.tween_interval(maxf(time, 0.001))
+	tw.tween_callback(action)
 
 
 static func flat_material(col: Color, energy := 1.4) -> ShaderMaterial:
@@ -69,39 +87,6 @@ static func puff(parent: Node, pos: Vector3, p: CPUParticles3D) -> CPUParticles3
 	return p
 
 
-## Faíscas que voam para todos os lados.
-static func sparks(parent: Node, pos: Vector3, element: StringName, amount := 14, speed := 4.0) -> void:
-	var p := particles([Elements.color(element, "core"), Elements.color(element),
-			Elements.color(element, "dark")], amount, 0.38, 0.1, Shape.DOT, 1.7)
-	p.spread = 180.0
-	p.direction = Vector3.UP
-	p.initial_velocity_min = speed * 0.4
-	p.initial_velocity_max = speed
-	p.damping_min = 5.0
-	p.damping_max = 9.0
-	p.gravity = Vector3(0, -3.0, 0)
-	shrink(p)
-	puff(parent, pos, p)
-
-
-## Nuvem (fumaça, vapor, neblina) que sobe devagar e se desfaz.
-static func cloud(parent: Node, pos: Vector3, col: Color, amount := 10, radius := 0.4,
-		lifetime := 0.9, size := 0.55) -> void:
-	var p := particles([Color(col, 0.85), Color(col, 0.55), Color(col.darkened(0.4), 0.0)],
-			amount, lifetime, size, Shape.DOT, 1.0)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = radius
-	p.direction = Vector3.UP
-	p.spread = 50.0
-	p.initial_velocity_min = 0.3
-	p.initial_velocity_max = 1.0
-	p.damping_min = 0.4
-	p.damping_max = 0.9
-	shrink(p, 0.8, 1.4)
-	p.explosiveness = 0.9
-	puff(parent, pos, p)
-
-
 ## Cacos (gelo, pedra) que saltam e caem.
 static func shards(parent: Node, pos: Vector3, col: Color, amount := 12, speed := 4.5) -> void:
 	var p := particles([col.lightened(0.5), col, Color(col.darkened(0.3), 0.2)],
@@ -133,10 +118,12 @@ static func light(parent: Node, pos: Vector3, col: Color, energy := 4.0, radius 
 ## Anel que se abre deitado no chão.
 static func shockwave(parent: Node, pos: Vector3, radius: float, element: StringName,
 		time := 0.35, width := 0.16) -> void:
-	var mat := MagicFx.material()
+	var mat := ShaderMaterial.new()
+	mat.shader = RING
 	mat.set_shader_parameter("color", Elements.color(element))
 	mat.set_shader_parameter("edge_color", Elements.color(element, "dark"))
 	mat.set_shader_parameter("energy", 1.6)
+	mat.render_priority = -10
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * radius * 2.0
 	var mi := MeshInstance3D.new()
@@ -162,6 +149,7 @@ static func ground(parent: Node, pos: Vector3, radius: float, mode: int, col: Co
 		time := 2.0, height := 0.03) -> MeshInstance3D:
 	var mat := ShaderMaterial.new()
 	mat.shader = GROUND
+	mat.render_priority = -20  # sempre por baixo do que está em pé
 	mat.set_shader_parameter("mode", mode)
 	mat.set_shader_parameter("color", col)
 	mat.set_shader_parameter("color2", col2)
@@ -182,42 +170,51 @@ static func ground(parent: Node, pos: Vector3, radius: float, mode: int, col: Co
 	return mi
 
 
-## Explosão completa de um elemento: clarão, anel, faíscas, fumaça e marca.
-static func explosion(parent: Node, pos: Vector3, radius: float, element: StringName, mark := true) -> void:
+## Aviso no chão: um círculo que enche em `time` segundos e chama `then`.
+static func telegraph(parent: Node, pos: Vector3, radius: float, element: StringName, time: float,
+		then: Callable) -> void:
+	var warn := ground(parent, pos, radius, Ground.TELEGRAPH, Elements.color(element),
+			Elements.color(element, "dark"), 0.0, 0.05)
+	var mat := warn.material_override as ShaderMaterial
+	var tw := warn.create_tween()
+	tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("progress", v), 0.0, 1.0, time)
+	tw.tween_callback(func() -> void:
+		then.call()
+		warn.queue_free())
+
+
+## A marca que cada elemento deixa no chão.
+static func scar(parent: Node, pos: Vector3, radius: float, element: StringName, time := 0.0) -> void:
 	var main := Elements.color(element)
 	var dark := Elements.color(element, "dark")
-	MagicFx.burst(parent, pos + Vector3.UP * 0.3, radius * 1.7, 0.22, 0, Elements.color(element, "core"), main)
-	shockwave(parent, pos, radius * 1.15, element, 0.32)
-	light(parent, pos + Vector3.UP * 0.8, main, 3.0 + radius, 3.0 + radius * 2.0, 0.35)
-	sparks(parent, pos + Vector3.UP * 0.3, element, int(10 + radius * 10), 3.0 + radius * 2.0)
 	match element:
-		Elements.FOGO:
-			var p := particles([Color(1, 0.95, 0.6), main, dark, Color(dark.darkened(0.6), 0.0)],
-					int(12 + radius * 14), 0.45, 0.38 + radius * 0.08, Shape.FLAME, 1.6)
-			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-			p.emission_sphere_radius = radius * 0.45
-			p.direction = Vector3.UP
-			p.spread = 90.0
-			p.initial_velocity_min = 0.5
-			p.initial_velocity_max = 1.5 + radius
-			p.damping_min = 2.0
-			p.damping_max = 4.0
-			shrink(p, 1.1, 0.3)
-			puff(parent, pos + Vector3.UP * 0.25, p)
-			cloud(parent, pos + Vector3.UP * 0.4, Color(0.16, 0.12, 0.13), int(4 + radius * 4), radius * 0.4, 1.1)
-			if mark:
-				ground(parent, pos, radius, Ground.SCORCH, main, dark, 2.5)
-		Elements.GELO:
-			shards(parent, pos + Vector3.UP * 0.2, main, int(8 + radius * 8), 3.0 + radius)
-			cloud(parent, pos + Vector3.UP * 0.2, Color(0.75, 0.9, 1.0), int(5 + radius * 4), radius * 0.6, 0.8, 0.4)
-			if mark:
-				ground(parent, pos, radius, Ground.FROST, Color(0.75, 0.93, 1.0), main, 2.2)
+		Elements.FOGO, Elements.PLASMA:
+			ground(parent, pos, radius, Ground.SCORCH, main, dark, time if time > 0.0 else 2.5)
+		Elements.GELO, Elements.TORMENTA:
+			ground(parent, pos, radius, Ground.FROST, Elements.color(element, "core"), main, time if time > 0.0 else 2.2)
 		Elements.RAIO:
-			for i in int(3 + radius * 2):
-				var a := randf() * TAU
-				var end := pos + Vector3(cos(a), 0.0, sin(a)) * radius * randf_range(0.6, 1.1)
-				LightningArc.spawn(parent, pos + Vector3.UP * 0.35, end + Vector3.UP * 0.05, element, 0.04, 0.18)
-			if mark:
-				ground(parent, pos, radius, Ground.ELECTRIC, main, dark, 0.7)
-		_:
-			cloud(parent, pos + Vector3.UP * 0.3, main.lightened(0.4), int(6 + radius * 6), radius * 0.5, 1.0)
+			ground(parent, pos, radius, Ground.ELECTRIC, main, dark, time if time > 0.0 else 0.7)
+
+
+## Coroas que nascem de dentro para fora: a frente de uma onda que leva
+## `time` segundos até a borda.
+static func crowns(parent: Node, sheet: StringName, pos: Vector3, radius: float, time: float,
+		options := {}, spacing := 0.85) -> void:
+	var rings := maxi(2, roundi(radius / 0.9))
+	var points := PackedVector3Array()
+	var delays := PackedFloat32Array()
+	for i in rings:
+		for p in SheetFx.ring(pos, radius * (i + 0.65) / rings, spacing, i * 1.7):
+			points.append(p)
+			delays.append(time * i / rings + randf() * 0.03)
+	SheetFx.many(parent, sheet, points, options.merged({center = pos}), delays)
+
+
+## Explosão completa de um elemento: desenho, anel, luz e marca no chão.
+static func explosion(parent: Node, pos: Vector3, radius: float, element: StringName, mark := true) -> void:
+	SheetFx.blast(parent, StringName(String(element) + "_explosao"), pos, radius,
+			STEAM if element == Elements.VAPOR else {})
+	shockwave(parent, pos, radius, element, 0.32)
+	light(parent, pos + Vector3.UP * 0.8, Elements.color(element), 3.0 + radius, 3.0 + radius * 2.0, 0.35)
+	if mark:
+		scar(parent, pos, radius, element)

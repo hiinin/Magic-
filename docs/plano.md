@@ -10,6 +10,7 @@ Montado a partir da ligação de 25/12/2026. Ainda é rascunho: as decisões em 
 - **Cada mapa tem um timer** (você falou em 10 minutos). No zero, o portal para o próximo mapa abre e começa um segundo timer: quanto mais tempo você fica, mais bicho forte vem. Ficar ou sair é escolha do jogador.
 - **Vários mapas e depois um chefe**, como no Megabonk e no Spelunky. Mas sem planejar todos agora: **faz o primeiro mapa, depois o segundo, depois o terceiro, e só então pensa no chefe.**
 - **Primeiro mapa: caverna.**
+- **Depois do zero: [Caçador de Almas](ideias/1-cacador-de-almas.md).** Primeiro a base comum, as almas e o altar. As cavernas ficam para depois.
 - **Primeiro o jogo em si, depois o sistema de elementos.** As armas e os elementos precisam de contra quem usar.
 
 ## Etapas
@@ -50,7 +51,6 @@ Cada etapa deixa o jogo jogável. Nenhuma estação do lobby fica sem ter o que 
 ## Decisões em aberto
 
 - **História:** você gostou da mistura da mina com "até o amanhecer". Ver [historias-e-configuracao.md](historias-e-configuracao.md).
-- **Progressão depois do timer:** qual das 4 ideias (Caçador de Almas, Coração da Caverna, Pacto da Meia-Noite, Última Chama). Ver [LEIA-PRIMEIRO.md](LEIA-PRIMEIRO.md).
 - **Timer:** 10 minutos (o que você falou) ou 8 (o que a pesquisa usou).
 - **Loja ou árvore com reembolso.** A pesquisa recomenda a árvore.
 - **Cores da sua árvore de elementos** e se o Ácido fica no jogo.
@@ -134,9 +134,9 @@ Os modelos estão em `entities/enemies/mob_models.gd` e `entities/pickups/pickup
 ## Elementos
 
 Raio, Fogo e Gelo, com as fusões Plasma, Vapor e Tormenta Glacial. No máximo
-dois ao mesmo tempo: um só fica bem mais forte, dois ganham dois cajados,
-reação e habilidade de fusão. A árvore, as teclas e os números estão em
-[elementos.md](elementos.md).
+dois ao mesmo tempo: um só fica bem mais forte; dois trocam o ataque, a Q, a E e
+a R por golpes próprios da fusão e ganham reação. A árvore, as teclas, a área das
+magias e os números estão em [elementos.md](elementos.md).
 
 ## Ferramentas para fazer modelos 3D
 

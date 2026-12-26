@@ -1,9 +1,51 @@
 extends SceneTree
 ## Testa os elementos com o jogo rodando (precisa de janela): cada ataque,
-## habilidade, fusão, reação, o visual do mago, a árvore e a volta à mana.
-##   godot --path . --script res://tools/test_elements.gd -- <pasta_de_saída>
+## habilidade, fusão, reação, a área, o visual do mago, a árvore e a volta à mana.
+##   godot --path . --script res://tools/test_elements.gd -- <pasta_de_saída> [partes...]
+## Partes (sem nenhuma, roda todas em fila, ~5 min): engasgo base raio fogo gelo
+## plasma vapor tormenta. Uma não depende da outra: dá para rodar várias janelas
+## ao mesmo tempo. "engasgo" mede o tempo dos quadros e deve rodar sozinha.
 ## Usa um arquivo de atalhos de teste: não mexe nos atalhos do jogador.
 
+const FUSED := {&"plasma": [Elements.RAIO, Elements.FOGO], &"vapor": [Elements.FOGO, Elements.GELO],
+		&"tormenta": [Elements.GELO, Elements.RAIO]}
+const PARTS: Array[String] = ["engasgo", "base", "raio", "fogo", "gelo", "plasma", "vapor", "tormenta"]
+
+## Área: um boneco parado entre o tamanho normal e o tamanho 1,5 de cada golpe.
+## Só pode ser acertado com a área maior. A mira é (5, 0, 0) e o mago está na
+## origem. [golpe, posição do boneco, segundos até acabar, outro boneco como isca]
+const PROBES := {
+	&"raio": [["ataque", Vector3(4.0, 0, 0.94), 0.8], ["pulo do ataque", Vector3(4.0, 0, 4.67), 0.8, Vector3(4, 0, 0)],
+			["q", Vector3(5, 0, 6.55), 1.0], ["e", Vector3(5, 0, 4.05), 3.8], ["r", Vector3(0, 0, 9.05), 3.6],
+			["dash", Vector3(1.6, 0, 0.87), 1.3]],
+	&"fogo": [["ataque", Vector3(9, 0, 2.55), 1.4], ["q", Vector3(0, 0, 4.68), 0.8], ["e", Vector3(5, 0, 3.6), 1.5],
+			["r", Vector3(5, 0, 4.68), 2.5], ["dash", Vector3(1.6, 0, 0.87), 1.3]],
+	&"gelo": [["ataque", Vector3(3.84, 0, -1.187), 0.8], ["estilhaços em volta", Vector3(0, 0, 1.725), 2.6],
+			["q", Vector3(3, 0, 1.24), 0.9], ["e", Vector3(5, 0, 4.05), 2.0], ["r", Vector3(0, 0, 11.55), 2.5],
+			["dash", Vector3(1.6, 0, 0.99), 1.3]],
+	&"plasma": [["ataque", Vector3(9, 0, 4.8), 1.2], ["q", Vector3(5, 0, 6.55), 1.0], ["e", Vector3(0, 0, 4.8), 1.0],
+			["r", Vector3(4, 0, 0.94), 2.6], ["dash", Vector3(1.6, 0, 0.93), 1.3]],
+	&"vapor": [["ataque", Vector3(7, 0, 0), 0.6], ["q", Vector3(0, 0, 4.93), 1.5], ["e", Vector3(3, 0, 1.8), 1.4],
+			["r", Vector3(5.62, 0, 5.01), 2.4], ["dash", Vector3(1.6, 0, 1.05), 1.3]],
+	&"tormenta": [["ataque", Vector3(4, 0, 1.24), 1.6], ["q", Vector3(5, 0, 3.3), 1.5], ["e", Vector3(5, 0, 4.55), 1.2],
+			["r", Vector3(4, 0, 2.55), 4.0], ["dash", Vector3(1.6, 0, 0.99), 1.3]],
+}
+
+## Guarda os erros que o jogo soltar: um erro de script para a função no meio
+## e, sem isto, o que faltou testar passaria em branco.
+class ErrorList extends Logger:
+	var list := PackedStringArray()
+	var _lock := Mutex.new()
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _notify: bool,
+			type: int, _traces: Array[ScriptBacktrace]) -> void:
+		if type != ERROR_TYPE_WARNING:
+			_lock.lock()
+			list.append("%s (%s:%d, %s)" % [rationale if rationale != "" else code, file, line, function])
+			_lock.unlock()
+
+
+var errors := ErrorList.new()
 var out_dir := "user://teste_elementos"
 var lines := PackedStringArray()
 var fails := 0
@@ -12,6 +54,7 @@ var world: Node3D
 var player: Player
 var caster: ElementCaster
 var dummies: Array = []
+var homes: Array = []
 var _longest := 0.0     # quadro mais lento desde o último zero, em segundos
 var _last_frame := 0
 
@@ -21,6 +64,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	OS.add_logger(errors)
 	process_frame.connect(func() -> void:
 		var now := Time.get_ticks_usec()
 		if _last_frame > 0:
@@ -29,8 +73,14 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		out_dir = args[0]
+	var chosen := args.slice(1)
+	for part in chosen:
+		if not part in PARTS:
+			printerr("parte desconhecida: ", part, " (use ", ", ".join(PARTS), ")")
+			quit(2)
+			return
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	InputSetup.save_path = "user://teste_atalhos.cfg"
+	InputSetup.save_path = "user://teste_atalhos_%d.cfg" % OS.get_process_id()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(InputSetup.save_path))
 
 	main = load("res://main.tscn").instantiate()
@@ -41,8 +91,50 @@ func _run() -> void:
 	player = world.get_node("Player")
 	caster = player.caster
 	dummies = get_nodes_in_group(Combat.GROUP)
-	_check("há 6 bonecos para testar", dummies.size() == 6)
+	homes = dummies.map(func(d: Node3D) -> Vector3: return d.global_position)
 
+	for part in (chosen if not chosen.is_empty() else PARTS):
+		lines.append("== " + part)
+		match part:
+			"engasgo": await _test_hitches()
+			"base": await _test_base()
+			"raio", "fogo", "gelo":
+				await _test_pure(StringName(part))
+				await _test_area(StringName(part), [StringName(part)])
+			_:
+				await _test_fusion(StringName(part))
+				await _test_area(StringName(part), FUSED[StringName(part)])
+		_check("%s: nenhum erro de script%s" % [part, "" if errors.list.is_empty() else ": " + errors.list[0]],
+				errors.list.is_empty())
+		errors.list.clear()
+
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(InputSetup.save_path))
+	lines.append("%s: %d falha(s)" % ["TUDO OK" if fails == 0 else "FALHOU", fails])
+	var file := "resultado%s.txt" % ("" if chosen.is_empty() else "_" + "_".join(chosen))
+	var f := FileAccess.open(out_dir.path_join(file), FileAccess.WRITE)
+	f.store_string("\n".join(lines) + "\n")
+	f.close()
+	print("\n".join(lines))
+	quit(0 if fails == 0 else 1)
+
+
+# ---------------------------------------------------------------- partes
+
+## O primeiro ataque de cada combinação não pode travar a tela.
+func _test_hitches() -> void:
+	for combo: Array in [[], [Elements.RAIO], [Elements.FOGO], [Elements.GELO], FUSED[&"plasma"], FUSED[&"vapor"],
+			FUSED[&"tormenta"]]:
+		await _reset(combo)
+		await _wait(0.4)
+		_longest = 0.0
+		_last_frame = 0
+		await _attack(0.7)
+		_check("%s: primeiro ataque sem engasgo (quadro mais lento: %.0f ms)" % [" + ".join(combo) if combo else "mana",
+				_longest * 1000.0], _longest < 0.1)
+
+
+func _test_base() -> void:
+	_check("há 6 bonecos para testar", dummies.size() == 6)
 	_check("teclas: Q, E, R, Tab e 1-3 padrão", _key(&"skill_q") == "Q" and _key(&"skill_e") == "E"
 			and _key(&"ultimate") == "R" and _key(&"elements_menu") == "Tab" and _key(&"element_3") == "3")
 	_check("começa sem elemento, com um cajado", caster.elements.is_empty() and player.model.staff_count() == 1)
@@ -60,92 +152,14 @@ func _run() -> void:
 	_check("desligar tudo volta à mana pura", caster.skill_id(&"q") == &"" and player.model.staff_count() == 1
 			and is_equal_approx(player.attack_interval, 0.35))
 
-	# ---------------- cada elemento puro
-	for element: StringName in Elements.ORDER:
-		await _reset([element])
-		var tag := String(element)
-		_check("%s puro: 1 cajado, +40%% de dano, E e R próprios" % tag,
-				player.model.staff_count() == 1 and is_equal_approx(Combat.damage_mult, 1.4)
-				and caster.skill_id(&"e") == StringName(tag + "_e") and caster.skill_id(&"r") == StringName(tag + "_r"))
-		await _wait(0.8)
-		await _shot(tag + "_0_mago")
-
-		var before := _total()
-		_longest = 0.0
-		_last_frame = 0
-		await _attack(1.4)
-		lines.append("  quadro mais lento no 1º ataque: %.0f ms" % (_longest * 1000.0))
-		_check("%s: primeiro ataque sem engasgo" % tag, _longest < 0.1)
-		await _shot(tag + "_1_ataque")
-		_check("%s: ataque causa dano (%d)" % [tag, _total() - before], _total() > before)
-		match element:
-			Elements.FOGO:
-				_check("fogo: bonecos queimando", dummies.any(func(d: Node3D) -> bool: return Combat.status(d).burn_stacks > 0))
-			Elements.GELO:
-				_check("gelo: congela", dummies.any(func(d: Node3D) -> bool: return Combat.status(d).frozen > 0.0))
-				_check("gelo puro: estilhaços em volta", player.get_children().any(func(n: Node) -> bool: return n is OrbitShards))
-			Elements.RAIO:
-				_check("raio: choque e pulo entre alvos", dummies.filter(func(d: Node3D) -> bool: return Combat.status(d).shock > 0.0).size() >= 3)
-				_check("raio puro: dash em 1 s e mais rápido", player.dash_cooldown == 1.0 and player.speed > player.base_speed)
-
-		for slot: StringName in [&"q", &"e", &"r"]:
-			await _wait(1.2)
-			_clear_status()
-			before = _total()
-			var id := caster.skill_id(slot)
-			var action: StringName = ElementCaster.ACTIONS[slot]
-			player.aim_target_override = Vector3(4.0, 0.0, -2.4)
-			_longest = 0.0
-			_last_frame = 0
-			await _tap(action)
-			var shot_at: float = {&"fogo_q": 0.22, &"fogo_e": 0.8, &"fogo_r": 1.0, &"gelo_q": 0.4,
-					&"gelo_e": 1.4, &"gelo_r": 0.8, &"raio_q": 0.26, &"raio_e": 1.0, &"raio_r": 1.6}[id]
-			await _wait(shot_at)
-			await _shot("%s_2_%s" % [tag, slot])
-			await _wait(maxf(0.0, 4.6 - shot_at))
-			lines.append("  quadro mais lento em %s: %.0f ms (conta a captura de tela)" % [id, _longest * 1000.0])
-			_check("%s (%s): causa dano (%d)" % [caster.skill_name(id), id, _total() - before], _total() > before)
-			_check("%s entra em recarga" % id, caster.cooldown_left(id) > 0.0 and not caster.try_cast(slot))
-
-		await _wait(1.5)
-		_clear_status()
-		before = _total()
-		await _dash_through()
-		await _shot(tag + "_3_dash")
-		await _wait(1.0)
-		_check("%s: rastro do dash fere (%d)" % [tag, _total() - before], _total() > before)
-		player.global_position = Vector3.ZERO
-
-	# ---------------- cada fusão
-	var pairs := {Elements.PLASMA: [Elements.RAIO, Elements.FOGO], Elements.VAPOR: [Elements.FOGO, Elements.GELO],
-			Elements.TORMENTA: [Elements.GELO, Elements.RAIO]}
-	for id: StringName in pairs:
-		await _reset(pairs[id])
-		var tag := String(id)
-		_check("%s: fusão ativa, 2 cajados, Q de cada um e R de fusão" % tag,
-				caster.fusion() == id and player.model.staff_count() == 2
-				and caster.skill_id(&"q") == StringName(String(pairs[id][0]) + "_q")
-				and caster.skill_id(&"e") == StringName(String(pairs[id][1]) + "_q")
-				and caster.skill_id(&"r") == id)
-		await _wait(0.8)
-		await _shot(tag + "_0_mago")
-		var before := _total()
-		var reactions := _reactions()
-		await _attack(2.6)
-		await _shot(tag + "_1_ataque")
-		_check("%s: ataque alternado causa dano (%d)" % [tag, _total() - before], _total() > before)
-		_check("%s: reação dispara (%d)" % [tag, _reactions() - reactions], _reactions() > reactions)
-		await _wait(1.5)
-		_clear_status()
-		before = _total()
-		player.aim_target_override = Vector3(4.0, 0.0, -2.4)
-		await _tap(&"ultimate")
-		var at: float = {Elements.PLASMA: 0.9, Elements.VAPOR: 0.75, Elements.TORMENTA: 1.0}[id]
-		await _wait(at)
-		await _shot(tag + "_2_fusao")
-		await _wait(4.5 - at)
-		_check("%s: habilidade de fusão causa dano (%d)" % [tag, _total() - before], _total() > before)
-		_check("%s: depois o mago volta à velocidade normal" % tag, player.move_mult == 1.0)
+	# trocar no meio do golpe: o cajado da mão esquerda deixa de existir
+	await _reset([Elements.RAIO, Elements.FOGO])
+	await _attack(0.05)
+	caster.set_elements([Elements.RAIO])
+	await _attack(0.05)
+	caster.set_elements([])
+	await _wait_frames(5)
+	_check("trocar de elemento no meio do ataque", player.model.staff_count() == 1 and player.model._cast_hand == -1)
 
 	# ---------------- árvore de elementos
 	await _reset([])
@@ -194,14 +208,161 @@ func _run() -> void:
 	_check("sem elemento o ataque é a mana de antes", bolts.size() == 1 and not bolts[0] is ElementBolt
 			and Combat.fusion == &"" and Combat.damage_mult == 1.0)
 
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(InputSetup.save_path))
-	lines.append("%s: %d falha(s)" % ["TUDO OK" if fails == 0 else "FALHOU", fails])
-	var f := FileAccess.open(out_dir.path_join("resultado.txt"), FileAccess.WRITE)
-	f.store_string("\n".join(lines) + "\n")
-	f.close()
-	print("\n".join(lines))
-	quit(0 if fails == 0 else 1)
 
+## Um elemento sozinho.
+func _test_pure(element: StringName) -> void:
+	await _reset([element])
+	var tag := String(element)
+	_check("%s puro: 1 cajado, +40%% de dano, E e R próprios" % tag,
+			player.model.staff_count() == 1 and is_equal_approx(Combat.damage_mult, 1.4)
+			and caster.skill_id(&"e") == StringName(tag + "_e") and caster.skill_id(&"r") == StringName(tag + "_r"))
+	await _wait(0.8)
+	await _shot(tag + "_0_mago")
+
+	var before := _total()
+	await _attack(1.4)
+	await _shot(tag + "_1_ataque")
+	_check("%s: ataque causa dano (%d)" % [tag, _total() - before], _total() > before)
+	match element:
+		Elements.FOGO:
+			_check("fogo: bonecos queimando", dummies.any(func(d: Node3D) -> bool: return Combat.status(d).burn_stacks > 0))
+		Elements.GELO:
+			_check("gelo: congela", dummies.any(func(d: Node3D) -> bool: return Combat.status(d).frozen > 0.0))
+			_check("gelo puro: estilhaços em volta", player.get_children().any(func(n: Node) -> bool: return n is OrbitShards))
+		Elements.RAIO:
+			_check("raio: choque e pulo entre alvos", dummies.filter(func(d: Node3D) -> bool: return Combat.status(d).shock > 0.0).size() >= 3)
+			_check("raio puro: dash em 1 s e mais rápido", player.dash_cooldown == 1.0 and player.speed > player.base_speed)
+	await _test_skills(tag, {&"fogo_q": 0.22, &"fogo_e": 0.8, &"fogo_r": 1.0, &"gelo_q": 0.4, &"gelo_e": 1.4,
+			&"gelo_r": 0.8, &"raio_q": 0.26, &"raio_e": 1.0, &"raio_r": 1.6})
+	await _test_dash(tag)
+
+
+## Dois elementos: o ataque, Q, E e R são os da fusão.
+func _test_fusion(id: StringName) -> void:
+	var pair: Array = FUSED[id]
+	var tag := String(id)
+	await _reset(pair)
+	_check("%s: fusão ativa, 2 cajados, Q e E transformadas e R de fusão" % tag,
+			caster.fusion() == id and player.model.staff_count() == 2
+			and caster.skill_id(&"q") == StringName("%s_%s" % [id, pair[0]])
+			and caster.skill_id(&"e") == StringName("%s_%s" % [id, pair[1]])
+			and caster.skill_id(&"r") == id)
+	var names := {}
+	for element: StringName in Elements.ORDER:
+		for i in Elements.NODES[element].size():
+			names[Elements.NODES[element][i].name] = true
+	var own := [caster.attack_name(), caster.skill_name(caster.skill_id(&"q")), caster.skill_name(caster.skill_id(&"e")),
+			caster.skill_name(caster.skill_id(&"r"))]
+	_check("%s: ataque, Q, E e R com nome próprio (%s)" % [tag, ", ".join(own)],
+			own.all(func(n: String) -> bool: return n != "" and not names.has(n)))
+	await _wait(0.8)
+	await _shot(tag + "_0_mago")
+
+	# o jeito de cada ataque: esfera que explode, sopro em todos, disco que volta
+	var shots: Array[String] = []
+	var count_shot := func(b: ManaBolt) -> void:
+		shots.append("nenhum" if b == null else ("elemento" if b is ElementBolt else "mana"))
+	player.attacked.connect(count_shot)
+	var hits: Array = dummies.map(func(d: Node3D) -> int: return d.hits)
+	await _attack(0.05)
+	_check("%s: os dois cajados atacam juntos" % tag, player.model._cast_hand == 0)
+	await _wait(1.6)
+	player.attacked.disconnect(count_shot)
+	var first: int = dummies[0].hits - hits[0]
+	match id:
+		Elements.PLASMA:
+			var others := range(1, 6).filter(func(i: int) -> bool: return dummies[i].hits > hits[i]).size()
+			_check("plasma: a esfera explode e os arcos pegam os vizinhos (%d)" % others,
+					shots == ["elemento"] and first >= 1 and others >= 1)
+		Elements.VAPOR:
+			_check("vapor: sopro sem projétil acerta quem está na frente", shots == ["nenhum"] and first >= 1)
+		Elements.TORMENTA:
+			_check("tormenta: o disco acerta na ida e na volta (%d) e some" % first, shots == ["nenhum"] and first >= 2
+					and not world.get_children().any(func(n: Node) -> bool: return n is TempestSpells.FrostDisc))
+	_clear_status()
+	await _wait(1.0)
+
+	var before := _total()
+	var reactions := _reactions()
+	await _attack(2.6)
+	await _shot(tag + "_1_ataque")
+	_check("%s: ataque novo causa dano (%d)" % [tag, _total() - before], _total() > before)
+	_check("%s: reação dispara (%d)" % [tag, _reactions() - reactions], _reactions() > reactions)
+	await _test_skills(tag, {&"plasma_raio": 0.4, &"plasma_fogo": 0.45, &"plasma": 0.9, &"vapor_fogo": 0.3,
+			&"vapor_gelo": 0.65, &"vapor": 0.75, &"tormenta_gelo": 0.6, &"tormenta_raio": 0.4, &"tormenta": 1.0})
+	_check("%s: depois o mago volta à velocidade normal" % tag, player.move_mult == 1.0)
+	await _test_dash(tag)
+
+
+## Q, E e R: causam dano e entram em recarga. `shot_at`: quando fotografar.
+func _test_skills(tag: String, shot_at: Dictionary) -> void:
+	for slot: StringName in ElementCaster.SLOTS:
+		await _wait(1.0)
+		_clear_status()
+		var before := _total()
+		var id := caster.skill_id(slot)
+		player.aim_target_override = Vector3(4.0, 0.0, -2.4)
+		await _tap(ElementCaster.ACTIONS[slot])
+		await _wait(shot_at[id])
+		await _shot("%s_2_%s" % [tag, slot])
+		await _wait(maxf(0.0, 4.6 - shot_at[id]))
+		_check("%s (%s): causa dano (%d)" % [caster.skill_name(id), id, _total() - before], _total() > before)
+		_check("%s entra em recarga" % id, caster.cooldown_left(id) > 0.0 and not caster.try_cast(slot))
+
+
+func _test_dash(tag: String) -> void:
+	await _wait(1.5)
+	_clear_status()
+	var before := _total()
+	await _dash_through()
+	await _shot(tag + "_3_dash")
+	await _wait(1.0)
+	_check("%s: rastro do dash fere (%d)" % [tag, _total() - before], _total() > before)
+	player.global_position = Vector3.ZERO
+
+
+## Com `spell_area` maior o mesmo golpe alcança mais longe, na mesma medida.
+func _test_area(tag: StringName, elements: Array) -> void:
+	var probe: TrainingDummy = dummies[0]
+	var bait: TrainingDummy = dummies[1]
+	Engine.time_scale = 4.0
+	for data: Array in PROBES[tag]:
+		var reached: Array[int] = []
+		for size: float in [1.0, 1.5]:
+			for d: Node3D in dummies:
+				d.global_position = Vector3(300, 0, 300)
+			player.spell_area = size
+			await _reset([])
+			await _reset(elements)
+			await _wait(1.0)
+			player.aim_target_override = Vector3(5, 0, 0)
+			if data.size() > 3:
+				bait.global_position = data[3]
+			probe.global_position = data[1]
+			await physics_frame
+			await physics_frame
+			var before := probe.total_damage
+			match data[0]:
+				"ataque", "pulo do ataque": await _tap(&"attack")
+				"q", "e", "r": caster.try_cast(StringName(data[0]))
+				"dash":
+					if caster._orbit:  # os estilhaços do gelo também pegariam o boneco
+						caster._orbit.process_mode = Node.PROCESS_MODE_DISABLED
+					Input.action_press(&"move_right")
+					await _wait_frames(2)
+					await _tap(&"dash")
+					Input.action_release(&"move_right")
+			await _wait(data[2])
+			reached.append(probe.total_damage - before)
+		_check("%s, %s: só alcança o boneco com a área em 1,5 (dano %d e %d)" % [tag, data[0], reached[0], reached[1]],
+				reached[0] == 0 and reached[1] > 0)
+	Engine.time_scale = 1.0
+	player.spell_area = 1.0
+	for i in dummies.size():
+		dummies[i].global_position = homes[i]
+
+
+# ---------------------------------------------------------------- peças
 
 func _reset(elements: Array) -> void:
 	await _wait(1.0)

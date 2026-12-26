@@ -7,8 +7,9 @@ extends RefCounted
 ## A regra: no máximo 2 elementos.
 ##  - 1 elemento (PURO): +40% de dano, bônus próprio, segunda habilidade (E),
 ##    ataque melhorado e a Suprema (R).
-##  - 2 elementos (FUSÃO): dois cajados que atacam alternados, mais rápido,
-##    as duas habilidades Q, reação entre as marcas e a habilidade de fusão (R).
+##  - 2 elementos (FUSÃO): os golpes viram outros. Ataque próprio com os dois
+##    cajados, a Q de cada elemento transformada pelo outro (em Q e E), reação
+##    entre as marcas e a habilidade de fusão (R).
 
 const RAIO := &"raio"
 const FOGO := &"fogo"
@@ -88,31 +89,53 @@ const NODES := {
 	],
 }
 
-## Fusões: os dois elementos, a reação automática e a habilidade R.
+## Fusões: os dois elementos, o ataque novo, a Q de cada elemento já
+## transformada (`skills`), a reação automática e a habilidade R.
 const FUSIONS := {
 	PLASMA: {elements = [RAIO, FOGO],
+		attack = {name = "Esfera de Plasma", text = "Os dois cajados lançam uma esfera que explode e solta arcos em quem está perto."},
+		skills = {
+			RAIO: {name = "Relâmpago em Brasa", text = "O raio cai, incendeia quem estiver em volta e deixa uma poça de plasma."},
+			FOGO: {name = "Coroa de Plasma", text = "Um anel de chamas se abre e, na borda, descarrega em raios sobre todos."}},
 		reaction = {name = "Sobrecarga", text = "Raio em quem queima (ou fogo em quem está em choque) explode em área."},
 		skill = {name = "Feixe de Plasma", text = "Os dois cajados juntam um feixe grosso que segue a mira por 2 segundos."}},
 	VAPOR: {elements = [FOGO, GELO],
+		attack = {name = "Sopro Escaldante", text = "Um jato contínuo em cone: curto, mas pega todo mundo na frente sem parar."},
+		skills = {
+			FOGO: {name = "Nova Escaldante", text = "O vapor estoura em volta do mago e a névoa que fica fere e esfria."},
+			GELO: {name = "Estacas Ferventes", text = "Estacas brotam em linha e, meio segundo depois, viram colunas de vapor."}},
 		reaction = {name = "Choque Térmico", text = "Fogo em quem está frio (ou gelo em quem queima) estoura uma nuvem de vapor."},
 		skill = {name = "Gêiseres Escaldantes", text = "Sete gêiseres estouram em volta da mira e deixam nuvens de vapor."}},
 	TORMENTA: {elements = [GELO, RAIO],
+		attack = {name = "Disco Glacial", text = "Um disco que atravessa todos, vai longe e volta, acertando de novo na volta."},
+		skills = {
+			GELO: {name = "Jaula Elétrica", text = "Cinco cristais cercam a mira e prendem o que está dentro numa jaula de raios."},
+			RAIO: {name = "Trovão Congelante", text = "O trovão cai e o chão em volta congela em coroas de cristal."}},
 		reaction = {name = "Supercondução", text = "Raio em quem está frio (ou gelo em quem está em choque) solta arcos para os vizinhos."},
 		skill = {name = "Vórtice Glacial", text = "Um ciclone de gelo e raios que avança na direção da mira."}},
 }
 
-## Recarga (segundos) das habilidades: Q e E de cada elemento, R da suprema
-## e R das fusões.
+## Recarga (segundos) das habilidades: Q e E de cada elemento, R da suprema.
+## Nas fusões, <fusão>_<elemento> é a Q daquele elemento transformada e o nome
+## da fusão é a R.
 const COOLDOWNS := {
 	&"fogo_q": 6.0, &"fogo_e": 9.0, &"fogo_r": 20.0,
 	&"raio_q": 5.0, &"raio_e": 9.0, &"raio_r": 20.0,
 	&"gelo_q": 6.0, &"gelo_e": 10.0, &"gelo_r": 22.0,
-	&"plasma": 12.0, &"vapor": 12.0, &"tormenta": 14.0,
+	&"plasma_raio": 6.0, &"plasma_fogo": 7.0, &"plasma": 12.0,
+	&"vapor_fogo": 7.0, &"vapor_gelo": 6.0, &"vapor": 12.0,
+	&"tormenta_gelo": 8.0, &"tormenta_raio": 6.0, &"tormenta": 14.0,
 }
 
 
 static func color(id: StringName, kind := "main") -> Color:
 	return COLORS[id][kind]
+
+
+## Elemento ou fusão que dá a cor de uma habilidade ("fogo_q" -> fogo,
+## "plasma_raio" -> plasma, "vapor" -> vapor).
+static func of_skill(id: StringName) -> StringName:
+	return StringName(String(id).get_slice("_", 0))
 
 
 ## Fusão formada por dois elementos (em qualquer ordem), ou &"".

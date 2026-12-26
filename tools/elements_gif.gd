@@ -1,7 +1,7 @@
 extends SceneTree
 ## Grava uma demonstração dos elementos direto do jogo, com o nome de cada
 ## golpe na imagem. Precisa de janela e de quadros fixos:
-##   godot --path . --fixed-fps 30 --script res://tools/elements_gif.gd -- <quadros.raw> <raio|fogo|gelo|fusoes>
+##   godot --path . --fixed-fps 30 --script res://tools/elements_gif.gd -- <quadros.raw> <raio|fogo|gelo|plasma|vapor|tormenta>
 ##   node tools/make_gif.js <quadros.raw> docs/imagens/elemento_X.gif 2 10
 
 const CUT := Vector2i(270, 170)        # recorte, em pixels do jogo
@@ -38,11 +38,7 @@ func _run() -> void:
 	caption.add_theme_constant_override("outline_size", 4)
 	ScreenFx.current.add_child(caption)
 
-	if args[1] == "fusoes":
-		for id: StringName in Elements.FUSIONS:
-			await _fusion(id)
-	else:
-		await _pure(StringName(args[1]))
+	await _show(StringName(args[1]))
 
 	var file := FileAccess.open(args[0], FileAccess.WRITE)
 	file.store_32(CUT.x)
@@ -55,25 +51,28 @@ func _run() -> void:
 	quit(0)
 
 
-func _pure(element: StringName) -> void:
-	_say(Elements.TITLES[element] + " (puro)", element)
-	caster.set_elements([element])
+## `id`: um elemento ou uma fusão.
+func _show(id: StringName) -> void:
+	var fused: bool = id in Elements.FUSIONS
+	var list: Array = Elements.FUSIONS[id].elements if fused else [id]
+	_say("%s (%s)" % [Elements.TITLES[id], " + ".join(list.map(func(e: StringName) -> String: return Elements.NAMES[e]))
+			if fused else "puro"], id)
+	caster.set_elements(list)
 	await _record(1.0)
-	var nodes: Array = Elements.NODES[element]
 	player.aim_target_override = Vector3(2.5, 0.0, -2.5)
-	_say("Ataque: " + nodes[6].name, element)
+	_say("Ataque: " + caster.attack_name(), id)
 	Input.action_press(&"attack")
-	await _record(1.6)
+	await _record(2.0)
 	Input.action_release(&"attack")
-	await _record(0.4)
-	for step: Array in [[&"q", "Q", 2, 1.5], [&"e", "E", 5, 2.6], [&"r", "R", 7, 3.8]]:
+	await _record(0.5)
+	for step: Array in [[&"q", 1.8], [&"e", 2.2], [&"r", 3.6]]:
 		_clear()
 		player.aim_target_override = TARGET
-		_say("%s: %s" % [step[1], nodes[step[2]].name], element)
+		_say("%s: %s" % [String(step[0]).to_upper(), caster.skill_name(caster.skill_id(step[0]))], id)
 		caster.try_cast(step[0])
-		await _record(step[3])
+		await _record(step[1])
 	_clear()
-	_say("Dash: " + nodes[3].name, element)
+	_say("Dash" if fused else "Dash: " + Elements.NODES[id][3].name, id)
 	player.global_position = Vector3(0.0, 0.0, -2.4)
 	await _frames(8)
 	Input.action_press(&"move_right")
@@ -83,27 +82,6 @@ func _pure(element: StringName) -> void:
 	Input.action_release(&"dash")
 	Input.action_release(&"move_right")
 	await _record(1.2)
-
-
-func _fusion(id: StringName) -> void:
-	var data: Dictionary = Elements.FUSIONS[id]
-	_clear()
-	caster.set_elements([])
-	_say("%s: %s + %s" % [Elements.TITLES[id], Elements.NAMES[data.elements[0]],
-			Elements.NAMES[data.elements[1]]], id)
-	caster.set_elements(data.elements)
-	await _record(1.0)
-	_say("Dois cajados + " + data.reaction.name, id)
-	player.aim_target_override = Vector3(2.5, 0.0, -2.5)
-	Input.action_press(&"attack")
-	await _record(2.2)
-	Input.action_release(&"attack")
-	await _record(0.4)
-	_clear()
-	player.aim_target_override = TARGET
-	_say("R: " + data.skill.name, id)
-	caster.try_cast(&"r")
-	await _record(3.8)
 
 
 func _clear() -> void:

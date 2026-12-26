@@ -193,17 +193,14 @@ func _refresh_summary() -> void:
 		lines.append("Sem elemento. Escolha 1 ou 2 colunas.")
 		lines.append("")
 		lines.append("1 elemento: mais dano, E e Suprema.")
-		lines.append("2 elementos: dois cajados, reação e fusão.")
+		lines.append("2 elementos: ataque, Q, E e R viram outros.")
 	else:
 		var pure := caster.is_pure()
 		var id: StringName = caster.elements[0] if pure else caster.fusion()
 		_summary_title.text = "%s · %s" % [Elements.TITLES[id], "PURO" if pure else "FUSÃO"]
 		_summary_title.add_theme_color_override("font_color", Elements.color(id))
 		var first := caster.elements[0]
-		var attack: String = Elements.NODES[first][6 if pure else 0].name
-		if not pure:
-			attack = "%s e %s alternados" % [attack, Elements.NODES[caster.elements[1]][0].name]
-		lines.append("Ataque: %s" % attack)
+		lines.append("Ataque: %s" % caster.attack_name())
 		for slot: StringName in ElementCaster.SLOTS:
 			var key := InputSetup.event_text(InputSetup.get_binding(ElementCaster.ACTIONS[slot], 0))
 			var skill := caster.skill_id(slot)
@@ -265,7 +262,7 @@ func _build() -> void:
 			node.set_meta("pure", data.get("pure", false))
 			node.pressed.connect(_toggle.bind(element))
 			var sub := "%s · %s%s" % [Elements.NAMES[element], data.key,
-					" · só com 1 elemento" if data.get("pure", false) else ""]
+					" · só com 1 elemento" if data.get("pure", false) else (" · vira outro na fusão" if i in [0, 2] else "")]
 			_hook_info(node, data.name, sub, data.text, color)
 			_label(Vector2(x + 48, NODE_Y[i] - 14), Vector2(200, 28), data.name, 17, TEXT)
 			if _first == null:
@@ -291,6 +288,17 @@ func _build() -> void:
 		below.set_meta("fusion", id)
 		below.pressed.connect(_pick_fusion.bind(id))
 		_hook_info(below, data.reaction.name, "%s · reação automática" % pair, data.reaction.text, color)
+		# os golpes que mudam: ataque e a Q de cada elemento
+		var row := at + (Vector2(390, -46) if id == Elements.TORMENTA else Vector2(0, 208))
+		var golpes: Array = [["Ataque", data.attack], [Elements.NAMES[data.elements[0]], data.skills[data.elements[0]]],
+				[Elements.NAMES[data.elements[1]], data.skills[data.elements[1]]]]
+		for k in 3:
+			var hit := _node(row + Vector2((k - 1) * 62, 0), 40, Shape.CIRCLE, color)
+			hit.set_meta("fusion", id)
+			hit.pressed.connect(_pick_fusion.bind(id))
+			var what := "ataque" if k == 0 else "Q de %s transformada" % golpes[k][0]
+			_hook_info(hit, golpes[k][1].name, "%s · %s" % [pair, what], golpes[k][1].text, color)
+			_label(row + Vector2((k - 1) * 62 - 31, 18), Vector2(62, 22), golpes[k][0], 15, MUTED, true)
 		if id == Elements.TORMENTA:
 			_label(at + Vector2(62, -18), Vector2(220, 30), Elements.NAMES[id], 24, color)
 		else:

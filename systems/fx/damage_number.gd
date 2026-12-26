@@ -37,7 +37,7 @@ func _ready() -> void:
 	texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	shaded = false
 	no_depth_test = true
-	alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	# sem alpha_cut: assim é desenhado depois das magias, e nenhuma cobre o número
 	render_priority = 10
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

@@ -7,7 +7,9 @@ Pesquisa e ideias para o que você pediu:
 - um timer que, no zero, solta fantasmas que voam e te acham em qualquer lugar;
 - um motivo forte para ficar depois do zero, ficando cada vez mais forte.
 
-São só ideias. Nada no jogo foi mudado.
+**Você escolheu a [1. Caçador de Almas](ideias/1-cacador-de-almas.md)**, nesta
+ordem: base comum, almas e altar. As cavernas ficam para depois. Ainda não
+começou: no jogo, nada disto existe.
 
 ## As ideias
 

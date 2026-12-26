@@ -21,7 +21,8 @@ var _burn_tick := 0.0
 var _chill_left := 0.0
 var _reaction_cd := 0.0
 var _arc_timer := 0.0
-var _flames: CPUParticles3D
+var _flames: Array[SheetFx] = []
+var _flame_size := 0      # 0 apagado; cresce com os acúmulos
 var _ice: Node3D
 var _tinted := false
 
@@ -48,7 +49,7 @@ func freeze(time: float) -> void:
 	frozen = maxf(frozen, time)
 	if _ice == null:
 		_build_ice()
-		ElementFx.shards(_world(), _center(), Elements.color(Elements.GELO), 8, 2.5)
+		StormSpells.spark(_world(), _center(), Elements.GELO)
 
 
 func thaw(burst := true) -> void:
@@ -57,7 +58,7 @@ func thaw(burst := true) -> void:
 		_ice.queue_free()
 		_ice = null
 		if burst:
-			ElementFx.shards(_world(), _center(), Elements.color(Elements.GELO), 14, 4.5)
+			SheetFx.play(_world(), &"gelo_explosao_p", _target().global_position, {bias = 0.5})
 
 
 func clear() -> void:
@@ -95,12 +96,11 @@ func _thermal_shock() -> void:
 	_start_reaction()
 	burn_stacks = 0
 	chill = 0
-	thaw()
+	thaw(false)
 	var pos := _target().global_position
-	ElementFx.cloud(_world(), pos + Vector3.UP * 0.7, Color(1.0, 0.92, 0.97), 16, 0.7, 1.1, 0.6)
-	ElementFx.shockwave(_world(), pos, 1.8, Elements.VAPOR, 0.35)
-	ElementFx.light(_world(), pos + Vector3.UP, Elements.color(Elements.VAPOR), 4.0, 5.0, 0.3)
-	_reaction_damage(pos, 1.6, 35.0, Elements.VAPOR)
+	var radius := 1.6 * Combat.area_mult
+	ElementFx.explosion(_world(), pos, radius, Elements.VAPOR)
+	_reaction_damage(pos, radius, 35.0, Elements.VAPOR)
 
 
 ## Plasma: consome fogo e choque numa explosão.
@@ -109,11 +109,10 @@ func _overload() -> void:
 	burn_stacks = 0
 	shock = 0.0
 	var pos := _target().global_position
-	ElementFx.explosion(_world(), pos, 2.0, Elements.PLASMA, false)
-	ElementFx.sparks(_world(), pos + Vector3.UP * 0.8, Elements.FOGO, 16, 6.0)
-	ElementFx.sparks(_world(), pos + Vector3.UP * 0.8, Elements.RAIO, 16, 6.0)
+	var radius := 2.0 * Combat.area_mult
+	ElementFx.explosion(_world(), pos, radius, Elements.PLASMA, false)
 	PixelCamera.shake(2.0, 0.18)
-	_reaction_damage(pos, 2.0, 35.0, Elements.PLASMA)
+	_reaction_damage(pos, radius, 35.0, Elements.PLASMA)
 
 
 ## Tormenta: arcos saltam do alvo frio para os vizinhos.
@@ -121,17 +120,13 @@ func _superconduct() -> void:
 	_start_reaction()
 	shock = 0.0
 	var me := _target()
-	var from := _center()
-	var list := Combat.in_radius(me, me.global_position, 4.0).filter(
-			func(t: Node3D) -> bool: return t != me).slice(0, 4)
-	ElementFx.shockwave(_world(), me.global_position, 1.5, Elements.TORMENTA, 0.3)
-	ElementFx.shards(_world(), from, Elements.color(Elements.TORMENTA), 12, 4.0)
-	ElementFx.light(_world(), from, Elements.color(Elements.TORMENTA), 4.0, 5.0, 0.3)
+	SheetFx.play(_world(), &"tormenta_explosao_p", me.global_position, {bias = 0.5})
+	ElementFx.light(_world(), _center(), Elements.color(Elements.TORMENTA), 4.0, 5.0, 0.3)
 	_hit_reaction(me, 20.0, Elements.TORMENTA)
-	for t: Node3D in list:
-		LightningArc.spawn(_world(), from, t.global_position + Vector3.UP * 0.8, Elements.TORMENTA, 0.08, 0.25)
-		_hit_reaction(t, 20.0, Elements.TORMENTA)
-		Combat.status(t).apply(Elements.GELO)
+	StormSpells.scatter_arcs(_world(), me.global_position, 4.0 * Combat.area_mult, 4, [me], Elements.TORMENTA,
+			func(t: Node3D) -> void:
+				_hit_reaction(t, 20.0, Elements.TORMENTA)
+				Combat.status(t).apply(Elements.GELO))
 
 
 func _start_reaction() -> void:
@@ -144,7 +139,10 @@ func _reaction_damage(pos: Vector3, radius: float, damage: float, id: StringName
 		_hit_reaction(t, damage, id)
 
 
+## Quem leva uma reação também espera para disparar a sua: num grupo grande,
+## um golpe não vira uma explosão por inimigo.
 func _hit_reaction(t: Node3D, damage: float, id: StringName) -> void:
+	Combat.status(t)._reaction_cd = REACTION_COOLDOWN
 	t.take_hit(roundi(damage * Combat.damage_mult), (t.global_position - _target().global_position).normalized(),
 			t.global_position + Vector3.UP * 0.8, Elements.color(id), true)
 
@@ -178,13 +176,10 @@ func _process(delta: float) -> void:
 
 func _update_looks(delta: float) -> void:
 	var target := _target()
-	if burn_stacks > 0:
-		if _flames == null:
-			_flames = _make_flames()
-		_flames.emitting = true
-		_flames.scale_amount_max = 0.7 + 0.09 * burn_stacks
-	elif _flames:
-		_flames.emitting = false
+	var size := 0 if burn_stacks == 0 else (1 if burn_stacks <= 2 else (2 if burn_stacks <= 5 else 3))
+	if size != _flame_size:
+		_flame_size = size
+		_light_up(size)
 
 	var cold := frozen > 0.0 or chill > 0
 	if target.has_method("set_tint"):
@@ -206,19 +201,16 @@ func _update_looks(delta: float) -> void:
 			LightningArc.spawn(_world(), a, b, Elements.RAIO, 0.03, 0.09).jitter = 0.12
 
 
-func _make_flames() -> CPUParticles3D:
-	var p := ElementFx.particles([Color(1, 0.95, 0.6), Elements.color(Elements.FOGO),
-			Color(Elements.color(Elements.FOGO, "dark"), 0.0)], 14, 0.55, 0.24, ElementFx.Shape.FLAME, 1.6)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(0.25, 0.35, 0.18)
-	p.direction = Vector3.UP
-	p.spread = 12.0
-	p.initial_velocity_min = 0.5
-	p.initial_velocity_max = 1.1
-	ElementFx.shrink(p, 1.0, 0.2)
-	p.position = Vector3(0, 0.75, 0.1)
-	add_child(p)
-	return p
+## Chamas no corpo do alvo: quanto mais acúmulos, maiores.
+func _light_up(size: int) -> void:
+	for f in _flames:
+		f.stop(0.2)
+	_flames.clear()
+	if size == 0:
+		return
+	var big: StringName = [&"fogo_chama_p", &"fogo_chama_m", &"fogo_chama_g"][size - 1]
+	_flames.append(SheetFx.attach(self, big, Vector3(-0.08, 0.35, 0.0), {bias = 0.5}))
+	_flames.append(SheetFx.attach(self, &"fogo_chama_p", Vector3(0.2, 0.75, 0.0), {bias = 0.5}))
 
 
 ## Bloco de gelo em volta do alvo: miolo furadinho (deixa ver) e pontas.
