@@ -86,6 +86,8 @@ func _test_menu(crystal: Node3D) -> void:
 	await _press_key(KEY_F)
 	_check("longe do cristal, F não abre nada", not menu.is_open() and not paused)
 	# anda até ele e tromba: não atravessa
+	player.global_position = crystal.global_position + Vector3(0, 0, 2.6)
+	await _wait(0.2)
 	Input.action_press(&"move_up")
 	await _wait(1.2)
 	Input.action_release(&"move_up")

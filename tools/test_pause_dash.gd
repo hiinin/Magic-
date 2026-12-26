@@ -25,6 +25,7 @@ func _run() -> void:
 	root.add_child(main)
 	current_scene = main
 	var player: Player = main.get_node("PixelView/WorldViewport/World/Player")
+	player.global_position = Vector3(-4, 0, 1.5)  # chão aberto, longe das estátuas
 	var menu: PauseMenu
 	await _wait(1.6)
 	menu = main.pause_menu  # só existe depois do _ready da cena

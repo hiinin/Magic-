@@ -1,6 +1,6 @@
 @tool
 extends StaticBody3D
-## Cristal do Mago, no meio do mapa: perto dele, a tecla "Interagir" abre a
+## Cristal do Mago, no lobby: perto dele, a tecla "Interagir" abre a
 ## escolha das árvores (CrystalMenu). Aberto, a casca se separa em lascas e o
 ## núcleo aparece, com três gemas girando em volta.
 ##

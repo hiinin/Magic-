@@ -9,9 +9,9 @@ const VendorModels := preload("res://entities/vendors/vendor_models.gd")
 const Vendor := preload("res://entities/vendors/vendor.gd")
 ## Onde o mago fica em cada foto: [arquivo, x, z, elementos].
 const STOPS := [
-	["hub_fonte", 0.0, 3.4, []], ["hub_penhorista", 0.9, -5.6, []], ["hub_boticaria", 7.2, -4.4, []],
-	["hub_forja", -8.0, -2.6, []], ["hub_crupie", 9.4, 5.6, []], ["hub_escriba", -9.3, 5.2, []],
-	["hub_circulo", 1.2, 11.0, [&"raio", &"fogo"]],
+	["hub_spawn", 8.6, 4.9, []], ["hub_portao", 0.6, -9.6, []], ["hub_deusa", 8.9, -7.4, []],
+	["hub_forja", -9.4, -5.9, []], ["hub_mercador", 13.4, 0.2, []], ["hub_cassino", -5.4, 3.9, []],
+	["hub_bonecos", -0.6, -0.8, [&"raio", &"fogo"]],
 ]
 
 var _dir := "res://docs/imagens"
@@ -27,7 +27,7 @@ func _run() -> void:
 		_dir = args[0]
 	var what := args[1] if args.size() > 1 else ""
 	await process_frame
-	var main: Node = load("res://systems/map/hub/hub_preview.tscn").instantiate()
+	var main: Node = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	current_scene = main
 	await _frames(40)
@@ -58,10 +58,10 @@ func _stops(main: Node, world: Node3D) -> void:
 func _overview(view: PixelView, world: Node3D) -> void:
 	var cam := view.camera
 	cam.process_mode = Node.PROCESS_MODE_DISABLED
-	view.viewport.size = Vector2i(760, 640)
+	view.viewport.size = Vector2i(860, 640)
 	cam.set_view_height(640)
 	cam.target = null
-	cam._focus = Vector3(0, 0, 1.2)
+	cam._focus = Vector3(0, 0, -2.6)
 	cam._place()
 	await _frames(20)
 	await _save(view.viewport.get_texture().get_image(), "hub_mapa", 2)
@@ -90,20 +90,22 @@ func _portraits(view: PixelView, world: Node3D, moving := false) -> void:
 	cam.target = null
 	cam._focus = stage.global_position + Vector3(0, 1.0, 0)
 	cam._place()
-	var cut := Vector2i(112, 104)
+	var cut := Vector2i(150, 128)
 	if moving:
 		await _movie(view, stage, cut)
 		stage.free()
 		return
-	var zoom := 4
-	var page := Image.create(cut.x * 5 * zoom, cut.y * 2 * zoom, false, Image.FORMAT_RGBA8)
+	var zoom := 3
+	var page := Image.create(cut.x * VendorModels.KINDS.size() * zoom, cut.y * 2 * zoom, false, Image.FORMAT_RGBA8)
 	var mage := MageModel.new()
 	stage.add_child(mage)
-	mage.position = Vector3(1.75, 0, 0.7)
+	mage.position = Vector3(2.2, 0, 1.0)
 	for i in VendorModels.KINDS.size():
 		var v: Node3D = Vendor.new()
 		v.kind = VendorModels.KINDS[i]
 		stage.add_child(v)
+		v.player = mage
+		v.reach = 9.0
 		mage.visible = v.kind != &"ferreiro"
 		for turn in 2:
 			v.rotation_degrees.y = 0.0 if turn == 0 else 48.0
@@ -111,7 +113,7 @@ func _portraits(view: PixelView, world: Node3D, moving := false) -> void:
 			await RenderingServer.frame_post_draw
 			var low := view.viewport.get_texture().get_image()
 			var c := low.get_size() / 2
-			var shot := low.get_region(Rect2i(c - cut / 2 - Vector2i(0, 10), cut))
+			var shot := low.get_region(Rect2i(c - cut / 2 - Vector2i(0, 22), cut))
 			shot.resize(cut.x * zoom, cut.y * zoom, Image.INTERPOLATE_NEAREST)
 			shot.convert(Image.FORMAT_RGBA8)
 			page.blit_rect(shot, Rect2i(Vector2i.ZERO, shot.get_size()), Vector2i(i * cut.x * zoom, turn * cut.y * zoom))
@@ -120,12 +122,12 @@ func _portraits(view: PixelView, world: Node3D, moving := false) -> void:
 	stage.free()
 
 
-## Os cinco lado a lado, vivos: 5 s, o tempo de uma rodada do Crupiê.
+## Os quatro lado a lado, vivos: 5 s, o tempo de uma rodada do Crupiê.
 func _movie(view: PixelView, stage: Node3D, cut: Vector2i) -> void:
 	var count := 45
 	var strip: Array[Image] = []
 	for f in count:
-		strip.append(Image.create(cut.x * 5, cut.y, false, Image.FORMAT_RGB8))
+		strip.append(Image.create(cut.x * VendorModels.KINDS.size(), cut.y, false, Image.FORMAT_RGB8))
 	for i in VendorModels.KINDS.size():
 		var v: Node3D = Vendor.new()
 		v.kind = VendorModels.KINDS[i]
@@ -133,16 +135,17 @@ func _movie(view: PixelView, stage: Node3D, cut: Vector2i) -> void:
 		v.set_process(false)
 		for f in count:
 			v._t = 5.0 + 5.0 * f / count
+			v._open = smoothstep(0.3, 0.42, float(f) / count) * (1.0 - smoothstep(0.86, 0.98, float(f) / count))
 			v._animate(5.0 / count)
 			await process_frame
 			await RenderingServer.frame_post_draw
 			var low := view.viewport.get_texture().get_image()
-			var shot := low.get_region(Rect2i(low.get_size() / 2 - cut / 2 - Vector2i(0, 10), cut))
+			var shot := low.get_region(Rect2i(low.get_size() / 2 - cut / 2 - Vector2i(0, 22), cut))
 			shot.convert(Image.FORMAT_RGB8)
 			strip[f].blit_rect(shot, Rect2i(Vector2i.ZERO, cut), Vector2i(i * cut.x, 0))
 		v.free()
 	var file := FileAccess.open(_dir.path_join("vendedores.raw"), FileAccess.WRITE)
-	for n: int in [cut.x * 5, cut.y, count]:
+	for n: int in [cut.x * VendorModels.KINDS.size(), cut.y, count]:
 		file.store_32(n)
 	for img in strip:
 		file.store_buffer(img.get_data())

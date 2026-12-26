@@ -1,6 +1,7 @@
 extends "res://entities/vendors/sculpt.gd"
-## Tudo que é parado no lobby: a bacia da Fonte e os cantos dos vendedores.
-## furnish() devolve um nó só, já com as colisões.
+## Tudo que é parado no lobby: o portão e o canto de cada NPC. furnish() devolve
+## um nó só, já com as colisões. A Fonte e a biblioteca da escriba estão prontas
+## mas fora do mapa (`_fountain` e `_library`).
 
 const LIQUID := preload("res://shaders/hub_liquid.gdshader")
 const DECAL := preload("res://shaders/hub_decal.gdshader")
@@ -11,9 +12,8 @@ const STONE_DARK := Color("2f2e3a")
 const STONE_LIGHT := Color("6d6b7c")
 const LEAF := Color("25493a")
 const LEAF_LIGHT := Color("3f7a58")
-const FLOWER := Color("6a4cd8")
+const LILAC_GEM := Color("7a3fc4")
 
-const FOUNTAIN := Vector3(0, 0, -1.0)
 const FOUNTAIN_R := 2.95
 
 var _body: StaticBody3D
@@ -28,12 +28,11 @@ static func furnish() -> Node3D:
 	b._body = StaticBody3D.new()
 	b._body.name = "PropCollision"
 	root.add_child(b._body)
-	b._fountain(b._spot(root, "Fonte", FOUNTAIN))
-	b._pawn_corner(b._spot(root, "CantoPenhorista", Vector3(0, 0, -8.6)))
-	b._apothecary_corner(b._spot(root, "CantoBoticaria", Vector3(9.2, 0, -5.6)))
-	b._forge(b._spot(root, "Forja", Vector3(-9.8, 0, -6.6)))
-	b._casino(b._spot(root, "MesaCrupie", Vector3(10.2, 0, 3.4)))
-	b._library(b._spot(root, "Biblioteca", Vector3(-10.2, 0, 3.4)))
+	b._gate(b._spot(root, "Portao", Vector3(0, 0, -13.3)))
+	b._forge(b._spot(root, "Forja", Vector3(-10.4, 0, -10.2)))
+	b._sanctuary(b._spot(root, "Santuario", Vector3(10.4, 0, -9.2)))
+	b._pawn_corner(b._spot(root, "CantoMercador", Vector3(14.4, 0, -2.4)))
+	b._casino(b._spot(root, "Cassino", Vector3(-9.6, 0, 4.0)))
 	b._braziers(root)
 	merge(root)
 	return root
@@ -172,20 +171,6 @@ func _ivy(parent: Node3D, from: Vector3, to: Vector3, count: int, spread := 0.28
 				Vector3(-30, _rng.randf_range(-40, 40), _rng.randf_range(20, 70)))
 
 
-## Cesto pendurado com flores roxas.
-func _flowers(parent: Node3D, at: Vector3) -> void:
-	_tube(parent, [at, at + Vector3(0, 0.2, 0)], [0.16, 0.28], WOOD, 8)
-	for i in 3:
-		var a := TAU * i / 3.0
-		_tube(parent, [at + Vector3(cos(a) * 0.26, 0.2, sin(a) * 0.26), at + Vector3(0, 1.0, 0)], [0.012, 0.012], IRON_LIGHT, 3)
-	for i in 16:
-		var a := _rng.randf() * TAU
-		var d := sqrt(_rng.randf()) * 0.34
-		_ball(parent, at + Vector3(cos(a) * d, 0.26 + 0.1 * (0.34 - d) / 0.34, sin(a) * d), 0.075,
-				FLOWER if i % 3 else FLOWER.lightened(0.3), Vector3.ONE, 0.25)
-	_ivy(parent, at + Vector3(0.15, 0.1, 0.2), at + Vector3(0.2, -0.35, 0.22), 7, 0.08)
-
-
 # ---------------------------------------------------------------- a Fonte
 
 func _fountain(r: Node3D) -> void:
@@ -238,8 +223,8 @@ func _fountain(r: Node3D) -> void:
 
 func _pawn_corner(r: Node3D) -> void:
 	# pano no chão com o que ele penhorou
-	decal(r, r.position, Vector3(0, 0, 1.35), Vector2(2.1, 0.95), 1, {base = Color("b8893a"), shade = Color("7a2620"),
-			glow = Color("9a5a24")})
+	decal(r, r.position, Vector3(0, 0, 1.35), Vector2(2.1, 0.95), 1, {base = Color("9a6ad8"), shade = Color("3a1c4e"),
+			glow = Color("6a3a8c")})
 	var wares := [[-1.45, 1.3], [-0.95, 1.75], [-0.35, 1.5], [0.35, 1.8], [0.95, 1.45], [1.45, 1.6]]
 	for i in wares.size():
 		var at := Vector3(wares[i][0], 0.02, wares[i][1])
@@ -270,100 +255,166 @@ func _pawn_corner(r: Node3D) -> void:
 	_block(r, Vector3(2.0, 0, -1.6), Vector3(0.9, 0, 0.8))
 	_candle(r, Vector3(-2.5, 0.74, -0.9), 0.2)
 	_candle(r, Vector3(2.6, 0.7, -0.75), 0.16)
+	glow_light(r, Vector3(0.2, 1.7, 1.7), Color("d8b0ff"), 1.7, 4.5)
 
 
-# ---------------------------------------------------------------- boticária
+# ---------------------------------------------------------------- portão
+# Onde a partida vai começar. Por enquanto só a porta: fechada, com luz na fresta.
 
-func _apothecary_corner(r: Node3D) -> void:
-	decal(r, r.position, Vector3(-0.9, 0, 0.6), Vector2(2.4, 1.75), 1, {base = Color("8a86d8"), shade = Color("33276e"),
-			glow = Color("3f5f9c")})
-	# fachada com três vitrais ogivais
-	var z := -3.55
-	var tall := 3.1
-	for i in 3:
-		var x := -1.9 + i * 1.9
-		var high := tall + (0.45 if i == 1 else 0.0)
-		var quad := QuadMesh.new()
-		quad.size = Vector2(1.3, high - 0.35)
-		var mat := ShaderMaterial.new()
-		mat.shader = WINDOW
-		mat.set_shader_parameter("seed", i * 7.0)
-		quad.material = mat
-		var mi := MeshInstance3D.new()
-		mi.mesh = quad
-		mi.position = Vector3(x, 0.45 + (high - 0.35) * 0.5, z + 0.12)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		r.add_child(mi)
-		_crate(r, Vector3(1.5, high + 0.3, 0.14), Vector3(x, high * 0.5 + 0.15, z), INK)
-		_crate(r, Vector3(1.56, 0.42, 0.5), Vector3(x, 0.21, z + 0.12), STONE)
-		_crate(r, Vector3(1.66, 0.09, 0.6), Vector3(x, 0.44, z + 0.14), STONE_LIGHT)
-		# moldura em ponta
+func _gate(r: Node3D) -> void:
+	var wide := 1.75
+	var spring := 2.1  # altura em que o arco começa
+	# folhas da porta, em madeira preta com ferragens
+	var door := PackedVector2Array([Vector2(-wide, 0), Vector2(-wide, spring)])
+	for i in 13:
+		var a := PI - PI * i / 12.0
+		door.append(Vector2(cos(a) * wide, spring + sin(a) * wide * 1.15))
+	door.append(Vector2(wide, 0))
+	_slab(r, Array(door), 0.2, Color("2a2030"), Vector3(0, 0, -0.1))
+	for i in 9:
+		var x := -1.56 + i * 0.39
+		if absf(x) < 0.1:
+			continue
+		var top := spring + sqrt(maxf(0.0, 1.0 - pow(x / wide, 2.0))) * wide * 1.15
+		_crate(r, Vector3(0.05, top - 0.1, 0.06), Vector3(x, top * 0.5, 0.03), INK)
+	for y: float in [0.55, 1.6, 2.65]:
 		for s: float in [-1.0, 1.0]:
-			for k in 5:
-				_crate(r, Vector3(0.2, high * 0.145, 0.32), Vector3(x + 0.74 * s, 0.6 + k * high * 0.15, z + 0.12), STONE if k % 2 else STONE_LIGHT)
-			_tube(r, [Vector3(x + 0.74 * s, high * 0.8, z + 0.14), Vector3(x + 0.52 * s, high * 0.97, z + 0.14), Vector3(x, high + 0.28, z + 0.14)],
-					[0.13, 0.13, 0.12], STONE_LIGHT, 5)
-		_beam(r, Vector3(x, high * 0.78, z + 0.2), 0.62, Vector3(-1.5, 0, 3.3), i * 3.0)
-	for x: float in [-2.85, -0.95, 0.95, 2.85]:
-		_tube(r, [Vector3(x, 0, z + 0.2), Vector3(x, tall + 0.1, z + 0.2)], [0.2, 0.15], STONE_DARK, 6)
-		_spike(r, Vector3(x, tall + 0.1, z + 0.2), Vector3(x, tall + 0.75, z + 0.2), 0.17, STONE)
-	_ivy(r, Vector3(-3.3, 0.5, z + 0.3), Vector3(-2.7, 3.2, z + 0.25), 46, 0.3)
-	_ivy(r, Vector3(1.0, 2.6, z + 0.3), Vector3(3.2, 3.5, z + 0.3), 46, 0.3)
-	_ivy(r, Vector3(2.9, 0.4, z + 0.3), Vector3(3.2, 2.8, z + 0.3), 36, 0.28)
-	_ivy(r, Vector3(-0.95, 0.4, z + 0.42), Vector3(-0.9, 1.5, z + 0.36), 14, 0.16)
-	_block(r, Vector3(0, 0, z + 0.05), Vector3(6.4, 0, 0.8))
-	_flowers(r, Vector3(-3.2, 1.7, z + 0.9))
-	_flowers(r, Vector3(3.0, 1.1, -1.9))
-	glow_light(r, Vector3(-0.4, 2.0, -1.4), Color("4a7aff"), 2.4, 6.0)
-	sparkles(r, Vector3(-0.8, 1.2, -1.6), Vector3(1.9, 0.9, 1.0), [Color("9ab8ff")], 16, 0.05, 4.0, 0.12)
-
-	# bancada em L com o pano aceso
-	for t: Array in [[Vector3(1.75, 0, -1.7), Vector3(1.9, 0.72, 0.8), 0.0], [Vector3(2.5, 0, -0.45), Vector3(0.8, 0.72, 1.9), 0.0]]:
-		var at: Vector3 = t[0]
-		var size: Vector3 = t[1]
-		_crate(r, Vector3(size.x, 0.1, size.z), at + Vector3(0, size.y, 0), Color("7a5636"))
-		_crate(r, Vector3(size.x - 0.12, size.y, size.z - 0.12), at + Vector3(0, size.y * 0.5 - 0.03, 0), WOOD_DARK)
-		_block(r, at, size)
-	_crate(r, Vector3(0.95, 0.04, 0.86), Vector3(1.75, 0.79, -1.7), Color("b9a2f0"), Vector3.ZERO, 0.35)
-	_slab(r, [Vector2(-0.47, 0.0), Vector2(0.47, 0.0), Vector2(0.42, -0.5), Vector2(0.2, -0.4), Vector2(0.0, -0.58), Vector2(-0.25, -0.42),
-			Vector2(-0.45, -0.52)], 0.04, Color("8a6ad8"), Vector3(1.75, 0.79, -1.27))
-	# alambique: esfera, bico torto, frasco verde
-	var y := 0.8
-	_ball(r, Vector3(1.55, y + 0.24, -1.85), 0.19, Color("4a63c8"), Vector3.ONE, 0.45)
-	_tube(r, [Vector3(1.55, y + 0.4, -1.85), Vector3(1.6, y + 0.62, -1.82), Vector3(1.85, y + 0.55, -1.7), Vector3(2.08, y + 0.28, -1.6)],
-			[0.06, 0.045, 0.035, 0.03], Color("a9c4e8"), 6, 0.25)
-	_ball(r, Vector3(2.12, y + 0.15, -1.58), 0.13, Color("3fe08a"), Vector3.ONE, 0.9)
-	_ball(r, Vector3(1.2, y + 0.12, -1.55), 0.11, Color("ff4a3a"), Vector3(1, 1.2, 1), 0.9)
+			_crate(r, Vector3(1.42, 0.16, 0.08), Vector3(0.88 * s, y, 0.05), IRON_LIGHT)
+			_spike(r, Vector3(0.3 * s, y, 0.09), Vector3(0.08 * s, y, 0.09), 0.09, IRON_LIGHT)
+			for k in 4:
+				_ball(r, Vector3((0.42 + k * 0.33) * s, y, 0.1), 0.05, BRASS)
+	# a fresta: o que está do outro lado
+	_crate(r, Vector3(0.1, spring + wide * 1.1, 0.06), Vector3(0, (spring + wide * 1.1) * 0.5, 0.06), Color("6a3cf0"), Vector3.ZERO, 1.4)
+	_crate(r, Vector3(0.045, spring + wide, 0.07), Vector3(0, (spring + wide) * 0.5, 0.07), Color("b89cff"), Vector3.ZERO, 1.3)
+	for s: float in [-1.0, 1.0]:  # argolas
+		_tube(r, [Vector3(0.34 * s, 1.36, 0.12), Vector3(0.22 * s, 1.2, 0.16), Vector3(0.34 * s, 1.04, 0.14), Vector3(0.46 * s, 1.2, 0.16), Vector3(0.34 * s, 1.36, 0.12)],
+				[0.035, 0.035, 0.035, 0.035, 0.035], BRASS, 5)
+	# dois arcos de pedra, um dentro do outro
+	for t: Array in [[wide + 0.2, 0.4, 0.5, 11, 0.1], [wide + 0.68, 0.56, 0.85, 13, -0.08]]:
+		var radius: float = t[0]
+		for i: int in t[3]:
+			var a := PI * (i + 0.5) / float(t[3])
+			var tone := STONE_LIGHT if i % 2 == 0 else STONE
+			_crate(r, Vector3(PI * radius * 1.08 / float(t[3]) - 0.05, t[1], t[2]), Vector3(cos(a) * radius, spring + sin(a) * radius * 1.12, t[4]), tone,
+					Vector3(0, 0, rad_to_deg(a) - 90.0))
+		for s: float in [-1.0, 1.0]:
+			for k in 4:
+				_crate(r, Vector3(float(t[1]) + 0.06 * (k % 2), 0.48, t[2]), Vector3(radius * s, 0.26 + k * 0.53, t[4]), STONE if k % 2 == 0 else STONE_LIGHT.darkened(0.15))
+	# runas no arco e o cristal na chave
+	for i in 9:
+		var a := PI * (i + 1.0) / 10.0
+		if i == 4:
+			continue
+		_crate(r, Vector3(0.07, 0.22, 0.05), Vector3(cos(a) * 2.42, spring + sin(a) * 2.7, 0.37), Color("8f6cff"), Vector3(0, 0, rad_to_deg(a) - 90.0 + 20.0 * (i % 3 - 1)), 1.4)
+	_gem(_joint(r, Vector3(0, spring + 2.75, 0.45)), 0.3, 0.55, 0.4, [LILAC_GEM, LILAC_GEM.lightened(0.45)], 1.0)
+	# pilares com chama roxa
+	for s: float in [-1.0, 1.0]:
+		_column(r, Vector3(3.3 * s, 0, 0.5), 2.2, 0.42)
+		_flame(r, Vector3(3.3 * s, 2.62, 0.5), Vector2(0.62, 0.95), [Color("4a22c8"), Color("9a5cff"), Color("f0dcff")], 2.0)
+		glow_light(r, Vector3(3.3 * s, 2.5, 1.1), Color("9a70ff"), 2.4, 5.5)
+		_round_block(r, Vector3(3.3 * s, 0, 0.5), 0.52)
+	# degraus gastos
 	for i in 3:
-		_tube(r, [Vector3(1.55 + 0.16 * cos(i * 2.1), y, -1.85 + 0.16 * sin(i * 2.1)), Vector3(1.55, y + 0.16, -1.85)], [0.018, 0.018], IRON_LIGHT, 4)
-	# suporte de tubos de ensaio
-	for x: float in [2.3, 2.75]:
-		_tube(r, [Vector3(x, y, -0.75), Vector3(x, y + 0.4, -0.75)], [0.022, 0.022], IRON_LIGHT, 4)
-	_tube(r, [Vector3(2.25, y + 0.3, -0.75), Vector3(2.8, y + 0.3, -0.75)], [0.02, 0.02], IRON_LIGHT, 4)
-	for i in 4:
-		_tube(r, [Vector3(2.35 + i * 0.115, y + 0.06, -0.74), Vector3(2.35 + i * 0.115, y + 0.36, -0.74)], [0.038, 0.038],
-				[Color("59c0ff"), Color("ff6ad0"), Color("ffcf4a"), Color("59e0a0")][i], 5, 0.7)
-	_tube(r, [Vector3(2.5, y, 0.0), Vector3(2.5, y + 0.14, 0.0)], [0.12, 0.2], STONE_LIGHT, 8)
-	_ball(r, Vector3(2.5, y + 0.11, 0.0), 0.15, Color("e8762a"), Vector3(1, 0.5, 1), 0.7)
-	_tube(r, [Vector3(2.55, y + 0.12, 0.02), Vector3(2.75, y + 0.36, -0.1)], [0.03, 0.04], BONE)
-	_books(r, Vector3(2.35, y, 0.35), 3)
-	_candle(r, Vector3(2.72, y, 0.3), 0.18)
+		_crate(r, Vector3(4.2 + i * 0.7, 0.06, 0.6), Vector3(0, 0.15 - i * 0.05, 0.75 + i * 0.5), [STONE_LIGHT.darkened(0.1), STONE, STONE_DARK][i])
+	_block(r, Vector3(0, 0, -0.1), Vector3(6.0, 0, 1.0))
+	glow_light(r, Vector3(0, 1.5, 1.6), Color("a47cff"), 2.4, 5.5)
+	sparkles(r, Vector3(0, 1.2, 0.7), Vector3(1.0, 1.0, 0.3), [Color("b48cff"), Color("e8d8ff")], 18, 0.055, 3.0, 0.4)
 
 
-## Facho de luz que sai da janela em `from` e bate no chão em from + slant.
-func _beam(parent: Node3D, from: Vector3, half: float, slant: Vector3, seed_: float) -> void:
-	var to := Vector3(from.x, 0.05, from.z) + slant
+# ---------------------------------------------------------------- deusa
+# Uma abside de vitrais em volta dela, todos jogando sol no mesmo ponto.
+
+func _sanctuary(r: Node3D) -> void:
+	var her := Vector3(0, 0, -0.6)
+	decal(r, r.position, her + Vector3(0, 0, 0.7), Vector2(2.9, 2.15), 1, {base = Color("e0b85a"), shade = Color("6a5a3a"), glow = Color("a8843c")})
+	var angles := [196.0, 233.0, 270.0, 307.0, 344.0]
+	for i in angles.size():
+		var a := deg_to_rad(angles[i])
+		var w := _joint(r, Vector3(cos(a) * 4.85, 0, sin(a) * 4.0 - 0.2))
+		w.rotation_degrees.y = clampf(-(angles[i] - 270.0) * 0.8, -58.0, 58.0)
+		var high := [2.9, 3.4, 4.0, 3.4, 2.9][i] as float
+		_window(w, high, i * 7.0)
+		# o facho sai do vitral e cai sobre ela
+		var from := w.position + w.basis * Vector3(0, high * 0.68, 0.25)
+		_ray(r, from, her + Vector3(cos(a) * 0.5, 0.05, 0.5), 0.62, 1.05, Color("ffd98a"), i * 3.0)
+	# pilares entre os vitrais
+	for d: float in [214.5, 251.5, 288.5, 325.5]:
+		var a := deg_to_rad(d)
+		var at := Vector3(cos(a) * 4.9, 0, sin(a) * 4.1 - 0.1)
+		_tube(r, [at, at + Vector3(0, 3.0, 0)], [0.24, 0.17], STONE, 7)
+		_tube(r, [at + Vector3(0, 2.9, 0), at + Vector3(0, 3.1, 0)], [0.2, 0.28], BRASS, 7)
+		_spike(r, at + Vector3(0, 3.1, 0), at + Vector3(0, 3.8, 0), 0.18, STONE_LIGHT)
+		_round_block(r, at, 0.4)
+	# raízes e folhas subindo pela pedra
+	for t: Array in [[214.5, 30], [251.5, 16], [288.5, 16], [325.5, 30]]:
+		var a := deg_to_rad(t[0])
+		var at := Vector3(cos(a) * 4.8, 0, sin(a) * 4.0 + 0.2)
+		_ivy(r, at + Vector3(0, 0.1, 0), at + Vector3(0, 2.6, 0), t[1], 0.24)
+	# altar baixo atrás dela
+	for i in 3:
+		_tube(r, [her + Vector3(0, 0.05 * i, -0.1), her + Vector3(0, 0.05 * i + 0.06, -0.1)], [1.75 - i * 0.25, 1.7 - i * 0.25],
+				[STONE_DARK, STONE, STONE_LIGHT][i], 16)
+	# oferendas: velas e as três gemas em pedestais
+	for t: Array in [[-3.1, 1.4, "6fd0ff"], [3.1, 1.4, "ff6a2b"]]:
+		var at := Vector3(t[0], 0, t[1])
+		_column(r, at, 0.95, 0.3)
+		_gem(_joint(r, at + Vector3(0, 1.4, 0)), 0.17, 0.32, 0.22, [Color(t[2]), Color(t[2]).lightened(0.4)], 1.3)
+		glow_light(r, at + Vector3(0, 1.4, 0.5), Color(t[2]), 1.3, 2.8)
+		_round_block(r, at, 0.42)
+	for t: Array in [[-2.2, 0.5, 0.34], [-2.45, 0.8, 0.2], [2.25, 0.5, 0.3], [2.5, 0.75, 0.2], [2.0, 0.85, 0.14]]:
+		_candle(r, Vector3(t[0], 0, t[1]), t[2], 0.06)
+	glow_light(r, her + Vector3(0, 3.4, 0.9), Color("ffd890"), 1.7, 6.0, true)
+	glow_light(r, Vector3(0, 2.2, -2.6), Color("ffc870"), 2.4, 6.0)
+	sparkles(r, her + Vector3(0, 1.5, 0.3), Vector3(2.2, 1.3, 1.2), [Color("ffe9b0"), Color("ffc85a")], 34, 0.055, 4.5, 0.12)
+
+
+## Vitral ogival com moldura de pedra, de frente para +Z.
+func _window(w: Node3D, high: float, seed_: float) -> void:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.6, high - 0.35)
+	var mat := ShaderMaterial.new()
+	mat.shader = WINDOW
+	mat.set_shader_parameter("seed", seed_)
+	mat.set_shader_parameter("color", Color("e88a24"))
+	mat.set_shader_parameter("core", Color("fff0b8"))
+	mat.set_shader_parameter("energy", 1.35)
+	quad.material = mat
+	var mi := MeshInstance3D.new()
+	mi.mesh = quad
+	mi.position = Vector3(0, 0.45 + (high - 0.35) * 0.5, 0.12)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	w.add_child(mi)
+	_crate(w, Vector3(1.8, high + 0.2, 0.14), Vector3(0, high * 0.5 + 0.1, 0), INK)
+	_crate(w, Vector3(1.9, 0.42, 0.5), Vector3(0, 0.21, 0.12), STONE)
+	_crate(w, Vector3(2.0, 0.09, 0.6), Vector3(0, 0.44, 0.14), STONE_LIGHT)
+	for s: float in [-1.0, 1.0]:
+		for k in 5:
+			_crate(w, Vector3(0.2, high * 0.145, 0.32), Vector3(0.9 * s, 0.6 + k * high * 0.15, 0.12), STONE if k % 2 else STONE_LIGHT)
+		_tube(w, [Vector3(0.9 * s, high * 0.8, 0.14), Vector3(0.63 * s, high * 0.97, 0.14), Vector3(0, high + 0.28, 0.14)], [0.13, 0.13, 0.12], STONE_LIGHT, 5)
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.0, 3.0, 0.7)
+	cs.shape = shape
+	cs.transform = Transform3D(w.basis, w.get_parent().position + w.position + Vector3(0, 1.5, 0))
+	_body.add_child(cs)
+
+
+## Facho de luz de `from` até `to`, virado para a câmera; `a` e `b` são as meias
+## larguras no começo e no fim.
+func _ray(parent: Node3D, from: Vector3, to: Vector3, a: float, b: float, color: Color, seed_: float) -> void:
+	var side := (to - from).cross(Vector3(0, -0.766, -0.643)).normalized()
+	if side.x < 0.0:
+		side = -side
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var pts := [[from + Vector3(-half, 0, 0), Vector2(0, 0)], [from + Vector3(half, 0, 0), Vector2(1, 0)],
-			[to + Vector3(half * 1.5, 0, 0), Vector2(1, 1)], [to + Vector3(-half * 1.5, 0, 0), Vector2(0, 1)]]
+	var pts := [[from - side * a, Vector2(0, 0)], [from + side * a, Vector2(1, 0)], [to + side * b, Vector2(1, 1)], [to - side * b, Vector2(0, 1)]]
 	for i: int in [0, 1, 2, 0, 2, 3]:
 		st.set_uv(pts[i][1])
 		st.add_vertex(pts[i][0])
 	var mat := ShaderMaterial.new()
 	mat.shader = WINDOW
 	mat.set_shader_parameter("mode", 1)
-	mat.set_shader_parameter("color", Color("4f86ff"))
+	mat.set_shader_parameter("color", color)
 	mat.set_shader_parameter("seed", seed_)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -379,13 +430,13 @@ func _forge(r: Node3D) -> void:
 	for i in 26:
 		var a := TAU * i / 26.0
 		var k := 1.0 + 0.07 * sin(a * 5.0 + 1.0) + 0.05 * sin(a * 9.0)
-		outline.append(Vector2(cos(a) * 3.9 * k, sin(a) * 2.55 * k - 0.25))
+		outline.append(Vector2(cos(a) * 4.5 * k, sin(a) * 3.2 * k - 0.1))
 	var lava := [Color("1a0e2a"), Color("35205a"), Color("e8480e")]
-	_pool(r, outline, 0.02, 1, 3.5, lava, 1.25)
+	_pool(r, outline, 0.02, 1, 4.2, lava, 1.25)
 	# beira de pedra
 	for i in 26:
 		var p := outline[i]
-		if p.y < -1.3 or (p.y > 0.0 and absf(p.x - 0.9) < 1.25):  # fundo e península
+		if p.y < -1.3 or (p.y > 0.0 and absf(p.x - 1.2) < 1.6):  # fundo e península
 			continue
 		var size := _rng.randf_range(0.42, 0.62)
 		var at := Vector3(p.x * 1.03, 0.1, p.y * 1.03)
@@ -393,34 +444,42 @@ func _forge(r: Node3D) -> void:
 				Vector3(0, _rng.randf_range(-30, 30), _rng.randf_range(-6, 6)))
 		_block(r, at, Vector3(size * 1.1, 0, size * 0.9))
 	# colunas de basalto e quedas de lava no fundo
-	for i in 34:
-		var x := -4.5 + i * 0.27
-		var back := -2.75 + 0.35 * absf(x) * 0.35
-		if absf(x + 2.4) < 0.42 or absf(x - 2.3) < 0.5:
+	for i in 40:
+		var x := -5.2 + i * 0.27
+		var back := -3.5 + 0.16 * absf(x)
+		if absf(x - 2.3) < 1.0:
 			continue
-		var h := 1.5 + 1.1 * absf(sin(i * 2.7)) + (0.5 if absf(x) > 3.2 else 0.0)
+		var h := 1.7 + 1.2 * absf(sin(i * 2.7)) + (0.5 if absf(x) > 3.6 else 0.0)
 		_tube(r, [Vector3(x, 0, back - 0.2 * (i % 2)), Vector3(x + 0.04, h, back - 0.2 * (i % 2))], [0.22, 0.2], [Color("2a2530"), Color("382f3a"), INK][i % 3], 6)
-	for x: float in [-2.4, 2.3]:
-		var fall := QuadMesh.new()
-		fall.size = Vector2(0.95, 2.5)
-		var mi := _liquid(r, fall, 2, 3.0, [Color("b82c0a"), Color("ff6414"), Color("ffc040")], 1.35)
-		mi.position = Vector3(x, 1.2, -2.35)
-		glow_light(r, Vector3(x, 1.1, -1.4), Color("ff7a2a"), 2.0, 4.5)
+	# a queda de lava, de uma boca de pedra no alto
+	var fall := QuadMesh.new()
+	fall.size = Vector2(1.7, 4.0)
+	var mi := _liquid(r, fall, 2, 3.0, [Color("b82c0a"), Color("ff6414"), Color("ffc040")], 1.35)
+	mi.position = Vector3(2.3, 2.0, -2.95)
+	for s: float in [-1.0, 1.0]:
+		_tube(r, [Vector3(2.3 + 1.0 * s, 0, -3.1), Vector3(2.3 + 0.95 * s, 3.7, -3.1)], [0.3, 0.24], INK.lightened(0.08), 7)
+	_tube(r, [Vector3(1.1, 4.0, -3.0), Vector3(2.3, 4.25, -2.95), Vector3(3.5, 4.0, -3.0)], [0.22, 0.34, 0.22], Color("382f3a"), 7)
+	for t: Array in [[1.35, 0.62, 0.2, "e8480e"], [1.05, 0.46, 0.26, "ff9a2a"]]:  # onde ela bate, a lava se junta
+		_ball(r, Vector3(2.3, 0.0, -2.75), 1.0, Color(t[3]), Vector3(t[0], t[2], t[1]), 1.1)
+	glow_light(r, Vector3(2.3, 1.6, -1.7), Color("ff7a2a"), 3.4, 6.5)
+	glow_light(r, Vector3(-3.4, 1.2, -1.8), Color("ff7a2a"), 1.8, 4.5)
 	# península com a bigorna, na frente do ferreiro
 	_blob(r, func(d: Vector3) -> Array:
-		return [Vector3(0.9, 0.0, 2.15) + Vector3(d.x * 1.15, maxf(d.y, 0.0) * 0.24, d.z * 0.8) * (1.0 + 0.16 * _noise(d, 2.0)), 0],
+		return [Vector3(1.1, 0.0, 2.95) + Vector3(d.x * 1.6, maxf(d.y, 0.0) * 0.3, d.z * 1.0) * (1.0 + 0.16 * _noise(d, 2.0)), 0],
 		[Color("4a3a3a")], 6, 14)
-	_block(r, Vector3(0.9, 0, 2.1), Vector3(1.9, 0, 1.2))
-	var anvil := Vector3(0.8, 0.18, 1.75)
-	_crate(r, Vector3(0.62, 0.16, 0.42), anvil + Vector3(0, 0.08, 0), IRON)
-	_crate(r, Vector3(0.34, 0.3, 0.28), anvil + Vector3(0, 0.3, 0), IRON.darkened(0.2))
-	_crate(r, Vector3(0.95, 0.24, 0.42), anvil + Vector3(0, 0.55, 0), IRON_LIGHT)
-	_tube(r, [anvil + Vector3(0.45, 0.57, 0), anvil + Vector3(0.88, 0.62, 0)], [0.16, 0.02], IRON_LIGHT)
+	_block(r, Vector3(1.1, 0, 2.8), Vector3(2.6, 0, 1.5))
+	var steel := _joint(r, Vector3(0.75, 0.2, 2.65))
+	steel.scale = Vector3.ONE * 1.4
+	var anvil := Vector3.ZERO
+	_crate(steel, Vector3(0.62, 0.16, 0.42), anvil + Vector3(0, 0.08, 0), IRON)
+	_crate(steel, Vector3(0.34, 0.3, 0.28), anvil + Vector3(0, 0.3, 0), IRON.darkened(0.2))
+	_crate(steel, Vector3(0.95, 0.24, 0.42), anvil + Vector3(0, 0.55, 0), IRON_LIGHT)
+	_tube(steel, [anvil + Vector3(0.45, 0.57, 0), anvil + Vector3(0.88, 0.62, 0)], [0.16, 0.02], IRON_LIGHT)
 	# lâmina em brasa na bigorna
-	_crate(r, Vector3(1.15, 0.05, 0.13), anvil + Vector3(-0.12, 0.7, 0.05), Color("ff9a2a"), Vector3(0, 8, 0), 2.0)
-	_crate(r, Vector3(0.7, 0.055, 0.07), anvil + Vector3(-0.2, 0.7, 0.06), Color("ffe08a"), Vector3(0, 8, 0), 2.2)
+	_crate(steel, Vector3(1.15, 0.05, 0.13), anvil + Vector3(-0.12, 0.7, 0.05), Color("ff9a2a"), Vector3(0, 8, 0), 2.0)
+	_crate(steel, Vector3(0.7, 0.055, 0.07), anvil + Vector3(-0.2, 0.7, 0.06), Color("ffe08a"), Vector3(0, 8, 0), 2.2)
 	# pedestais que boiam, com as peças prontas
-	for t: Array in [[-2.55, 0.75, 0], [3.0, -0.1, 1]]:
+	for t: Array in [[-3.1, 1.3, 0], [3.5, 0.6, 1]]:
 		var at := Vector3(t[0], 0, t[1])
 		_tube(r, [at, at + Vector3(0, 0.34, 0)], [0.5, 0.46], IRON, 10)
 		_tube(r, [at + Vector3(0, 0.34, 0), at + Vector3(0, 0.37, 0)], [0.38, 0.36], BRASS_DARK, 10)
@@ -436,7 +495,7 @@ func _forge(r: Node3D) -> void:
 					Color("c8b8ff"))
 		glow_light(r, at + Vector3(0, 0.9, 0.5), Color("5a8aff"), 1.0, 2.2)
 	# lâminas cravadas esfriando
-	for t: Array in [[-3.5, -1.7, 12.0], [-1.4, -2.2, -9.0], [3.55, -1.6, -14.0]]:
+	for t: Array in [[-4.0, -1.5, 12.0], [-3.2, -2.5, -9.0], [4.2, -1.3, -14.0]]:
 		var blade := _joint(r, Vector3(t[0], 0.2, t[1]))
 		blade.rotation_degrees.z = t[2]
 		_crate(blade, Vector3(0.15, 1.1, 0.05), Vector3(0, 0.75, 0), Color("ff6a1f"), Vector3.ZERO, 1.6)
@@ -445,72 +504,146 @@ func _forge(r: Node3D) -> void:
 		_tube(blade, [Vector3(0, 1.32, 0), Vector3(0, 1.62, 0)], [0.04, 0.05], Color("c8281a"), 6, 0.9)
 	glow_light(r, Vector3(-1.6, 0.9, 1.2), Color("ff7a2a"), 1.8, 5.0)
 	glow_light(r, Vector3(2.4, 0.9, 1.4), Color("ff7a2a"), 1.5, 4.5)
-	sparkles(r, Vector3(0, 0.6, -0.2), Vector3(3.3, 0.3, 1.8), [Color("ffb03a"), Color("ff6a1f")], 26, 0.055, 2.4, 0.9)
+	sparkles(r, Vector3(0, 0.6, -0.2), Vector3(4.0, 0.3, 2.4), [Color("ffb03a"), Color("ff6a1f")], 26, 0.055, 2.4, 0.9)
 
 
-# ---------------------------------------------------------------- crupiê
+# ---------------------------------------------------------------- cassino
+# A casa é uma boca do inferno: caveira chifruda aberta em brasa atrás da mesa.
 
 func _casino(r: Node3D) -> void:
-	decal(r, r.position, Vector3(0, 0, 0.55), Vector2(2.7, 1.9), 1, {base = Color("c8963a"), shade = Color("5c1822"),
-			glow = Color("8a2430")})
-	# mesa em meia-lua, a parte reta do lado dele
-	var table := _spot(r, "Mesa", Vector3(0, 0, 0.55))
+	var flesh := Color("5a1822")
+	var horn := BONE.darkened(0.3)
+	decal(r, r.position, Vector3(0, 0, 0.75), Vector2(3.1, 2.5), 2, {base = Color("4a2026"), shade = Color("260e16"), glow = Color("ff3a1c"),
+			glow_energy = 1.25})
+
+	# a garganta acesa e os dentes
+	var maw := _spot(r, "Boca", Vector3(0, 0, -2.5))
+	var hole := PackedVector2Array()
+	for i in 20:
+		var a := TAU * i / 20.0
+		hole.append(Vector2(cos(a) * 2.0, 1.35 + sin(a) * 1.25))
+	_slab(maw, Array(hole), 0.08, Color("1c060c"), Vector3(0, 0, 0))
+	var fire := QuadMesh.new()
+	fire.size = Vector2(2.9, 1.7)
+	_liquid(maw, fire, 2, 3.0, [Color("3a0810"), Color("8a1a14"), Color("ff6a1f")], 1.1).position = Vector3(0, 1.3, 0.07)
+	var lip := []
+	var lip_r := []
+	for i in 21:
+		var a := TAU * i / 20.0
+		lip.append(Vector3(cos(a) * 2.05, 1.35 + sin(a) * 1.3, 0.1))
+		lip_r.append(0.27 + 0.05 * (i % 2))
+	_tube(maw, lip, lip_r, flesh, 7)
+	for i in 9:
+		var x := -1.6 + i * 0.4
+		var arc := sqrt(1.0 - pow(x / 2.05, 2.0))
+		var long := (0.75 if i in [1, 7] else 0.42) + 0.06 * (i % 2)
+		_spike(maw, Vector3(x, 1.4 + 1.24 * arc, 0.3), Vector3(x * 0.96, 1.4 + 1.24 * arc - long, 0.36), 0.15, TOOTH)
+		_spike(maw, Vector3(x + 0.12, 1.3 - 1.2 * arc, 0.3), Vector3(x + 0.12, 1.3 - 1.2 * arc + long * 0.8, 0.36), 0.13, TOOTH)
+	# testa, olhos e chifres
+	_blob(maw, func(d: Vector3) -> Array:
+		return [Vector3(0, 3.05, -0.1) + d * Vector3(1.75, 0.62, 0.4) * (1.0 + 0.12 * _noise(d, 6.0)), 1 if _noise(d * 1.8, 2.0) > 0.4 else 0],
+		[flesh, flesh.darkened(0.45)], 9, 18)
+	for s: float in [-1.0, 1.0]:
+		_ball(maw, Vector3(0.78 * s, 3.02, 0.26), 0.34, INK, Vector3(1.25, 0.8, 0.5))
+		_ball(maw, Vector3(0.76 * s, 3.0, 0.4), 0.21, Color("ffb52a"), Vector3(1.3, 0.75, 0.5), 2.2)
+		_crate(maw, Vector3(0.06, 0.3, 0.08), Vector3(0.74 * s, 3.0, 0.5), INK)
+		_tube(maw, [Vector3(0.24 * s, 3.08, 0.42), Vector3(0.75 * s, 3.36, 0.4), Vector3(1.4 * s, 3.5, 0.16)], [0.13, 0.17, 0.08], flesh.lightened(0.08), 6)
+		_tube(maw, [Vector3(1.35 * s, 3.2, 0), Vector3(2.2 * s, 3.5, 0.05), Vector3(2.75 * s, 4.1, 0.15), Vector3(2.6 * s, 4.85, 0.3)], [0.36, 0.3, 0.2, 0.0], horn, 9)
+		for k in 3:
+			_ball(maw, Vector3((1.65 + k * 0.32) * s, 3.31 + k * 0.13, 0.03), 0.37 - k * 0.035, horn.darkened(0.4), Vector3(0.28, 1, 1))
+		_ball(maw, Vector3(0.14 * s, 2.78, 0.36), 0.09, INK)
+		# cortina rasgada dos lados
+		for i in 4:
+			var x := (2.5 + i * 0.36) * s
+			_tube(maw, [Vector3(x, 0.1 * (i % 2), 0.05 * (i % 2)), Vector3(x - 0.1 * s, 2.3 - i * 0.1, 0)], [0.24, 0.16], [Color("7a1a26"), Color("4a1220")][i % 2], 6)
+		_tube(maw, [Vector3(2.2 * s, 2.36, 0.05), Vector3(3.8 * s, 2.1, 0.05)], [0.05, 0.05], BRASS)
+		# caveira-lanterna pendurada
+		_chain(maw, Vector3(2.75 * s, 4.0, 0.2), Vector3(2.85 * s, 2.72, 0.6), IRON)
+		_ball(maw, Vector3(2.85 * s, 2.55, 0.62), 0.22, BONE, Vector3(1, 1.05, 1))
+		for e: float in [-0.08, 0.08]:
+			_ball(maw, Vector3(2.85 * s + e * 1.1, 2.57, 0.8), 0.085, INK)
+			_ball(maw, Vector3(2.85 * s + e * 1.1, 2.57, 0.87), 0.035, Color("ffb52a"), Vector3.ONE, 2.2)
+		_crate(maw, Vector3(0.2, 0.1, 0.16), Vector3(2.85 * s, 2.33, 0.72), BONE.darkened(0.25))
+		glow_light(maw, Vector3(2.7 * s, 2.3, 1.2), Color("ff5236"), 2.2, 5.0)
+	_block(maw, r.position + Vector3(0, 0, 0.0), Vector3(7.4, 0, 0.8))
+	glow_light(maw, Vector3(0, 1.4, 1.0), Color("ff4a22"), 2.6, 4.8)
+
+	# mesa em meia-lua de osso e couro, a parte reta do lado dele
+	var table := _spot(r, "Mesa", Vector3(0, 0, 0.75))
 	var felt := PackedVector2Array()
 	var rim := PackedVector2Array()
 	for i in 15:
 		var a := PI * i / 14.0
-		felt.append(Vector2(cos(a) * 1.5, sin(a) * 1.02))
-		rim.append(Vector2(cos(a) * 1.66, sin(a) * 1.18))
-	for t: Array in [[rim, 0.62, 0.14, Color("6e3a22")], [felt, 0.77, 0.03, Color("1f5a44")]]:
-		_plate(table, t[0], t[1], t[2], t[3])
-	for i in 15:  # friso de latão
+		felt.append(Vector2(cos(a) * 1.75, sin(a) * 1.15))
+		rim.append(Vector2(cos(a) * 1.93, sin(a) * 1.33))
+	_plate(table, rim, 0.62, 0.14, Color("2c161a"))
+	_plate(table, felt, 0.77, 0.03, Color("6e1626"))
+	for i in 15:
 		if i < 14:
-			_tube(table, [Vector3(rim[i].x, 0.77, rim[i].y), Vector3(rim[i + 1].x, 0.77, rim[i + 1].y)], [0.035, 0.035], BRASS, 4, 0.1)
-	for x: float in [-1.1, 0.0, 1.1]:
-		_tube(table, [Vector3(x, 0, 0.75 - absf(x) * 0.35), Vector3(x, 0.62, 0.65 - absf(x) * 0.35)], [0.12, 0.08], WOOD_DARK, 6)
-	# roda, fichas, cartas e dados
-	var wheel := Vector3(-0.72, 0.8, 0.42)
-	_tube(table, [wheel, wheel + Vector3(0, 0.06, 0)], [0.36, 0.34], Color("4a2418"), 14)
-	for i in 12:
-		var a := TAU * i / 12.0
-		_crate(table, Vector3(0.12, 0.03, 0.11), wheel + Vector3(cos(a) * 0.25, 0.075, sin(a) * 0.25), Color("c8202a") if i % 2 else INK,
-				Vector3(0, -rad_to_deg(a), 0), 0.25)
-	_tube(table, [wheel + Vector3(0, 0.06, 0), wheel + Vector3(0, 0.22, 0)], [0.09, 0.02], BRASS, 6, 0.3)
-	for t: Array in [[0.3, 0.6, 5, "d8323a"], [0.48, 0.72, 3, "e8dcb8"], [0.95, 0.4, 7, "7a4cf0"], [1.1, 0.56, 4, "ffc83a"], [0.12, 0.78, 2, "3fd08a"]]:
+			_tube(table, [Vector3(rim[i].x, 0.77, rim[i].y), Vector3(rim[i + 1].x, 0.77, rim[i + 1].y)], [0.045, 0.045], BONE.darkened(0.15), 5)
+		if i % 2 == 1:  # caveirinhas na borda
+			var at := Vector3(rim[i].x, 0.7, rim[i].y) * Vector3(1.03, 1, 1.03)
+			_ball(table, at, 0.13, BONE, Vector3(1, 1.05, 1))
+			for e: float in [-0.05, 0.05]:
+				_ball(table, at + Vector3(e, 0.01, 0.11), 0.035, INK)
+	for x: float in [-1.25, 0.0, 1.25]:  # pés em garra
+		var z := 0.85 - absf(x) * 0.35
+		_tube(table, [Vector3(x, 0.62, z - 0.1), Vector3(x, 0.32, z + 0.06), Vector3(x, 0.08, z)], [0.13, 0.09, 0.11], flesh, 7)
+		for k: float in [-1.0, 0.0, 1.0]:
+			_spike(table, Vector3(x + 0.06 * k, 0.08, z + 0.04), Vector3(x + 0.13 * k, 0.0, z + 0.24), 0.05, BONE)
+	# roleta com pentagrama aceso
+	var wheel := Vector3(-0.85, 0.8, 0.48)
+	_tube(table, [wheel, wheel + Vector3(0, 0.06, 0)], [0.42, 0.4], INK, 15)
+	for i in 10:
+		var a := TAU * i / 10.0
+		_crate(table, Vector3(0.12, 0.03, 0.15), wheel + Vector3(cos(a) * 0.32, 0.07, sin(a) * 0.32), Color("c8202a") if i % 2 else BONE, Vector3(0, -rad_to_deg(a), 0), 0.25)
+	for i in 5:
+		var a := TAU * i / 5.0 - PI / 2.0
+		var b := TAU * (i + 2) / 5.0 - PI / 2.0
+		_tube(table, [wheel + Vector3(cos(a) * 0.23, 0.08, sin(a) * 0.23), wheel + Vector3(cos(b) * 0.23, 0.08, sin(b) * 0.23)], [0.016, 0.016], Color("ff6a2a"), 4, 1.8)
+	# fichas, cartas e o contrato
+	for t: Array in [[0.35, 0.72, 5, "d8323a"], [0.55, 0.84, 3, "e8dcb8"], [1.08, 0.42, 7, "7a4cf0"], [1.26, 0.6, 4, "ffc83a"], [0.14, 0.9, 2, "17121c"]]:
 		for k: int in t[2]:
 			var at := Vector3(t[0] + 0.008 * (k % 2), 0.8 + k * 0.045, t[1])
-			_tube(table, [at, at + Vector3(0, 0.036, 0)], [0.085, 0.085], Color(t[3]) if k % 2 == 0 else Color(t[3]).darkened(0.3), 8, 0.15)
+			_tube(table, [at, at + Vector3(0, 0.036, 0)], [0.09, 0.09], Color(t[3]) if k % 2 == 0 else Color(t[3]).darkened(0.35), 8, 0.15)
 	for i in 3:
-		_crate(table, Vector3(0.17, 0.012, 0.25), Vector3(0.3 + i * 0.2, 0.8, 0.22), Color("efe6d0"), Vector3(0, -14 + i * 13, 0), 0.15)
-		_crate(table, Vector3(0.06, 0.016, 0.06), Vector3(0.3 + i * 0.2, 0.801, 0.22), Color("c8202a") if i % 2 == 0 else INK, Vector3(0, 45, 0))
-	_block(table, r.position + Vector3(0, 0, 0.5), Vector3(3.2, 0, 1.1))
-	# dados gigantes que servem de banco
-	for t: Array in [[-2.15, 1.75, 24.0, "e8dfc8"], [2.0, 2.0, -18.0, "8e2230"]]:
+		_crate(table, Vector3(0.18, 0.012, 0.26), Vector3(0.3 + i * 0.22, 0.8, 0.28), INK, Vector3(0, -14 + i * 13, 0))
+		_crate(table, Vector3(0.07, 0.016, 0.07), Vector3(0.3 + i * 0.22, 0.802, 0.28), Color("ff4a2a"), Vector3(0, 45, 0), 0.9)
+	for t: Array in [[-1.45, 0.3, 0.2], [-1.3, 0.72, 0.13], [1.5, 0.22, 0.22]]:
+		_candle(table, Vector3(t[0], 0.8, t[1]), t[2], 0.05)
+	_block(table, r.position + Vector3(0, 0, 0.55), Vector3(3.7, 0, 1.2))
+
+	# três dados de osso que sempre dão seis
+	for t: Array in [[-3.2, 1.9, 24.0, "d8cdb0"], [-3.75, 1.1, -12.0, "8e2230"], [3.0, 2.3, -20.0, "d8cdb0"]]:
 		var die := _joint(r, Vector3(t[0], 0.28, t[1]))
 		die.rotation_degrees.y = t[2]
-		var ivory := Color(t[3])
-		_crate(die, Vector3.ONE * 0.56, Vector3.ZERO, ivory)
-		var pip := INK if t[2] > 0.0 else Color("efe6d0")
-		for p: Vector2 in [Vector2(-0.15, -0.15), Vector2(0.15, 0.15), Vector2(0, 0), Vector2(-0.15, 0.15), Vector2(0.15, -0.15)]:
-			_crate(die, Vector3(0.09, 0.02, 0.09), Vector3(p.x, 0.28, p.y), pip)
-		for p: Vector2 in [Vector2(-0.14, 0.13), Vector2(0.14, -0.13)]:
-			_crate(die, Vector3(0.09, 0.09, 0.02), Vector3(p.x, p.y, 0.28), pip)
+		_crate(die, Vector3.ONE * 0.56, Vector3.ZERO, Color(t[3]))
+		var pip := INK if t[3] != "8e2230" else Color("efe6d0")
+		for x: float in [-0.14, 0.14]:
+			for y: float in [-0.17, 0.0, 0.17]:
+				_crate(die, Vector3(0.09, 0.02, 0.09), Vector3(x, 0.28, y), pip)
+				_crate(die, Vector3(0.09, 0.09, 0.02), Vector3(x, y, 0.28), pip)
 		_block(r, Vector3(t[0], 0, t[1]), Vector3(0.6, 0, 0.6))
-	# cortina e lanternas vermelhas atrás
-	for i in 11:
-		var x := -2.2 + i * 0.44
-		_tube(r, [Vector3(x, 0, -2.0 + 0.09 * (i % 2)), Vector3(x, 1.9, -2.0 + 0.05 * (i % 2))], [0.27, 0.2], [Color("6e1a26"), Color("4a1220")][i % 2], 6)
-	_tube(r, [Vector3(-2.6, 1.95, -1.95), Vector3(2.6, 1.95, -1.95)], [0.05, 0.05], BRASS)
-	for x: float in [-2.6, 2.6]:
-		_ball(r, Vector3(x, 1.95, -1.95), 0.11, BRASS)
-		_tube(r, [Vector3(x, 0, -1.95), Vector3(x, 1.95, -1.95)], [0.06, 0.045], WOOD_DARK)
-	_block(r, Vector3(0, 0, -2.0), Vector3(5.3, 0, 0.5))
-	for x: float in [-2.0, 2.0]:
-		_chain(r, Vector3(x, 1.95, -1.7), Vector3(x, 1.6, -1.6), IRON)
-		_ball(r, Vector3(x, 1.4, -1.58), 0.2, Color("ff4a34"), Vector3(1, 1.1, 1), 1.1)
-		_tube(r, [Vector3(x, 1.58, -1.58), Vector3(x, 1.63, -1.58)], [0.12, 0.08], BRASS)
-		glow_light(r, Vector3(x, 1.3, -1.0), Color("ff5a40"), 1.8, 4.4)
-	glow_light(table, Vector3(0, 1.8, 0.9), Color("ffd08a"), 1.2, 3.0)
+	# o que os outros perderam: ouro, ossos e almas em gaiolas
+	for t: Array in [[-3.5, -1.0, 1.0], [3.6, -0.9, 1.15], [3.95, 0.2, 0.7]]:
+		var size: float = t[2]
+		var heap := Vector3(t[0], 0, t[1])
+		_tube(r, [heap, heap + Vector3(0, 0.62 * size, 0)], [0.52 * size, 0.08], Color("6e4a16"), 9)
+		for k in 64:  # moedas do pé ao topo
+			var a := k * 2.4
+			var up := k / 64.0
+			var d := lerpf(0.66, 0.06, up) * size
+			var at := heap + Vector3(cos(a) * d, 0.02 + 0.68 * up * size, sin(a) * d * 0.85)
+			var lean := Vector3(sin(k * 1.7) * 0.03, 0.035, cos(k * 2.9) * 0.03)
+			_tube(r, [at, at + lean], [0.1, 0.1], [Color("e8b83a"), Color("ffe07a"), Color("a8741e")][k % 3], 7, 0.3 if k % 3 == 1 else 0.08)
+		_ball(r, Vector3(t[0] + 0.05, 0.8 * size, t[1] + 0.05), 0.15, BONE)
+		for e: float in [-0.05, 0.05]:
+			_ball(r, Vector3(t[0] + 0.05 + e * 1.2, 0.79 * size, t[1] + 0.18), 0.045, INK)
+		_round_block(r, Vector3(t[0], 0, t[1]), 0.55 * size)
+	for t: Array in [[-2.7, -0.3, 0.3], [-2.95, -0.1, 0.18], [2.75, 0.4, 0.26], [2.6, 0.65, 0.15], [-2.4, 2.7, 0.2], [1.6, 3.0, 0.24]]:
+		_candle(r, Vector3(t[0], 0, t[1]), t[2], 0.06)
+	glow_light(table, Vector3(0, 1.9, 1.1), Color("ff9a6a"), 1.5, 3.4)
+	sparkles(r, Vector3(0, 0.9, -1.0), Vector3(3.0, 0.8, 1.4), [Color("ff7a2a"), Color("ff3a1c")], 30, 0.055, 2.6, 0.8)
 
 
 ## Tampo recortado visto de cima, com a beirada.
@@ -594,6 +727,8 @@ func _library(r: Node3D) -> void:
 
 func _braziers(root: Node3D) -> void:
 	var r := _spot(root, "Braseiros", Vector3.ZERO)
-	for t: Array in [[-6.1, 4.1, 1.0], [6.1, 4.1, 1.0], [-4.4, -5.6, 0.8], [4.4, -5.6, 0.8]]:
+	# luar sobre os bonecos, no meio do salão
+	glow_light(r, Vector3(0.3, 4.2, -2.2), Color("a9b4f0"), 3.0, 8.5)
+	for t: Array in [[-5.2, -8.0, 1.0], [5.2, -8.0, 1.0], [-13.0, -2.6, 0.9], [-3.4, 6.2, 1.0], [2.0, 6.6, 1.0], [11.0, -2.8, 0.8]]:
 		_brazier(r, Vector3(t[0], 0, t[1]), t[2])
 		_round_block(r, Vector3(t[0], 0, t[1]), 0.36)

@@ -29,6 +29,9 @@ func _run() -> void:
 	var player: Player = world.get_node("Player")
 	var dummy: TrainingDummy = world.get_node("TrainingDummy")
 	await _wait(1.0)
+	# chão aberto: onde ele nasce, as estátuas param o tiro
+	player.global_position = dummy.global_position + Vector3(-2.5, 0, 2.5)
+	await _wait(0.2)
 
 	_check("ataque básico é o mouse esquerdo",
 			InputSetup.event_text(InputSetup.get_binding(&"attack", 0)) == "Mouse esquerdo")

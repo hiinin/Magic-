@@ -1,53 +1,63 @@
-# Lobby e vendedores
+# Lobby e NPCs
 
-Lobby novo em pedra escura, com a Fonte no meio e um canto para cada vendedor.
-**Ainda não está no jogo:** o mapa que abre no F5 continua o mesmo.
-
-**Para andar nele:** no Godot, abra `systems/map/hub/hub_preview.tscn` e aperte F6.
+O lobby é o mapa em que o jogo abre (F5). Segue o seu desenho: um salão só, com
+cada coisa no canto que você marcou.
 
 ![O lobby inteiro](imagens/hub_mapa.png)
 
-## Os vendedores
+| No desenho | No jogo |
+|---|---|
+| Ferreiro, em cima à esquerda | Forja com a queda de lava e o titã |
+| Start game, em cima no meio | Portão de pedra com luz na fresta. **Ainda não abre** |
+| NPC da árvore elemental, em cima à direita | A deusa, com cinco vitrais jogando sol nela |
+| Dummy, no meio | Os seis bonecos de treino |
+| Gamble, embaixo à esquerda | O cassino |
+| Spawn, embaixo à direita | O círculo dos magos: a estátua do mago em uso acende |
 
-![Os cinco em movimento](imagens/vendedores.gif)
+O **mercador** não estava no desenho: ficou na parede da direita, entre a deusa
+e o spawn.
 
-| Quem | O que vai oferecer | Como é |
-|---|---|---|
-| **O Penhorista** | Loja | Armário de gavetas nas costas, rosto atrás de fios de moedas. A balança pesa uma alma contra ouro |
-| **A Boticária** | Poções | Redoma de vidro no lugar da cabeça, com uma chama roxa dentro. Segura um frasco do mesmo fogo |
-| **O Ferreiro Afundado** | Melhorias | Gigante de escória preso na lava e acorrentado à parede, com uma fornalha no peito |
-| **O Crupiê** | Aposta | Caça-níquel no lugar do rosto e quatro braços. A cada 5 s puxa a própria alavanca |
-| **A Escriba** | Grimório e conquistas | Dobrada sob uma torre de livros, com a cera das velas fechando os olhos |
+## Os NPCs
 
-- Todos viram a cabeça para o mago quando ele chega perto, e uma placa mostra nome, função e uma fala.
-- As funções são uma proposta, tirada das estações do [plano](plano.md). **Nenhuma loja abre ainda.**
-- As falas e os nomes ficam em `INFO`, no começo de `entities/vendors/vendor.gd`.
+![Os quatro em movimento](imagens/vendedores.gif)
 
-## Os lugares
+| Quem | Como é |
+|---|---|
+| **Titã ferreiro** | Gigante acorrentado dentro da lava, com elmo de ferro, fornalha atrás das costelas e um braço mecânico. Martela a bigorna |
+| **Deusa da árvore** | Máscara de ouro sem rosto. Os galhos nascem da cabeça dela com frutos de gelo, raio e fogo, e um sol gira atrás |
+| **Penhorista** | Mercador de capuz, chifres e pernas de bode, com uma mochila que tem olho e dentes. **Quando o mago chega perto, abre o casaco** e mostra a mercadoria |
+| **Crupiê** | Diabo de quatro braços, asas e rabo. A cabeça é a caça-níquel, em chamas |
 
-- **Fonte:** geodo rachado com o vazio dentro, sobre um redemoinho. Só enfeite por enquanto; é um bom lugar para o portal da partida.
-- **Círculo dos magos:** o Cristal do Mago (já funciona, abre as árvores) cercado pelas sete estátuas dos magos. A do mago em uso acende em azul.
+- **Sem interface por enquanto.** Eles só olham para o mago e reagem; nenhuma loja abre e não aparece placa com nome.
+- **O cristal das árvores continua funcionando** (F). Ele foi para os pés da deusa.
 
-![Círculo dos magos](imagens/hub_circulo.png)
+![Cassino](imagens/hub_cassino.png)
+
+## Guardado, fora do mapa
+
+Não estavam no desenho, então saíram, mas o código está pronto para voltar:
+
+- **Fonte:** `systems/map/hub/fonte.gd` e `_fountain` em `hub_props.gd`.
+- **Escriba** (Grimório e conquistas): `kind = &"escriba"` em `vendor.gd` e `_library` em `hub_props.gd`.
+- **Placas com nome e fala:** `systems/map/hub/hub_labels.gd`.
+- **A caverna antiga:** `systems/map/world.tscn`, boa base para o primeiro mapa da partida.
 
 ## De onde veio
 
-A base visual são as imagens do SWORN que você mandou. Peguei o clima, não os
-desenhos: nenhum modelo, textura ou personagem de lá foi usado ou copiado.
+Peguei o clima das referências, não os desenhos: nenhum modelo ou textura foi copiado.
 
 | Referência | O que ficou aqui |
 |---|---|
-| [SWORN](https://game8.co/articles/reviews/sworn-review-next-fest-demo), inspirado em Mike Mignola | Sombra preta pesada, tons escuros e uma cor forte por canto |
-| [Mignola: a sombra é uma forma](https://mycomicscollection.com/en/blog/shadow-mignola-not-shadow-form/) | A tinta sobe das paredes e come as juntas do chão |
-| [Ravenswatch](https://cogconnected.com/feature/ravenswatch-5-things-the-game-does-right/) | Vendedor que se reconhece na hora: a cabeça de cada um diz o que ele vende |
-| [Hades](https://saschb2b.github.io/game-mechanics/games/hades/death-as-narrative) | Quem fica no lobby comenta a sua última partida: ideia para as falas da Escriba |
+| SWORN (suas imagens) e [a sombra de Mignola](https://mycomicscollection.com/en/blog/shadow-mignola-not-shadow-form/) | Sombra preta pesada e uma cor forte por canto |
+| Mercador do Resident Evil 4 (sua imagem) | Capuz, lenço no rosto, mochila enorme e o gesto de abrir o casaco |
+| O titã ferreiro do God of War (seu pedido) | Gigante preso na própria forja |
 
 ## Arquivos
 
 | O quê | Onde |
 |---|---|
-| Modelos e animação dos vendedores | `entities/vendors/` |
-| Mapa, móveis, Fonte, círculo e placas | `systems/map/hub/` |
-| Shaders | `shaders/hub_*.gdshader` |
+| NPCs | `entities/vendors/` |
+| Mapa, móveis e círculo | `systems/map/hub/` |
+| Posição de cada coisa | `systems/map/hub/hub.tscn` |
 | Refazer as fotos | `godot --path . --script res://tools/hub_sheet.gd` |
 | Teste | `godot --path . --script res://tools/test_hub.gd` |

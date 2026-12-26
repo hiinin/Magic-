@@ -4,7 +4,7 @@ Montado a partir da ligação de 25/12/2026. Ainda é rascunho: as decisões em 
 
 ## O que você já decidiu
 
-- **Não tem tela de início.** O jogador já cai no **lobby**, que é o mapa de agora, com o boneco de treino.
+- **Não tem tela de início.** O jogador já cai no **lobby**, que é o mapa de agora ([lobby.md](lobby.md)), com os bonecos de treino.
 - **No lobby vão ficar:** a loja (ou árvore), o lugar de chamar um amigo, onde upar as coisas, o Grimório e as conquistas. **Conquista libera item.**
 - **A partida começa num portal no lobby.** O mago cai no primeiro mapa com o ataque básico que já existe.
 - **Cada mapa tem um timer** (você falou em 10 minutos). No zero, o portal para o próximo mapa abre e começa um segundo timer: quanto mais tempo você fica, mais bicho forte vem. Ficar ou sair é escolha do jogador.
@@ -140,7 +140,7 @@ magias e os números estão em [elementos.md](elementos.md).
 
 ## Árvore básica
 
-O cristal no meio do mapa abre a escolha entre a árvore de elementos e a básica
+O cristal do lobby abre a escolha entre a árvore de elementos e a básica
 (movimento, tiro e destino). Os nós, o que já funciona e o que espera vida, almas e
 caça-níquel estão em [arvore-basica.md](arvore-basica.md).
 

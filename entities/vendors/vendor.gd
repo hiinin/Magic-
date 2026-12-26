@@ -1,21 +1,21 @@
 @tool
 extends StaticBody3D
-## Vendedor do lobby: monta o modelo, dá vida a ele parado e percebe quando o
-## mago chega perto (`near`). Por enquanto é só o personagem: a loja de cada um
-## ainda não existe.
+## NPC do lobby: monta o modelo, dá vida a ele parado e percebe quando o mago
+## chega perto (`near`). Por enquanto é só o personagem, sem interface nenhuma.
 
 const VendorModels := preload("res://entities/vendors/vendor_models.gd")
 
-## Nome, o que vai oferecer e a fala de quem chega perto.
+## Nome, o que vai oferecer e uma fala, para quando houver interface.
 const INFO := {
 	&"penhorista": {name = "O Penhorista", job = "Loja", line = "Tudo tem preço. Até você."},
-	&"boticaria": {name = "A Boticária", job = "Poções", line = "Beba. Eu já bebi."},
-	&"ferreiro": {name = "O Ferreiro Afundado", job = "Melhorias", line = "Põe na bigorna. Eu não saio daqui mesmo."},
+	&"deusa": {name = "A Deusa da Árvore", job = "Árvore elemental", line = "Escolha o que vai arder em você."},
+	&"ferreiro": {name = "O Titã Ferreiro", job = "Melhorias", line = "Põe na bigorna. Eu não saio daqui mesmo."},
 	&"crupie": {name = "O Crupiê", job = "Aposta", line = "A casa sempre sorri."},
 	&"escriba": {name = "A Escriba", job = "Grimório e conquistas", line = "Sua morte anterior já está escrita."},
 }
 ## Raio do corpo, para o mago não atravessar.
-const BODY := {&"penhorista": 0.7, &"boticaria": 0.5, &"ferreiro": 1.3, &"crupie": 0.45, &"escriba": 0.7}
+const BODY := {&"penhorista": 0.7, &"deusa": 0.75, &"ferreiro": 1.3, &"crupie": 0.5, &"escriba": 0.7}
+const SIZE := {&"penhorista": 1.15, &"deusa": 1.25, &"ferreiro": 1.5, &"crupie": 1.15, &"escriba": 1.0}
 
 @export var kind: StringName = &"penhorista":
 	set(v):
@@ -35,6 +35,7 @@ var _t := 0.0
 var _look := 0.0       # quanto a cabeça virou para o mago, em graus
 var _spin := 0.0       # tempo da rodada da caça-níquel
 var _hits := 0
+var _open := 0.0       # casaco do mercador: 0 fechado, 1 aberto
 var _sparks: CPUParticles3D
 
 
@@ -48,13 +49,14 @@ func _build() -> void:
 		remove_child(c)
 		c.queue_free()
 	var model := VendorModels.make(kind)
+	model.scale = Vector3.ONE * float(SIZE[kind])
 	add_child(model)
 	_j = model.get_meta("joints")
 	_rest.clear()
 	for id: String in _j:
 		_rest[id] = [(_j[id] as Node3D).rotation_degrees, (_j[id] as Node3D).position]
 	var shape := CylinderShape3D.new()
-	shape.radius = BODY[kind]
+	shape.radius = float(BODY[kind]) * float(SIZE[kind])
 	shape.height = 2.0
 	var col := CollisionShape3D.new()
 	col.shape = shape
@@ -68,8 +70,8 @@ func _build() -> void:
 		stand.position = Vector3(0, 1.0, 1.0)
 		add_child(stand)
 	if kind == &"ferreiro":
-		_sparks = VendorModels.sparkles(self, Vector3(0.8, 1.0, 1.95), Vector3(0.12, 0.02, 0.1), [Color("ffd23a"), Color("ff7a1f")],
-				16, 0.09, 0.45, 3.4)
+		_sparks = VendorModels.sparkles(self, Vector3(0.8, 1.02, 1.95) * float(SIZE[kind]), Vector3(0.2, 0.02, 0.1), [Color("ffd23a"), Color("ff7a1f")],
+				22, 0.11, 0.5, 4.6)
 		_sparks.one_shot = true
 		_sparks.explosiveness = 1.0
 		_sparks.preprocess = 0.0
@@ -89,6 +91,7 @@ func _process(delta: float) -> void:
 		if near and to.z > -0.3:
 			want = clampf(rad_to_deg(atan2(to.x, to.z)), -42.0, 42.0)
 	_look = lerpf(_look, want, 1.0 - exp(-5.0 * delta))
+	_open = move_toward(_open, 1.0 if near else 0.0, delta * 2.4)
 	_animate(delta)
 
 
@@ -107,15 +110,22 @@ func _animate(delta: float) -> void:
 		&"penhorista":
 			_turn("body", Vector3(1.2 * breath, 0, 1.6 * sin(_t * 0.8)))
 			_turn("head", Vector3(2.0 * breath, _look, 0))
-			_turn("coins", Vector3(3.0 * sin(_t * 2.3), 0, 5.0 * sin(_t * 1.9)))
 			_turn("lamp", Vector3(6.0 * sin(_t * 1.4), 0, 9.0 * sin(_t * 1.1)))
-			_turn("scale", Vector3(0, 0, 7.0 * sin(_t * 1.3)))
-			_turn("arm_r", Vector3(3.0 * sin(_t * 1.2) - (9.0 if near else 0.0), 0, 0))
-		&"boticaria":
-			_turn("body", Vector3(0.8 * breath, 0, 1.2 * sin(_t * 0.9)))
-			_turn("head", Vector3(0, _look, 3.0 * sin(_t * 0.7)))
-			_shift("soul", Vector3(0.015 * sin(_t * 3.1), 0.02 * sin(_t * 2.3), 0))
-			_shift("flask", Vector3(0, 0.025 * breath, 0))
+			_turn("pack", Vector3(0, 0, 1.5 * sin(_t * 1.1)))
+			# passa um pouco do ponto ao abrir, como um golpe de capa
+			var k := smoothstep(0.0, 1.0, _open)
+			var angle := lerpf(-138.0 + 5.0 * breath, -14.0 + 3.0 * breath, k) + 16.0 * sin(k * PI)
+			_turn("flap_r", Vector3(0, angle, 3.0 * k))
+			_turn("flap_l", Vector3(0, -angle, -3.0 * k))
+		&"deusa":
+			_shift("body", Vector3(0, 0.05 + 0.05 * sin(_t * 1.1), 0))
+			_turn("head", Vector3(0, _look * 0.6, 2.0 * sin(_t * 0.7)))
+			_turn("halo", Vector3(0, 0, _t * 9.0))
+			_turn("arm_l", Vector3(0, 0, -4.0 * sin(_t * 1.1) - 8.0 * _open))
+			_turn("arm_r", Vector3(0, 0, 4.0 * sin(_t * 1.1) + 8.0 * _open))
+			_shift("orb_l", Vector3(0, 0.05 * sin(_t * 2.0), 0))
+			_turn("orb_l", Vector3(0, _t * 70.0, 0))
+			_shift("orb_r", Vector3(0, 0.05 * sin(_t * 2.0 + 1.5), 0))
 		&"ferreiro":
 			# ergue devagar, desce de uma vez
 			var beat := fmod(_t, 1.9) / 1.9
@@ -133,6 +143,8 @@ func _animate(delta: float) -> void:
 		&"crupie":
 			_turn("body", Vector3(0, 3.0 * sin(_t * 0.9), 2.0 * sin(_t * 1.8)))
 			_turn("head", Vector3(0, _look, 4.0 * sin(_t * 1.8 + 0.6)))
+			_turn("wing_l", Vector3(0, 10.0 * sin(_t * 1.6), 0))
+			_turn("wing_r", Vector3(0, -10.0 * sin(_t * 1.6), 0))
 			_turn("arm_fan", Vector3(0, 0, 5.0 * sin(_t * 1.5)))
 			_turn("arm_low_l", Vector3(5.0 * sin(_t * 2.6), 0, 0))
 			_turn("arm_low_r", Vector3(5.0 * sin(_t * 2.6 + 1.5), 0, 0))

@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Placa preta com o nome de quem está mais perto (vendedor ou Fonte), como um
-## borrão de tinta em cima dele. Só texto: as lojas ainda não abrem.
+## borrão de tinta em cima dele. Desligada: por enquanto o lobby não tem
+## interface. Para usar, ponha um CanvasLayer com este script no main.tscn.
 
 const Vendor := preload("res://entities/vendors/vendor.gd")
 const INK := Color("0d0a12")
@@ -39,8 +40,8 @@ func _process(delta: float) -> void:
 			_job = info.job + " (em breve)"
 			_line = "“%s”" % info.line
 			_at = (v as Node3D).global_position + Vector3(0, 3.5, 0)
-	var fountain: Node3D = hub.get_node("Fonte")
-	if best > 90.0 and Combat.flat_distance(player.global_position, fountain.global_position) < 5.4:
+	var fountain: Node3D = hub.get_node_or_null("Fonte")
+	if fountain and best > 90.0 and Combat.flat_distance(player.global_position, fountain.global_position) < 5.4:
 		best = 5.4
 		_title = "Fonte"
 		_job = ""

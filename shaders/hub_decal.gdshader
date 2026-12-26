@@ -1,7 +1,7 @@
 shader_type spatial;
 // Desenhos grandes no chão do lobby, iluminados pela cena:
 // 0 = círculo dos magos (anel de pedra, estrela de traços e luar),
-// 1 = tapete redondo com arabescos.
+// 1 = tapete redondo com arabescos, 2 = pentagrama aceso no chão queimado.
 render_mode diffuse_lambert, specular_disabled, depth_draw_never, blend_mix;
 
 #include "res://shaders/pixel_common.gdshaderinc"
@@ -67,6 +67,26 @@ void fragment() {
 			float corner = abs(fract(ang / 6.28318 * 8.0) - 0.5);
 			if (r > 0.6 && corner < 0.16) { col = glow.rgb * 0.5; emit = glow.rgb * glow_energy * (0.75 + 0.25 * sin(TIME * 1.7)); }
 			if (d < px * (0.8 + broken) && broken > 0.24) { col = line_col.rgb; emit = vec3(0.0); }
+		}
+	} else if (mode == 2) {
+		col = n > 0.55 ? base.rgb : shade.rgb;
+		float beat = 0.78 + 0.22 * sin(TIME * 2.1);
+		float d = 1.0;
+		for (int i = 0; i < 5; i++) {
+			float a = 6.28318 * float(i) / 5.0 + 1.5708;
+			float b = 6.28318 * float(i + 2) / 5.0 + 1.5708;
+			d = min(d, edge(q, vec2(cos(a), sin(a)) * 0.72, vec2(cos(b), sin(b)) * 0.72));
+		}
+		// anel de runas entre dois círculos
+		float slot = ang / 6.28318 * 26.0;
+		vec2 glyph = floor(vec2(fract(slot) * 5.0, (r - 0.78) / 0.12 * 4.0));
+		bool rune = r > 0.78 && r < 0.9 && glyph.x < 3.5 && hash12(glyph + floor(slot) * 7.0) > 0.45;
+		bool lit = d < px * 0.95 || abs(r - 0.74) < px * 0.7 || abs(r - 0.94) < px * 0.7;
+		bool ember = d < px * 2.4 || abs(r - 0.74) < px * 1.8 || abs(r - 0.94) < px * 1.8;
+		if (ember) col = line_col.rgb;
+		if (lit || rune) {
+			col = glow.rgb * 0.5;
+			emit = glow.rgb * glow_energy * beat * (value_noise(p * 2.0 - TIME * 0.3) * 0.7 + 0.55);
 		}
 	} else {
 		float scroll = sin(ang * 14.0 + sin(r * 30.0) * 2.2) * 0.5 + sin(r * 44.0 + cos(ang * 14.0) * 2.4) * 0.5;

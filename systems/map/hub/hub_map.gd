@@ -1,8 +1,9 @@
 @tool
 extends CaveMap
-## Lobby em pedra escura: uma praça com a Fonte no meio, um canto para cada
-## vendedor e, embaixo, o círculo dos magos. Usa a grade, a colisão e as malhas
-## da caverna; muda o desenho do mapa, os shaders e o que fica dentro.
+## Lobby em pedra escura, um salão só: forja, portão e deusa na parede do
+## fundo, bonecos de treino no meio, cassino embaixo à esquerda e o círculo onde
+## os magos nascem embaixo à direita. Usa a grade, a colisão e as malhas da
+## caverna; muda o desenho do mapa, os shaders e o que fica dentro.
 
 const HubProps := preload("res://systems/map/hub/hub_props.gd")
 const HUB_FLOOR := preload("res://shaders/hub_floor.gdshader")
@@ -10,13 +11,13 @@ const HUB_WALL := preload("res://shaders/hub_wall.gdshader")
 
 ## Salas redondas: [centro x, centro z, raio x, raio z].
 const ROOMS := [
-	[0.0, -0.4, 9.4, 6.8],     # praça da Fonte
-	[0.0, -8.4, 3.7, 3.4],     # penhorista
-	[9.2, -5.6, 4.5, 4.2],     # boticária
-	[-9.8, -5.6, 5.0, 4.7],    # forja
-	[10.2, 3.6, 3.9, 3.6],     # crupiê
-	[-10.2, 3.6, 3.9, 3.6],    # escriba
-	[0.0, 9.6, 5.6, 5.0],      # círculo dos magos
+	[0.0, -2.0, 15.0, 10.0],   # salão, com os bonecos no meio
+	[-10.4, -9.4, 5.9, 5.0],   # forja
+	[0.0, -11.4, 4.8, 3.6],    # portão
+	[10.4, -9.0, 6.0, 5.2],    # deusa
+	[14.6, -1.8, 4.5, 4.0],    # mercador
+	[-9.4, 4.4, 6.0, 4.8],     # cassino
+	[8.6, 4.9, 6.2, 5.4],      # onde os magos nascem
 ]
 
 

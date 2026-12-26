@@ -43,7 +43,7 @@ func _ready() -> void:
 	basic_tree.player = player
 	basic_tree.hud = element_hud
 	add_child(basic_tree)
-	# o cristal do meio do mapa abre a escolha entre as duas
+	# o cristal do lobby abre a escolha entre as duas
 	crystal_menu = CrystalMenu.new()
 	crystal_menu.name = "CrystalMenu"
 	crystal_menu.player = player

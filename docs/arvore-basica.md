@@ -1,6 +1,6 @@
 # Cristal do Mago e árvore básica
 
-No meio do mapa há um cristal. Perto dele, **F** abre a escolha entre duas árvores:
+No lobby, aos pés da deusa, há um cristal. Perto dele, **F** abre a escolha entre duas árvores:
 
 - **Elementos:** o que o mago lança ([elementos.md](elementos.md)).
 - **Básica:** como o mago joga.
@@ -65,7 +65,7 @@ bênçãos raras ([Full Cleared](https://fullcleared.com/reviews/sworn-review/))
 | Arquivo | O que tem |
 |---|---|
 | `systems/talents/mage_talents.gd` | os nós, os textos e **todos os números** |
-| `systems/map/tree_crystal.gd` | o cristal (mude a posição em `systems/map/world.tscn`) |
+| `systems/map/tree_crystal.gd` | o cristal (mude a posição em `systems/map/hub/hub.tscn`) |
 | `systems/ui/crystal_menu.gd` | a escolha das árvores |
 | `systems/ui/basic_tree.gd` | a tela da árvore básica |
 | `systems/ui/tree_screen.gd` | o que as telas de árvore têm em comum |

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://main.gd" id="1_main"]
 [ext_resource type="Script" path="res://systems/render/pixel_view.gd" id="2_view"]
-[ext_resource type="PackedScene" path="res://systems/map/world.tscn" id="3_world"]
+[ext_resource type="PackedScene" path="res://systems/map/hub/hub.tscn" id="3_world"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")

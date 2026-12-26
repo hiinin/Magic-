@@ -1,8 +1,9 @@
 extends SceneTree
-## Teste do lobby novo, na cena de prévia (precisa de janela):
+## Teste do lobby, no jogo de verdade (precisa de janela):
 ##   godot --path . --script res://tools/test_hub.gd
-## Confere: dá para chegar em cada vendedor, ninguém é atravessado, as placas
-## aparecem, o cristal abre, a estátua certa acende e o desempenho.
+## Confere: dá para chegar em cada NPC e ele percebe o mago, o mercador abre o
+## casaco, nada é atravessado, não há interface de loja, o cristal abre, a
+## estátua certa acende e o desempenho.
 
 const Vendor := preload("res://entities/vendors/vendor.gd")
 const STEP := 0.4
@@ -16,13 +17,12 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
-	var main: Node = load("res://systems/map/hub/hub_preview.tscn").instantiate()
+	var main: Node = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	current_scene = main
 	await _frames(40)
 	var world: Node3D = main.get_node("PixelView/WorldViewport/World")
 	var player: Player = world.get_node("Player")
-	var labels: Node = main.get_node("HubLabels")
 	var start := player.global_position
 
 	# 1. o mago nasce livre e alcança todos os cantos a pé
@@ -32,7 +32,11 @@ func _run() -> void:
 	for n in world.get_children():
 		if n is Vendor:
 			vendors.append(n)
-	_check(vendors.size() == 5, "cinco vendedores na cena")
+	_check(vendors.size() == 4, "quatro NPCs na cena")
+	_check(get_nodes_in_group(Combat.GROUP).size() == 6, "seis bonecos de treino")
+	for d: Node3D in get_nodes_in_group(Combat.GROUP):
+		_check(_closest(free, d.global_position) < 1.2, "%s: dá para chegar" % d.name)
+	_check(_closest(free, Vector3(0, 0, -11.6)) < 0.8, "dá para chegar no portão")
 	for v in vendors:
 		var best := Vector3.INF
 		for p: Vector3 in free.values():
@@ -41,21 +45,26 @@ func _run() -> void:
 		var gap := best.distance_to(v.global_position)
 		_check(gap <= v.reach, "%s: dá para chegar (%.1f de %.1f blocos)" % [v.kind, gap, v.reach])
 		player.global_position = best
-		await _frames(25)
-		_check(v.near and labels.shown() == Vendor.INFO[v.kind].name, "%s: a placa certa aparece (%s)" % [v.kind, labels.shown()])
+		await create_timer(0.8).timeout
+		_check(v.near, "%s: percebe o mago" % v.kind)
+		if v.kind == &"penhorista":
+			_check(v._open > 0.99, "mercador: abre o casaco")
+			player.global_position = start
+			await create_timer(0.8).timeout
+			_check(v._open < 0.01, "mercador: fecha quando o mago sai")
+	_check(main.get_children().all(func(n: Node) -> bool: return n.name != "HubLabels"), "nenhuma placa ou interface de loja")
 
-	# 2. corpo a corpo: andar contra a Fonte e contra um vendedor não atravessa
-	player.global_position = start
-	await _frames(20)
-	_check(labels.shown() == "Fonte", "placa da Fonte (%s)" % labels.shown())
-	Input.action_press("move_up")
-	await create_timer(1.2).timeout
-	Input.action_release("move_up")
-	var gap := Combat.flat_distance(player.global_position, Vector3(0, 0, -1))
-	_check(gap > 2.9, "a Fonte segura o mago (%.2f do centro)" % gap)
+	# 2. corpo a corpo: correr contra o portão e contra a mesa não atravessa
+	for t: Array in [["portão", Vector3(0, 0, -10.6), &"move_up", 2, -12.9], ["mesa do cassino", Vector3(-9.6, 0, 8.0), &"move_up", 2, 4.9]]:
+		player.global_position = t[1]
+		await _frames(5)
+		Input.action_press(t[2])
+		await create_timer(1.0).timeout
+		Input.action_release(t[2])
+		_check(player.global_position.z > float(t[4]), "%s segura o mago (z %.2f)" % [t[0], player.global_position.z])
 
 	# 3. o Cristal do Mago abre no lobby novo
-	player.global_position = Vector3(1.2, 0, 10.8)
+	player.global_position = (world.get_node("TreeCrystal") as Node3D).global_position + Vector3(1.0, 0, 1.0)
 	await _frames(10)
 	var menu: CanvasLayer = main.crystal_menu
 	_check(menu.crystal.near, "o cristal percebe o mago")
@@ -78,7 +87,7 @@ func _run() -> void:
 		_check(circle.lit_kind() == t[1], "estátua acesa: %s" % t[1])
 
 	# 5. desempenho no meio do mapa
-	player.global_position = Vector3(0, 0, 3.4)
+	player.global_position = Vector3(0, 0, 1.0)
 	Engine.max_fps = 0
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	await _frames(60)
@@ -113,6 +122,13 @@ func _walkable(player: Player, from: Vector3) -> Dictionary:
 		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			queue.append(c + d)
 	return seen
+
+
+func _closest(free: Dictionary, at: Vector3) -> float:
+	var best := INF
+	for p: Vector3 in free.values():
+		best = minf(best, p.distance_to(at))
+	return best
 
 
 func _check(ok: bool, what: String) -> void:

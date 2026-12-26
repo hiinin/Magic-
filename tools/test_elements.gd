@@ -9,6 +9,8 @@ extends SceneTree
 
 const FUSED := {&"plasma": [Elements.RAIO, Elements.FOGO], &"vapor": [Elements.FOGO, Elements.GELO],
 		&"tormenta": [Elements.GELO, Elements.RAIO]}
+## Onde os bonecos ficam no teste: assim ele não depende do mapa.
+const SPOTS := [Vector3(2.5, 0, -2.5), Vector3(4.3, 0, -1.2), Vector3(5.2, 0, -3.2), Vector3(3.6, 0, -4.6), Vector3(6, 0, 0.4), Vector3(1.2, 0, -4.4)]
 const PARTS: Array[String] = ["engasgo", "base", "raio", "fogo", "gelo", "plasma", "vapor", "tormenta"]
 
 ## Área: um boneco parado entre o tamanho normal e o tamanho 1,5 de cada golpe.
@@ -91,6 +93,9 @@ func _run() -> void:
 	player = world.get_node("Player")
 	caster = player.caster
 	dummies = get_nodes_in_group(Combat.GROUP)
+	for i in dummies.size():
+		dummies[i].global_position = SPOTS[i]
+	player.global_position = Vector3.ZERO
 	homes = dummies.map(func(d: Node3D) -> Vector3: return d.global_position)
 
 	for part in (chosen if not chosen.is_empty() else PARTS):

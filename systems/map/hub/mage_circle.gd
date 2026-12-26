@@ -1,7 +1,7 @@
 @tool
 extends Node3D
-## Círculo dos magos: sete estátuas de pedra em volta do Cristal do Mago, uma
-## por personagem. A do mago que está em uso acende em azul, como um espírito.
+## Círculo dos magos, onde os jogadores nascem: sete estátuas de pedra em volta,
+## uma por personagem. A do mago que está em uso acende em azul, como um espírito.
 
 const Sculpt := preload("res://entities/vendors/sculpt.gd")
 const HubProps := preload("res://systems/map/hub/hub_props.gd")
@@ -52,7 +52,7 @@ func _build_statue(kit: Sculpt, info: Array) -> void:
 	var a := deg_to_rad(info[1])
 	var at := Vector3(cos(a) * RING.x, 0, sin(a) * RING.y)
 	if (info[0] as Array).is_empty():
-		at.z += 0.6  # a da frente recua para não tapar o cristal
+		at.z += 0.6  # a da frente recua para não tapar o mago
 	var spot := Node3D.new()
 	spot.position = at
 	add_child(spot)
