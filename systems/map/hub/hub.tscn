@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/map/hub/hub_map.gd" id="1_map"]
+[ext_resource type="PackedScene" path="res://entities/player/player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://systems/render/pixel_camera.gd" id="3_cam"]
+[ext_resource type="Script" path="res://systems/map/hub/fonte.gd" id="4_fonte"]
+[ext_resource type="Script" path="res://systems/map/tree_crystal.gd" id="5_crystal"]
+[ext_resource type="Script" path="res://entities/vendors/vendor.gd" id="6_vendor"]
+[ext_resource type="Script" path="res://systems/map/hub/mage_circle.gd" id="7_circle"]
+
+[sub_resource type="Environment" id="Environment_hub"]
+background_mode = 1
+background_color = Color(0.012, 0.01, 0.022, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.2, 0.22, 0.38, 1)
+ambient_light_energy = 1.0
+tonemap_mode = 0
+glow_enabled = true
+glow_levels/1 = 1.0
+glow_levels/2 = 1.0
+glow_levels/3 = 1.0
+glow_levels/4 = 0.6
+glow_levels/5 = 0.0
+glow_intensity = 0.7
+glow_strength = 1.0
+glow_bloom = 0.0
+glow_blend_mode = 1
+glow_hdr_threshold = 1.0
+
+[node name="World" type="Node3D"]
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_hub")
+
+[node name="HubMap" type="Node3D" parent="."]
+script = ExtResource("1_map")
+wall_height = 1.25
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.9)
+
+[node name="Light" parent="Player" index="3"]
+light_color = Color(0.86, 0.86, 1, 1)
+light_energy = 1.7
+omni_range = 7.0
+
+[node name="Fonte" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+script = ExtResource("4_fonte")
+
+[node name="MageCircle" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 9.6)
+script = ExtResource("7_circle")
+player = NodePath("../Player")
+
+[node name="TreeCrystal" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 9.6)
+script = ExtResource("5_crystal")
+
+[node name="Penhorista" type="StaticBody3D" parent="." node_paths=PackedStringArray("player")]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 0, 0, -8.7)
+script = ExtResource("6_vendor")
+kind = &"penhorista"
+reach = 4.0
+player = NodePath("../Player")
+
+[node name="Boticaria" type="StaticBody3D" parent="." node_paths=PackedStringArray("player")]
+transform = Transform3D(0.9703, 0, -0.2419, 0, 1, 0, 0.2419, 0, 0.9703, 8.7, 0, -6.5)
+script = ExtResource("6_vendor")
+kind = &"boticaria"
+player = NodePath("../Player")
+
+[node name="Ferreiro" type="StaticBody3D" parent="." node_paths=PackedStringArray("player")]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -9.8, 0, -6.6)
+script = ExtResource("6_vendor")
+kind = &"ferreiro"
+reach = 5.0
+player = NodePath("../Player")
+
+[node name="Crupie" type="StaticBody3D" parent="." node_paths=PackedStringArray("player")]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 10.2, 0, 3.2)
+script = ExtResource("6_vendor")
+kind = &"crupie"
+player = NodePath("../Player")
+
+[node name="Escriba" type="StaticBody3D" parent="." node_paths=PackedStringArray("player")]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -10.3, 0, 2.6)
+script = ExtResource("6_vendor")
+kind = &"escriba"
+player = NodePath("../Player")
+
+[node name="PixelCamera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+transform = Transform3D(1, 0, 0, 0, 0.642788, 0.766044, 0, -0.766044, 0.642788, 0, 23.58, 19.28)
+projection = 1
+current = true
+size = 13.5
+far = 100.0
+script = ExtResource("3_cam")
+target = NodePath("../Player")
+
+[editable path="Player"]
