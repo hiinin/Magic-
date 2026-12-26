@@ -24,6 +24,7 @@ var _focus := Vector3.ZERO
 var _shake := 0.0       # força do tremor, em pixels do jogo
 var _shake_left := 0.0
 var _shake_time := 0.0
+var _push := Vector3.ZERO  # tranco numa direção, em pixels do jogo
 
 ## A câmera em uso (para os efeitos poderem tremer a tela).
 static var current_camera: PixelCamera
@@ -60,6 +61,12 @@ static func shake(pixels: float, time: float) -> void:
 	cam._shake_left = time
 
 
+## Dá um tranco na imagem para o lado de `dir` (coice das magias).
+static func push(dir: Vector3, pixels: float) -> void:
+	if current_camera and pixels > current_camera._push.length():
+		current_camera._push = dir * pixels
+
+
 ## Pula direto para o alvo (sem a suavização), por exemplo ao trocar de mapa.
 func snap_to_target() -> void:
 	if target:
@@ -72,6 +79,7 @@ func _process(delta: float) -> void:
 		var goal := target.global_position + Vector3.UP * focus_height
 		_focus = _focus.lerp(goal, 1.0 - exp(-follow_sharpness * delta))
 	_shake_left = maxf(0.0, _shake_left - delta)
+	_push *= exp(-14.0 * delta)
 	_place()
 
 
@@ -91,6 +99,8 @@ func _place() -> void:
 		var k := _shake * _shake_left / _shake_time
 		a_snap += roundf(randf_range(-k, k)) * texel
 		c_snap += roundf(randf_range(-k, k)) * texel
+	a_snap += roundf(_push.dot(right)) * texel
+	c_snap += roundf(_push.dot(up)) * texel
 	global_transform = Transform3D(b, right * a_snap + up * c_snap + fwd * depth)
 
 

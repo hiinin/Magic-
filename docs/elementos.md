@@ -70,9 +70,39 @@ A Q de cada elemento, transformada pelo outro:
 
 A do primeiro elemento ligado fica na Q, a do segundo na E.
 
-![O mago em cada elemento](imagens/magos_elementos.png)
+## Os sete magos
 
-Da esquerda para a direita: Raio, Fogo, Gelo, Plasma, Vapor, Tormenta.
+Cada combinação é um personagem, com corpo, andar e golpe próprios. O andar é
+só visual: a velocidade não muda por causa dele.
+
+![Os sete magos, de frente e de costas](imagens/magos_elementos.png)
+
+| Mago | Aparência | Andar |
+|---|---|---|
+| **Velho Errante** (sem elemento) | chapelão, barba, corcunda e mochila | manca, com o cajado de bengala |
+| **Tempestuoso** (raio) | cabelo espetado e cachecol | corre inclinado, cajado para trás |
+| **Piromante** (fogo) | largo, elmo de chifres, cabeça em chamas | pisa forte e levanta brasas |
+| **Criomante** (gelo) | coroa de gelo e vestido até o chão | patina de um lado para o outro |
+| **Mago de Plasma** | um olho só, reator no peito, trapos | possuído, aos trancos, arrastando os cajados |
+| **Mago do Vapor** | gorro, pijama e caldeira nas costas | dormindo; acorda quando ataca |
+| **Mago da Tormenta** | chifres de gelo e capa rasgada | voa em cima de um ciclone |
+
+![Andares](imagens/magos_andares.gif)
+
+### O impacto das magias
+
+- **Ataque básico:** o corpo já sai no ponto máximo do golpe, segura um instante
+  e toma um coice. Não atrasa o disparo.
+- **Q, E e R:** o mago se arma por 0,12 s (0,22 s na R), descarrega e segura a
+  pose. São três gestos: cravar o cajado no chão, empurrar ou erguer os braços.
+- Na descarga a tela dá um tranco, o corpo acende, pedrinhas pulam e ele finca
+  o pé (anda a 35% por um instante; o dash continua livre).
+- Trocar de elemento enquanto ele se arma cancela a magia.
+
+![Golpes](imagens/magos_golpes.gif)
+
+Onde mexer: `GESTURES` e `WINDUP` em `element_caster.gd`, `STRIKES` em
+`mage_model.gd`, os andares em `mage_gaits.gd` e os corpos em `mage_outfits.gd`.
 
 ## Demonstrações (gravadas do jogo)
 

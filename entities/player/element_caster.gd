@@ -19,6 +19,20 @@ const ATTACK := &"ataque"
 const DASH := &"dash"
 const TOGGLES := {&"element_1": Elements.RAIO, &"element_2": Elements.FOGO, &"element_3": Elements.GELO}
 
+## O gesto de cada habilidade: crava o cajado (SLAM), empurra (THRUST) ou
+## ergue os braços (CALL), e por quanto tempo segura a pose.
+const GESTURES := {
+	&"fogo_q": [MageModel.Gesture.SLAM, 0.16], &"fogo_e": [MageModel.Gesture.CALL, 0.25], &"fogo_r": [MageModel.Gesture.CALL, 0.9],
+	&"gelo_q": [MageModel.Gesture.SLAM, 0.24], &"gelo_e": [MageModel.Gesture.CALL, 0.35], &"gelo_r": [MageModel.Gesture.SLAM, 1.1],
+	&"raio_q": [MageModel.Gesture.CALL, 0.2], &"raio_e": [MageModel.Gesture.THRUST, 0.2], &"raio_r": [MageModel.Gesture.CALL, 2.1],
+	&"plasma_raio": [MageModel.Gesture.CALL, 0.2], &"plasma_fogo": [MageModel.Gesture.SLAM, 0.22], &"plasma": [MageModel.Gesture.THRUST, 1.9],
+	&"vapor_fogo": [MageModel.Gesture.SLAM, 0.22], &"vapor_gelo": [MageModel.Gesture.SLAM, 0.24], &"vapor": [MageModel.Gesture.CALL, 0.8],
+	&"tormenta_gelo": [MageModel.Gesture.CALL, 0.3], &"tormenta_raio": [MageModel.Gesture.CALL, 0.2], &"tormenta": [MageModel.Gesture.THRUST, 0.45],
+}
+## O corpo se arma por este tempo antes de a magia sair (Q e E; suprema R).
+const WINDUP := 0.12
+const WINDUP_ULTIMATE := 0.22
+
 var player: Player
 var elements: Array[StringName] = []
 
@@ -253,7 +267,14 @@ func try_cast(slot: StringName) -> bool:
 	if id == &"" or cooldown_left(id) > 0.0:
 		return false
 	_cooldowns[id] = Elements.COOLDOWNS[id]
-	_cast(id)
+	var windup := WINDUP_ULTIMATE if slot == &"r" else WINDUP
+	var used := elements
+	player.face_aim(player.aim_direction())
+	player.plant(windup + 0.12)
+	player.model.skill(GESTURES[id][0], windup, GESTURES[id][1])
+	ElementFx.after(self, windup, func() -> void:
+		if elements == used:  # trocou de elemento no meio: a magia se perde
+			_cast(id))
 	casted.emit(id)
 	return true
 
@@ -264,44 +285,70 @@ func _cast(id: StringName) -> void:
 	var dir := player.aim_direction()
 	var area := area_of(id)
 	player.face_aim(dir)
-	var channel := 0.35
+	player.model.strike()
 	match id:
 		&"fogo_q": FireSpells.nova(world, center, area)
 		&"fogo_e": FireSpells.wall(world, player.aim_point(7.0), dir, area)
 		&"fogo_r":
 			FireSpells.meteor(world, player.aim_point(8.0), area)
-			channel = 1.0
 		&"gelo_q": FrostSpells.spikes(world, center, dir, area)
 		&"gelo_e": FrostSpells.blizzard(world, player.aim_point(8.0), area)
 		&"gelo_r":
 			FrostSpells.absolute_zero(world, center, area)
-			channel = 1.4
 		&"raio_q": StormSpells.discharge(world, player.aim_point(8.0), area)
 		&"raio_e": StormSpells.orb(world, center, dir, area)
 		&"raio_r":
 			StormSpells.judgment(world, center, area)
-			channel = 2.2
 		&"plasma_raio": PlasmaSpells.ember_bolt(world, player.aim_point(8.0), area)
 		&"plasma_fogo": PlasmaSpells.crown(world, center, area)
 		&"plasma":
 			PlasmaSpells.beam(world, player, area)
-			channel = 0.0
 			_slow_left = 2.0
 			player.move_mult = 0.4
 		&"vapor_fogo": SteamSpells.scald(world, center, area)
 		&"vapor_gelo": SteamSpells.boiling_spikes(world, center, dir, area)
 		&"vapor":
 			SteamSpells.geysers(world, player.aim_point(8.0), area)
-			channel = 0.9
 		&"tormenta_gelo": TempestSpells.cage(world, player.aim_point(8.0), area)
 		&"tormenta_raio": TempestSpells.frozen_thunder(world, player.aim_point(8.0), area)
 		&"tormenta":
 			TempestSpells.vortex(world, center, dir, area)
-			channel = 0.6
-	if channel > 0.0:
-		player.model.channel(channel)
-	# brilho no chão de quem conjurou
-	ElementFx.shockwave(world, center, 1.0, Elements.of_skill(id), 0.25)
+	_impact(world, center, dir, id)
+
+
+## O que o próprio mago sente quando a magia sai: tranco na tela, clarão e o
+## chão respondendo. A suprema (R) bate mais forte.
+func _impact(world: Node3D, center: Vector3, dir: Vector3, id: StringName) -> void:
+	var element := Elements.of_skill(id)
+	var power := 1.6 if id == skill_id(&"r") else 1.0
+	ElementFx.light(world, center + Vector3.UP * 0.9, Elements.color(element), 5.0 * power, 4.5, 0.25)
+	match GESTURES[id][0]:
+		MageModel.Gesture.SLAM:
+			PixelCamera.push(Vector3.DOWN, 5.0 * power)
+			ElementFx.shockwave(world, center, 1.5 * power, element, 0.28, 0.24)
+			_debris(world, center, Vector3.UP, 16)
+		MageModel.Gesture.THRUST:
+			PixelCamera.push(dir, 5.0 * power)
+			ElementFx.shockwave(world, center, 1.0, element, 0.25)
+			_debris(world, center, Vector3.UP * 0.5 - dir, 12)
+		_:
+			PixelCamera.push(Vector3.UP, 4.0 * power)
+			ElementFx.shockwave(world, center, 1.2 * power, element, 0.3)
+			_debris(world, center, Vector3.UP, 10)
+
+
+## Pedrinhas e poeira que pulam dos pés do mago.
+func _debris(world: Node3D, center: Vector3, dir: Vector3, amount: int) -> void:
+	var p := ElementFx.particles([Color("b08a68"), Color("7a5a44"), Color("5a4234")], amount, 0.5, 0.12, ElementFx.Shape.DOT, 0.8)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.3
+	p.direction = dir
+	p.spread = 55.0
+	p.initial_velocity_min = 1.5
+	p.initial_velocity_max = 4.0
+	p.gravity = Vector3(0, -11.0, 0)
+	ElementFx.shrink(p, 1.0, 0.3)
+	ElementFx.puff(world, center + Vector3.UP * 0.1, p)
 
 
 ## O dash deixa o rastro do elemento, ou o da fusão.

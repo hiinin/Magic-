@@ -56,6 +56,8 @@ signal attacked(bolt: ManaBolt)
 const GHOST_SHADER := preload("res://shaders/dash_ghost.gdshader")
 ## Grupo das silhuetas do rastro (para achar todas, por exemplo nos testes).
 const TRAIL_GROUP := &"dash_trail"
+## Velocidade enquanto finca o pé (parte da normal).
+const PLANT_SPEED := 0.35
 
 @onready var model: MageModel = $Mage
 
@@ -76,6 +78,7 @@ var base_dash_cooldown := 0.0
 var base_attack_interval := 0.0
 ## Multiplica a velocidade (conjurando um feixe, anda devagar).
 var move_mult := 1.0
+var _plant_left := 0.0  # descarregando uma magia, o mago finca o pé
 var _dash_from := Vector3.ZERO
 var _trail_colors: Array[Color] = []
 var _trail_count := 0
@@ -91,6 +94,7 @@ var aim_target_override: Variant = null
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	model.footsteps = true
 	_puff = _make_puff()
 	add_child(_puff)
 	_sparkle = _make_sparkle()
@@ -182,6 +186,7 @@ func is_dash_ready() -> bool:
 
 func _process(delta: float) -> void:
 	_iframes_left = maxf(0.0, _iframes_left - delta)
+	_plant_left = maxf(0.0, _plant_left - delta)
 	var was_cooling := _cooldown_left > 0.0
 	_cooldown_left = maxf(0.0, _cooldown_left - delta)
 	if was_cooling and _cooldown_left <= 0.0:
@@ -201,7 +206,7 @@ func _process(delta: float) -> void:
 			velocity = _dash_dir * speed  # sai do dash já andando
 			caster.dash_finished(_dash_from, global_position * Vector3(1, 0, 1))
 	else:
-		var wish := Vector3(input.x, 0.0, input.y) * speed * move_mult
+		var wish := Vector3(input.x, 0.0, input.y) * speed * move_mult * (PLANT_SPEED if _plant_left > 0.0 else 1.0)
 		var rate := acceleration if input != Vector2.ZERO else friction
 		velocity = velocity.move_toward(wish, rate * delta)
 		move_and_slide()
@@ -249,6 +254,8 @@ func _fire() -> void:
 	_aim_yaw = atan2(dir.x, dir.z)
 	_aim_face_left = 0.35
 	model.rotation.y = _aim_yaw  # vira na hora: o disparo sai do lado certo
+	if caster.fusion() != Elements.VAPOR:  # o sopro é contínuo: tremeria sem parar
+		PixelCamera.push(dir, 1.6)
 	if not caster.elements.is_empty():
 		attacked.emit(caster.basic_attack(dir))
 		return
@@ -266,6 +273,11 @@ func _fire() -> void:
 	get_parent().add_child(bolt)
 	MagicFx.muzzle(get_parent(), global_position + Vector3.UP * (attack_height + 0.15) + dir * 0.55)
 	attacked.emit(bolt)
+
+
+## Finca o pé por `time` segundos (anda devagar). O dash continua livre.
+func plant(time: float) -> void:
+	_plant_left = maxf(_plant_left, time)
 
 
 ## Vira o mago na hora para `dir` (habilidades).
