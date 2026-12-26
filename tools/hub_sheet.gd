@@ -10,7 +10,7 @@ const Vendor := preload("res://entities/vendors/vendor.gd")
 ## Onde o mago fica em cada foto: [arquivo, x, z, elementos].
 const STOPS := [
 	["hub_spawn", 8.6, 4.9, []], ["hub_portao", 0.6, -9.6, []], ["hub_deusa", 8.9, -7.4, []],
-	["hub_forja", -9.4, -5.9, []], ["hub_mercador", 13.4, 0.2, []], ["hub_cassino", -5.4, 3.9, []],
+	["hub_forja", -9.4, -5.9, []], ["hub_mercador", 13.4, 0.2, []], ["hub_calabouco", -25.6, 3.3, []], ["hub_corredor", -13.0, 1.4, []],
 	["hub_bonecos", -0.6, -0.8, [&"raio", &"fogo"]],
 ]
 
@@ -58,10 +58,10 @@ func _stops(main: Node, world: Node3D) -> void:
 func _overview(view: PixelView, world: Node3D) -> void:
 	var cam := view.camera
 	cam.process_mode = Node.PROCESS_MODE_DISABLED
-	view.viewport.size = Vector2i(860, 640)
-	cam.set_view_height(640)
+	view.viewport.size = Vector2i(1330, 620)
+	cam.set_view_height(620)
 	cam.target = null
-	cam._focus = Vector3(0, 0, -2.6)
+	cam._focus = Vector3(-8.0, 0, -2.6)
 	cam._place()
 	await _frames(20)
 	await _save(view.viewport.get_texture().get_image(), "hub_mapa", 2)
@@ -122,7 +122,7 @@ func _portraits(view: PixelView, world: Node3D, moving := false) -> void:
 	stage.free()
 
 
-## Os quatro lado a lado, vivos: 5 s, o tempo de uma rodada do Crupiê.
+## Os quatro lado a lado, vivos: 5 s, o tempo de uma jogada da Morte.
 func _movie(view: PixelView, stage: Node3D, cut: Vector2i) -> void:
 	var count := 45
 	var strip: Array[Image] = []

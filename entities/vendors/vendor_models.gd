@@ -2,13 +2,13 @@ extends "res://entities/vendors/sculpt.gd"
 ## Os NPCs do lobby, em 3D. Mesmo clima dos inimigos: ninguém tem
 ## um rosto humano à mostra. A silhueta e a cabeça dizem o que cada um vende.
 ##
-##   var v := VendorModels.make(&"crupie")
+##   var v := VendorModels.make(&"morte")
 ##
 ## Frente em +Z, pés em y = 0. As juntas que se mexem ficam em
 ## get_meta("joints") e quem anima é o vendor.gd.
 
 ## Os quatro que estão no mapa. A escriba (Grimório) existe, mas está fora dele.
-const KINDS: Array[StringName] = [&"ferreiro", &"deusa", &"penhorista", &"crupie"]
+const KINDS: Array[StringName] = [&"ferreiro", &"deusa", &"penhorista", &"morte"]
 
 var _j := {}
 
@@ -21,7 +21,7 @@ static func make(kind: StringName) -> Node3D:
 		&"penhorista": b._pawnbroker(root)
 		&"deusa": b._goddess(root)
 		&"ferreiro": b._smith(root)
-		&"crupie": b._dealer(root)
+		&"morte": b._death(root)
 		&"escriba": b._scribe(root)
 	merge(root)
 	root.set_meta("joints", b._j)
@@ -385,110 +385,91 @@ func _smith(r: Node3D) -> void:
 	glow_light(body, Vector3(0, 1.5, 1.9), Color("ffc890"), 2.0, 5.0)
 
 
-# ---------------------------------------------------------------- crupiê
-# Aposta. O diabo da casa: quatro braços com garras, asas rasgadas, rabo e uma
-# caça-níquel em chamas entre dois chifres no lugar da cabeça.
+# ---------------------------------------------------------------- morte
+# Aposta. A Morte joga dados: flutua atrás do sarcófago, a foice numa mão e três
+# dados de osso girando sobre a outra. Dentro do capuz, só a sombra e dois olhos.
 
-func _dealer(r: Node3D) -> void:
-	var coat := Color("4a1a28")
-	var dark := Color("170a12")
-	var red := Color("b02432")
-	var claw := Color("a8382e")
-	var gold := Color("e0b85a")
-	_shadow(r, Vector2(1.5, 1.05))
+func _death(r: Node3D) -> void:
+	var robe := Color("30343f")
+	var dark := Color("0c0e13")
+	var bone := BONE.darkened(0.12)
+	_shadow(r, Vector2(1.6, 1.15))
 	var body := _part(r, "body", Vector3.ZERO)
-	# asas abertas atrás
-	for s: float in [-1.0, 1.0]:
-		var wing := _part(body, "wing_l" if s < 0.0 else "wing_r", Vector3(0.14 * s, 1.36, -0.2))
-		_slab(wing, [Vector2(0, 0.06), Vector2(0.5 * s, 0.62), Vector2(1.3 * s, 0.78), Vector2(1.12 * s, 0.32), Vector2(1.2 * s, -0.12), Vector2(0.86 * s, 0.0),
-				Vector2(0.78 * s, -0.42), Vector2(0.5 * s, -0.16), Vector2(0.32 * s, -0.5), Vector2(0.12 * s, -0.24)], 0.035, Color("5e1622"))
-		for tip: Vector2 in [Vector2(1.3, 0.78), Vector2(1.2, -0.12), Vector2(0.78, -0.42), Vector2(0.32, -0.5)]:
-			_tube(wing, [Vector3(0.48 * s, 0.6, 0.02), Vector3(tip.x * s, tip.y, 0.03)], [0.035, 0.008], dark.lightened(0.12), 5)
-		_tube(wing, [Vector3(0, 0, 0.02), Vector3(0.5 * s, 0.62, 0.03)], [0.06, 0.045], dark.lightened(0.12), 6)
-		_spike(wing, Vector3(0.5 * s, 0.6, 0.03), Vector3(0.54 * s, 0.84, 0.06), 0.04, BONE)
-	# pernas de bode, casaca e rabo com ponta de espada
-	for s: float in [-1.0, 1.0]:
-		_tube(body, [Vector3(0.11 * s, 0.9, 0), Vector3(0.15 * s, 0.56, 0.12), Vector3(0.13 * s, 0.24, -0.06), Vector3(0.13 * s, 0.1, 0.04)], [0.12, 0.1, 0.06, 0.06], dark.lightened(0.06))
-		_spike(body, Vector3(0.13 * s, 0.13, 0.0), Vector3(0.14 * s, 0.0, 0.2), 0.085, INK)
-		_slab(body, [Vector2(0.03 * s, 0.98), Vector2(0.28 * s, 0.98), Vector2(0.42 * s, 0.3), Vector2(0.3 * s, 0.4), Vector2(0.2 * s, 0.16)], 0.05, coat, Vector3(0, 0, -0.16))
-	_tube(body, [Vector3(0, 0.85, -0.2), Vector3(0.3, 0.45, -0.4), Vector3(0.7, 0.4, -0.3), Vector3(0.86, 0.75, -0.24)], [0.06, 0.05, 0.035, 0.025], claw, 6)
-	_slab(body, [Vector2(0.86, 0.72), Vector2(1.0, 0.86), Vector2(0.88, 1.08), Vector2(0.74, 0.88)], 0.05, claw, Vector3(0, 0, -0.23))
-	_lathe(body, [[0.78, 0.21, 0.17], [0.98, 0.17, 0.14], [1.3, 0.28, 0.19], [1.48, 0.33, 0.2], [1.6, 0.13, 0.12]], coat, dark, 16)
-	for s: float in [-1.0, 1.0]:  # ombreiras em ponta
-		_spike(body, Vector3(0.26 * s, 1.44, 0), Vector3(0.56 * s, 1.62, 0.0), 0.13, coat.lightened(0.08))
-	# colete, gravata e corrente
-	_slab(body, [Vector2(-0.15, 1.42), Vector2(0.15, 1.42), Vector2(0.13, 0.86), Vector2(0.0, 0.74), Vector2(-0.13, 0.86)], 0.06, INK, Vector3(0, 0, 0.17))
-	for x: float in [-0.095, 0.0, 0.095]:
-		_crate(body, Vector3(0.022, 0.5, 0.07), Vector3(x, 1.1, 0.172), gold, Vector3.ZERO, 0.2)
-	for s: float in [-1.0, 1.0]:
-		_slab(body, [Vector2(0.0, 1.46), Vector2(0.14 * s, 1.54), Vector2(0.14 * s, 1.38)], 0.07, red, Vector3(0, 0, 0.23))
+	_lathe(body, [[0.28, 0.6, 0.48, -0.04], [0.7, 0.44, 0.38], [1.25, 0.32, 0.28, 0.04], [1.7, 0.38, 0.3, 0.1], [1.95, 0.27, 0.23, 0.18], [2.06, 0.13, 0.12, 0.25]],
+			robe, dark, 22, 9, 0.16)
+	for i in 15:  # barra em farrapos: não há pés
+		var a := TAU * i / 15.0
+		var long := 0.2 + 0.13 * (i % 3)
+		_spike(body, Vector3(cos(a) * 0.56, 0.36, sin(a) * 0.45 - 0.04), Vector3(cos(a) * 0.66, 0.34 - long, sin(a) * 0.52 - 0.06), 0.13, robe if i % 2 else dark.lightened(0.06))
+	_lathe(body, [[1.18, 0.6, 0.45, 0.0], [1.6, 0.52, 0.4, 0.05], [1.9, 0.36, 0.3, 0.13], [2.04, 0.17, 0.16, 0.22]], robe.darkened(0.2), dark, 18, 7, 0.14)
+	# costelas aparecendo no rasgo do manto
+	_ball(body, Vector3(0, 1.36, 0.3), 0.2, INK, Vector3(0.9, 1.5, 0.6))
+	for i in 4:
+		var y := 1.56 - i * 0.12
+		for s: float in [-1.0, 1.0]:
+			_tube(body, [Vector3(0.17 * s, y + 0.03, 0.34), Vector3(0.1 * s, y - 0.02, 0.44), Vector3(0.015 * s, y, 0.44)], [0.024, 0.026, 0.02], bone, 5)
+	_tube(body, [Vector3(0, 1.62, 0.43), Vector3(0, 1.12, 0.43)], [0.03, 0.024], bone, 5)
+	# corda na cintura, com a ampulheta de quem está jogando
+	_tube(body, [Vector3(-0.33, 1.0, 0.06), Vector3(0, 0.94, 0.36), Vector3(0.33, 1.0, 0.06)], [0.04, 0.045, 0.04], Color("6e5a3a"), 6)
+	_tube(body, [Vector3(0.1, 0.95, 0.37), Vector3(0.13, 0.62, 0.45)], [0.028, 0.02], Color("6e5a3a"), 5)
+	for y: float in [0.62, 0.4]:
+		_crate(body, Vector3(0.17, 0.03, 0.15), Vector3(0.13, y, 0.47), BRASS_DARK)
+	_tube(body, [Vector3(0.13, 0.6, 0.47), Vector3(0.13, 0.51, 0.47), Vector3(0.13, 0.42, 0.47)], [0.065, 0.014, 0.065], Color("8affc0"), 7, 1.0)
 
-	# a caça-níquel
-	var head := _part(body, "head", Vector3(0, 1.66, 0.03))
-	head.rotation_degrees.x = -26.0
-	head.scale = Vector3.ONE * 1.2
-	_tube(body, [Vector3(0, 1.52, 0), Vector3(0, 1.72, 0.02)], [0.08, 0.07], IRON)
-	_crate(head, Vector3(0.72, 0.62, 0.42), Vector3(0, 0.36, 0), Color("4a121c"))
-	_crate(head, Vector3(0.78, 0.07, 0.48), Vector3(0, 0.67, 0), BRASS_DARK)
-	_crate(head, Vector3(0.6, 0.31, 0.06), Vector3(0, 0.45, 0.2), INK)
-	for y: float in [0.295, 0.605]:
-		_crate(head, Vector3(0.64, 0.035, 0.08), Vector3(0, y, 0.22), gold, Vector3.ZERO, 0.25)
-	for x: float in [-0.32, 0.32, -0.103, 0.103]:
-		_crate(head, Vector3(0.03, 0.32, 0.08), Vector3(x, 0.45, 0.225), gold, Vector3.ZERO, 0.25)
+	# capuz fundo
+	var head := _part(body, "head", Vector3(0, 2.02, 0.28))
+	head.rotation_degrees.x = -20.0
+	_lathe(head, [[-0.22, 0.34, 0.25, -0.1], [0.05, 0.31, 0.25, -0.08], [0.3, 0.25, 0.23, -0.06], [0.48, 0.13, 0.16, -0.1], [0.58, 0.0, 0.0, -0.2]], robe, dark, 16, 5, 0.06)
+	_ball(head, Vector3(0, 0.08, 0.08), 0.22, INK, Vector3(0.95, 1.2, 0.8))
+	_tube(head, [Vector3(-0.25, -0.2, 0.12), Vector3(-0.24, 0.12, 0.2), Vector3(-0.1, 0.36, 0.22), Vector3(0, 0.42, 0.24), Vector3(0.1, 0.36, 0.22), Vector3(0.24, 0.12, 0.2),
+			Vector3(0.25, -0.2, 0.12)], [0.05, 0.055, 0.055, 0.05, 0.055, 0.055, 0.05], robe.lightened(0.12), 6)
+	# o crânio quase não sai da sombra
+	_ball(head, Vector3(0, 0.1, 0.13), 0.165, bone.darkened(0.2), Vector3(0.95, 1.05, 0.9))
+	_crate(head, Vector3(0.15, 0.1, 0.1), Vector3(0, -0.07, 0.2), bone.darkened(0.25))
+	for i in 5:
+		_crate(head, Vector3(0.012, 0.07, 0.03), Vector3(-0.05 + i * 0.025, -0.065, 0.25), INK)
+	for s: float in [-1.0, 1.0]:
+		_ball(head, Vector3(0.06 * s, 0.11, 0.24), 0.052, INK)
+		_ball(head, Vector3(0.06 * s, 0.11, 0.285), 0.03, Color("8affc0"), Vector3.ONE, 2.6)
+	_spike(head, Vector3(0, 0.0, 0.25), Vector3(0, 0.06, 0.27), 0.022, INK)
+
+	# a foice
+	var scythe := _part(body, "scythe", Vector3(-0.66, 1.3, 0.34))
+	_tube(scythe, [Vector3(0.05, -1.25, 0.05), Vector3(-0.04, -0.2, 0), Vector3(0.03, 0.8, -0.02), Vector3(-0.02, 1.62, -0.04)], [0.036, 0.042, 0.042, 0.036], WOOD, 6)
+	_slab(scythe, [Vector2(-0.12, 1.5), Vector2(-0.08, 1.68), Vector2(0.35, 1.78), Vector2(0.85, 1.62), Vector2(1.28, 1.2), Vector2(0.86, 1.42), Vector2(0.4, 1.5)], 0.05,
+			Color("7a8092"), Vector3(0, 0, -0.03))
+	_slab(scythe, [Vector2(0.36, 1.52), Vector2(0.84, 1.45), Vector2(1.28, 1.2), Vector2(0.86, 1.38), Vector2(0.4, 1.45)], 0.03, Color("d5dbe8"), Vector3(0, 0, -0.01))
+	_tube(scythe, [Vector3(-0.02, 1.48, -0.04), Vector3(-0.02, 1.68, -0.04)], [0.07, 0.07], IRON, 7)
+	var left := _part(body, "arm_l", Vector3(-0.36, 1.72, 0.12))
+	_tube(left, [Vector3.ZERO, Vector3(-0.2, -0.34, 0.06), Vector3(-0.28, -0.36, 0.2)], [0.16, 0.16, 0.13], robe, 8)
+	for i in 4:
+		_spike(left, Vector3(-0.18 - i * 0.03, -0.42, 0.04 + i * 0.05), Vector3(-0.18 - i * 0.03, -0.7 - 0.08 * (i % 2), 0.04 + i * 0.05), 0.07, robe)
+	_hand(left, Vector3(-0.3, -0.36, 0.26), Vector3(0.75, 0.1, 0.5).normalized(), bone, 0.15)
+	# o braço que oferece os dados
+	var right := _part(body, "arm_r", Vector3(0.36, 1.72, 0.12))
+	_tube(right, [Vector3.ZERO, Vector3(0.24, -0.38, 0.16), Vector3(0.16, -0.4, 0.44)], [0.16, 0.16, 0.12], robe, 8)
+	for i in 4:
+		_spike(right, Vector3(0.24 - i * 0.02, -0.44, 0.12 + i * 0.09), Vector3(0.26 - i * 0.02, -0.72 - 0.08 * (i % 2), 0.1 + i * 0.09), 0.075, robe)
+	_hand(right, Vector3(0.14, -0.38, 0.54), Vector3(-0.35, 0.25, 0.9).normalized(), bone, 0.22)
+
+	# os três dados da sorte
+	var dice := _part(body, "dice", Vector3(0.34, 1.62, 0.92))
+	dice.rotation_degrees.x = -28.0
 	for i in 3:
-		var reel := _part(head, "reel_%d" % i, Vector3(-0.206 + i * 0.206, 0.45, 0.09))
-		for f in 6:
-			var a := TAU * f / 6.0
-			var plate := _crate(reel, Vector3(0.165, 0.16, 0.02), Vector3(0, sin(a), cos(a)) * 0.14, Color("f2ead0"), Vector3(-rad_to_deg(a), 0, 0), 0.35)
-			plate.name = "Face%d" % f
-			var mark := _crate(reel, Vector3(0.08, 0.08, 0.02), Vector3(0, sin(a), cos(a)) * 0.153, [Color("c8202a"), Color("6a2ea8"),
-					INK, Color("d89a1a"), Color("1f8a52"), INK][f], Vector3(-rad_to_deg(a), 0, 45.0 if f % 2 == 0 else 0.0), 0.5)
-			mark.rotation_order = EULER_ORDER_XYZ
-	# a boca abre abaixo da máquina, com o fogo lá dentro
-	_crate(head, Vector3(0.6, 0.2, 0.1), Vector3(0, 0.17, 0.2), INK)
-	_crate(head, Vector3(0.46, 0.09, 0.1), Vector3(0, 0.15, 0.215), Color("ff5a1f"), Vector3.ZERO, 1.9)
-	_crate(head, Vector3(0.66, 0.09, 0.46), Vector3(0, 0.02, 0.03), Color("4a121c"))
-	for i in 7:
-		var x := -0.24 + i * 0.08
-		_spike(head, Vector3(x, 0.275, 0.25), Vector3(x, 0.15 if i % 2 == 0 else 0.19, 0.28), 0.032, TOOTH)
-		if i < 6:
-			_spike(head, Vector3(x + 0.04, 0.05, 0.25), Vector3(x + 0.04, 0.15, 0.28), 0.028, TOOTH)
-	# chifres de carneiro e a coroa de fogo
-	for s: float in [-1.0, 1.0]:
-		_tube(head, [Vector3(0.3 * s, 0.64, -0.02), Vector3(0.56 * s, 0.82, -0.04), Vector3(0.78 * s, 0.76, 0.02), Vector3(0.8 * s, 0.52, 0.14), Vector3(0.64 * s, 0.4, 0.24)],
-				[0.13, 0.125, 0.1, 0.065, 0.0], BONE.darkened(0.28), 8)
-		for k in 3:
-			var at: Vector3 = [Vector3(0.44 * s, 0.74, -0.03), Vector3(0.6 * s, 0.82, -0.03), Vector3(0.74 * s, 0.78, 0.0)][k]
-			_ball(head, at, 0.137 - k * 0.012, BONE.darkened(0.55), Vector3(0.3, 1, 1))
-	for i in 5:
-		var x := -0.24 + i * 0.12
-		_flame(head, Vector3(x, 0.86 + 0.08 * (1.0 - absf(i - 2.0) * 0.5), 0.0), Vector2(0.26, 0.44 + 0.08 * (i % 2)))
-	# alavanca: um osso com um olho na ponta
-	var lever := _part(head, "lever", Vector3(0.42, 0.24, 0.1))
-	_ball(lever, Vector3.ZERO, 0.07, gold)
-	_tube(lever, [Vector3.ZERO, Vector3(0.12, 0.2, 0.06), Vector3(0.2, 0.34, 0.12)], [0.028, 0.024, 0.024], BONE)
-	_ball(lever, Vector3(0.21, 0.4, 0.13), 0.085, Color("efe6d0"), Vector3.ONE, 0.4)
-	_ball(lever, Vector3(0.22, 0.41, 0.2), 0.042, red, Vector3.ONE, 1.2)
-	glow_light(head, Vector3(0, 0.5, 0.9), Color("ff6a3a"), 1.8, 4.0)
+		_die(_part(dice, "die_%d" % i, Vector3((i - 1) * 0.42, 0, 0)), 0.3, Color("8f866c"), Color("0f4a32") if i != 1 else Color("a8202a"), 0.5)
+	glow_light(body, Vector3(-0.3, 2.5, 1.9), Color("8affc0"), 1.3, 4.2)
 
-	# quatro braços: leque, moeda, baralho e o que chama
-	var fan := _part(body, "arm_fan", Vector3(-0.3, 1.42, 0.02))
-	_tube(fan, [Vector3.ZERO, Vector3(-0.4, -0.14, 0.12), Vector3(-0.6, 0.14, 0.34)], [0.09, 0.075, 0.055], coat.lightened(0.06))
-	_ball(fan, Vector3(-0.61, 0.19, 0.36), 0.07, claw)
-	for i in 5:
-		var a := deg_to_rad(-44.0 + i * 22.0)
-		var dir := Vector3(sin(a), cos(a), 0)
-		_crate(fan, Vector3(0.16, 0.26, 0.016), Vector3(-0.61, 0.21, 0.38 + i * 0.012) + dir * 0.21, INK if i % 2 == 0 else red, Vector3(0, 0, -rad_to_deg(a)))
-		_crate(fan, Vector3(0.06, 0.06, 0.02), Vector3(-0.61, 0.21, 0.386 + i * 0.012) + dir * 0.23, gold, Vector3(0, 0, 45.0 - rad_to_deg(a)), 0.6)
-	var toss := _part(body, "arm_coin", Vector3(0.3, 1.42, 0.02))
-	_tube(toss, [Vector3.ZERO, Vector3(0.38, -0.2, 0.12), Vector3(0.58, 0.02, 0.36)], [0.09, 0.075, 0.055], coat.lightened(0.06))
-	_hand(toss, Vector3(0.59, 0.07, 0.39), Vector3(0.1, 0.5, 0.86).normalized(), claw, 0.15)
-	var coin := _part(toss, "coin", Vector3(0.61, 0.3, 0.45))
-	_tube(coin, [Vector3(0, 0, -0.015), Vector3(0, 0, 0.015)], [0.09, 0.09], Color("ffcf4a"), 8, 0.9)
-	for s: float in [-1.0, 1.0]:
-		var low := _part(body, "arm_low_l" if s < 0.0 else "arm_low_r", Vector3(0.24 * s, 1.18, 0.06))
-		_tube(low, [Vector3.ZERO, Vector3(0.32 * s, -0.24, 0.12), Vector3(0.2 * s, -0.22, 0.5)], [0.08, 0.07, 0.05], coat.lightened(0.06))
-		_hand(low, Vector3(0.2 * s, -0.21, 0.54), Vector3(-0.15 * s, -0.2, 0.95).normalized(), claw, 0.22)
+
+## Dado de seis faces: 1 em +Z, 6 atrás, 2 em cima, 5 embaixo, 3 em +X, 4 em -X.
+func _die(parent: Node3D, size: float, col: Color, pip: Color, glow := 0.0) -> void:
+	_crate(parent, Vector3.ONE * size, Vector3.ZERO, col)
+	var spots := {1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]}
+	var turns := {1: Vector3.ZERO, 2: Vector3(-90, 0, 0), 3: Vector3(0, 90, 0), 4: Vector3(0, -90, 0), 5: Vector3(90, 0, 0), 6: Vector3(0, 180, 0)}
+	for n: int in spots:
+		var turn := Basis.from_euler((turns[n] as Vector3) * PI / 180.0)
+		for k: int in spots[n]:
+			var at := Vector3((k % 3 - 1) * size * 0.29, (1 - k / 3) * size * 0.29, size * 0.5)
+			_crate(parent, Vector3(size * 0.19, size * 0.19, size * 0.05), turn * at, pip, turns[n], glow)
 
 
 # ---------------------------------------------------------------- escriba

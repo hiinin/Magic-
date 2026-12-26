@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://systems/map/tree_crystal.gd" id="5_crystal"]
 [ext_resource type="Script" path="res://entities/vendors/vendor.gd" id="6_vendor"]
 [ext_resource type="Script" path="res://systems/map/hub/mage_circle.gd" id="7_circle"]
+[ext_resource type="Script" path="res://systems/map/hub/dungeon_door.gd" id="8_door"]
 
 [sub_resource type="Environment" id="Environment_hub"]
 background_mode = 1
@@ -34,6 +35,7 @@ environment = SubResource("Environment_hub")
 
 [node name="HubMap" type="Node3D" parent="."]
 script = ExtResource("1_map")
+map_size = Vector2i(88, 52)
 wall_height = 1.25
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
@@ -74,11 +76,16 @@ kind = &"penhorista"
 reach = 4.2
 player = NodePath("../Player")
 
-[node name="Crupie" type="StaticBody3D" parent="." node_paths=PackedStringArray("player")]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -9.6, 0, 3.7)
+[node name="Morte" type="StaticBody3D" parent="." node_paths=PackedStringArray("player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, 0.2)
 script = ExtResource("6_vendor")
-kind = &"crupie"
-reach = 4.0
+kind = &"morte"
+reach = 5.0
+player = NodePath("../Player")
+
+[node name="PortaCalabouco" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 1)
+script = ExtResource("8_door")
 player = NodePath("../Player")
 
 [node name="TrainingDummy" type="StaticBody3D" parent="."]

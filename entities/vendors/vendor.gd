@@ -10,12 +10,15 @@ const INFO := {
 	&"penhorista": {name = "O Penhorista", job = "Loja", line = "Tudo tem preço. Até você."},
 	&"deusa": {name = "A Deusa da Árvore", job = "Árvore elemental", line = "Escolha o que vai arder em você."},
 	&"ferreiro": {name = "O Titã Ferreiro", job = "Melhorias", line = "Põe na bigorna. Eu não saio daqui mesmo."},
-	&"crupie": {name = "O Crupiê", job = "Aposta", line = "A casa sempre sorri."},
+	&"morte": {name = "A Morte", job = "Aposta", line = "Todo mundo joga comigo uma vez."},
 	&"escriba": {name = "A Escriba", job = "Grimório e conquistas", line = "Sua morte anterior já está escrita."},
 }
 ## Raio do corpo, para o mago não atravessar.
-const BODY := {&"penhorista": 0.7, &"deusa": 0.75, &"ferreiro": 1.3, &"crupie": 0.5, &"escriba": 0.7}
-const SIZE := {&"penhorista": 1.15, &"deusa": 1.25, &"ferreiro": 1.5, &"crupie": 1.15, &"escriba": 1.0}
+const BODY := {&"penhorista": 0.7, &"deusa": 0.75, &"ferreiro": 1.3, &"morte": 0.55, &"escriba": 0.7}
+const SIZE := {&"penhorista": 1.15, &"deusa": 1.25, &"ferreiro": 1.5, &"morte": 1.3, &"escriba": 1.0}
+
+## Giro que põe cada face do dado (1 a 6) de frente.
+const FACES := [Vector3.ZERO, Vector3(90, 0, 0), Vector3(0, -90, 0), Vector3(0, 90, 0), Vector3(-90, 0, 0), Vector3(0, 180, 0)]
 
 @export var kind: StringName = &"penhorista":
 	set(v):
@@ -33,7 +36,6 @@ var _j := {}
 var _rest := {}        # rotação e posição de descanso de cada junta
 var _t := 0.0
 var _look := 0.0       # quanto a cabeça virou para o mago, em graus
-var _spin := 0.0       # tempo da rodada da caça-níquel
 var _hits := 0
 var _open := 0.0       # casaco do mercador: 0 fechado, 1 aberto
 var _sparks: CPUParticles3D
@@ -140,28 +142,25 @@ func _animate(delta: float) -> void:
 				_hits = hits
 				if _sparks and delta > 0.0:
 					_sparks.restart()
-		&"crupie":
-			_turn("body", Vector3(0, 3.0 * sin(_t * 0.9), 2.0 * sin(_t * 1.8)))
-			_turn("head", Vector3(0, _look, 4.0 * sin(_t * 1.8 + 0.6)))
-			_turn("wing_l", Vector3(0, 10.0 * sin(_t * 1.6), 0))
-			_turn("wing_r", Vector3(0, -10.0 * sin(_t * 1.6), 0))
-			_turn("arm_fan", Vector3(0, 0, 5.0 * sin(_t * 1.5)))
-			_turn("arm_low_l", Vector3(5.0 * sin(_t * 2.6), 0, 0))
-			_turn("arm_low_r", Vector3(5.0 * sin(_t * 2.6 + 1.5), 0, 0))
-			# moeda para o alto
-			var toss := fmod(_t, 1.4) / 1.4
-			_shift("coin", Vector3(0, 0.62 * 4.0 * toss * (1.0 - toss) * (1.0 if toss < 1.0 else 0.0), 0))
-			_turn("coin", Vector3(720.0 * toss, 0, 0))
-			# a cada 5 s puxa a alavanca e os rolos giram, parando um a um
-			_spin = fmod(_t, 5.0)
-			_turn("lever", Vector3(75.0 * smoothstep(0.0, 0.15, _spin) * (1.0 - smoothstep(0.3, 0.7, _spin)), 0, 0))
-			var round_ := int(_t / 5.0)
+		&"morte":
+			_shift("body", Vector3(0, 0.1 + 0.07 * sin(_t * 1.0), 0))
+			_turn("body", Vector3(2.0 * sin(_t * 0.6), 0, 1.5 * sin(_t * 0.8)))
+			_turn("head", Vector3(3.0 * sin(_t * 0.7), _look, 3.0 * sin(_t * 0.5)))
+			_turn("scythe", Vector3(0, 0, 2.5 * sin(_t * 0.8 + 0.6)))
+			_turn("arm_r", Vector3(4.0 * sin(_t * 1.1), 0, 0))
+			# a cada 5 s os dados sobem, rolam e param mostrando a sorte
+			var beat := fmod(_t, 5.0)
+			var row := smoothstep(0.0, 0.3, beat) * (1.0 - smoothstep(3.6, 4.2, beat))
+			var throw := int(_t / 5.0)
 			for i in 3:
-				var stop := 1.5 + i * 0.6
-				var before := _face(round_ - 1, i)
-				var after := _face(round_, i) + 360.0 * (4.0 + i * 2.0)
-				var k := clampf((_spin - 0.2) / (stop - 0.2), 0.0, 1.0)
-				_turn("reel_%d" % i, Vector3(lerpf(before, after, 1.0 - pow(1.0 - k, 2.0)), 0, 0))
+				var fall := clampf((beat - 0.12 * i) / 1.3, 0.0, 1.0)
+				var a := _t * 1.5 + TAU * i / 3.0
+				var ring := Vector3(cos(a) * 0.4, sin(a) * 0.3, 0.0)
+				var flat := Vector3((i - 1) * 0.42, 3.2 * fall * (1.0 - fall), 0.0)
+				var die: Node3D = _j["die_%d" % i]
+				die.position = ring.lerp(flat, row)
+				var roll := Vector3(720, 540, 360) * (1.0 - fall) * (1.0 - fall)
+				die.rotation_degrees = (FACES[posmod(throw * 5 + i * (throw + 2), 6)] as Vector3) + roll * row + Vector3(_t * 70.0, _t * 50.0, 0) * (1.0 - row)
 		&"escriba":
 			_turn("body", Vector3(1.0 * breath, 0, 0))
 			_turn("pile", Vector3(0, 0, 2.2 * sin(_t * 1.1)))
@@ -169,7 +168,3 @@ func _animate(delta: float) -> void:
 			_turn("arm_pen", Vector3(1.6 * sin(_t * 13.0), -9.0 * absf(sin(_t * 0.9)), 0))
 			_turn("arm_hold", Vector3(1.5 * breath, 0, 0))
 
-
-## Face (em graus) em que o rolo `i` para na rodada `n`.
-static func _face(n: int, i: int) -> float:
-	return 60.0 * float(posmod(n * 7 + i * 5 + n * i * 3, 6))

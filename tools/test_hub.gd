@@ -2,7 +2,7 @@ extends SceneTree
 ## Teste do lobby, no jogo de verdade (precisa de janela):
 ##   godot --path . --script res://tools/test_hub.gd
 ## Confere: dá para chegar em cada NPC e ele percebe o mago, o mercador abre o
-## casaco, nada é atravessado, não há interface de loja, o cristal abre, a
+## casaco, a porta do calabouço abre e fecha, nada é atravessado, não há interface de loja, o cristal abre, a
 ## estátua certa acende e o desempenho.
 
 const Vendor := preload("res://entities/vendors/vendor.gd")
@@ -26,7 +26,19 @@ func _run() -> void:
 	var start := player.global_position
 
 	# 1. o mago nasce livre e alcança todos os cantos a pé
+	var door: Node3D = world.get_node("PortaCalabouco")
+	var closed := _walkable(player, start)
+	_check(door.openness() == 0.0 and _closest(closed, Vector3(-18, 0, 1)) > 2.0, "porta do calabouço fechada: ninguém passa")
+	player.global_position = Vector3(-12.6, 0, 1.0)
+	await create_timer(1.0).timeout
+	_check(door.openness() == 1.0, "a porta abre quando o mago chega perto")
 	var free := _walkable(player, start)
+	Input.action_press(&"move_left")
+	await create_timer(2.0).timeout
+	Input.action_release(&"move_left")
+	_check(player.global_position.x < -19.0, "o mago atravessa a porta e o corredor (x %.1f)" % player.global_position.x)
+	await create_timer(1.0).timeout
+	_check(door.openness() == 0.0, "a porta fecha atrás dele")
 	_check(free.size() > 400, "o mago nasce em lugar livre (%d pontos alcançados)" % free.size())
 	var vendors: Array[Node3D] = []
 	for n in world.get_children():
@@ -55,7 +67,7 @@ func _run() -> void:
 	_check(main.get_children().all(func(n: Node) -> bool: return n.name != "HubLabels"), "nenhuma placa ou interface de loja")
 
 	# 2. corpo a corpo: correr contra o portão e contra a mesa não atravessa
-	for t: Array in [["portão", Vector3(0, 0, -10.6), &"move_up", 2, -12.9], ["mesa do cassino", Vector3(-9.6, 0, 8.0), &"move_up", 2, 4.9]]:
+	for t: Array in [["portão", Vector3(0, 0, -10.6), &"move_up", 2, -12.9], ["mesa da Morte", Vector3(-28, 0, 5.4), &"move_up", 2, 2.7]]:
 		player.global_position = t[1]
 		await _frames(5)
 		Input.action_press(t[2])

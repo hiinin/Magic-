@@ -1,9 +1,10 @@
 @tool
 extends CaveMap
 ## Lobby em pedra escura, um salão só: forja, portão e deusa na parede do
-## fundo, bonecos de treino no meio, cassino embaixo à esquerda e o círculo onde
-## os magos nascem embaixo à direita. Usa a grade, a colisão e as malhas da
-## caverna; muda o desenho do mapa, os shaders e o que fica dentro.
+## fundo, bonecos de treino no meio e o círculo onde os magos nascem embaixo à direita.
+## À esquerda, um corredor com porta leva ao calabouço da Morte (a aposta).
+## Usa a grade, a colisão e as malhas da caverna; muda o desenho do mapa, os
+## shaders e o que fica dentro.
 
 const HubProps := preload("res://systems/map/hub/hub_props.gd")
 const HUB_FLOOR := preload("res://shaders/hub_floor.gdshader")
@@ -14,23 +15,37 @@ const ROOMS := [
 	[0.0, -2.0, 15.0, 10.0],   # salão, com os bonecos no meio
 	[-10.4, -9.4, 5.9, 5.0],   # forja
 	[0.0, -11.4, 4.8, 3.6],    # portão
-	[10.4, -9.0, 6.0, 5.2],    # deusa
 	[14.6, -1.8, 4.5, 4.0],    # mercador
-	[-9.4, 4.4, 6.0, 4.8],     # cassino
+	[-28.0, 1.0, 6.8, 6.2],    # calabouço
 	[8.6, 4.9, 6.2, 5.4],      # onde os magos nascem
 ]
+## Corredor até o calabouço: x, z, largura, profundidade.
+const CORRIDOR := Rect2(-23.0, -1.0, 10.0, 4.0)
+## A parede do fundo do calabouço é reta.
+const CELLS_Z := -3.0
 
 
 func _generate() -> void:
 	_grid.resize(map_size.x * map_size.y)
+	var inside := PackedVector2Array()
+	for p: Vector2 in HubProps.APSE:
+		inside.append(p + Vector2(HubProps.SANCTUARY.x, HubProps.SANCTUARY.z))
+	var around: PackedVector2Array = Geometry2D.offset_polygon(inside, 1.6)[0]
 	for z in map_size.y:
 		for x in map_size.x:
 			var p := cell_center(x, z)
-			var open := false
+			var at := Vector2(p.x, p.z)
+			var open := CORRIDOR.has_point(at)
 			for r: Array in ROOMS:
 				open = open or Vector2((p.x - r[0]) / r[2], (p.z - r[1]) / r[3]).length() < 1.0
+			if p.x < -20.0 and p.z < CELLS_Z:
+				open = false
+			# a capela da deusa: aberta por dentro, rocha encostada nos vitrais
+			if Geometry2D.is_point_in_polygon(at, inside):
+				open = true
+			elif p.z < -9.0 and Geometry2D.is_point_in_polygon(at, around):
+				open = false
 			_grid[z * map_size.x + x] = 0 if open else 1
-	_smooth()
 	_keep_connected()
 
 

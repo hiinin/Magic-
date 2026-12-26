@@ -111,7 +111,8 @@ func _build_statue(kit: Sculpt, info: Array) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if not is_instance_valid(player) or player.model == null:
+	# no editor o jogador é só um boneco sem script: não tem `model`
+	if Engine.is_editor_hint() or not is_instance_valid(player) or player.model == null:
 		return
 	for s in _statues:
 		var on: bool = s.kind == player.model.kind

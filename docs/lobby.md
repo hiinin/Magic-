@@ -1,7 +1,7 @@
 # Lobby e NPCs
 
-O lobby é o mapa em que o jogo abre (F5). Segue o seu desenho: um salão só, com
-cada coisa no canto que você marcou.
+O lobby é o mapa em que o jogo abre (F5). Segue os seus desenhos: um salão
+com cada coisa no canto que você marcou, e o gamble numa sala separada.
 
 ![O lobby inteiro](imagens/hub_mapa.png)
 
@@ -9,9 +9,9 @@ cada coisa no canto que você marcou.
 |---|---|
 | Ferreiro, em cima à esquerda | Forja com a queda de lava e o titã |
 | Start game, em cima no meio | Portão de pedra com luz na fresta. **Ainda não abre** |
-| NPC da árvore elemental, em cima à direita | A deusa, com cinco vitrais jogando sol nela |
+| NPC da árvore elemental, em cima à direita | A deusa, numa capela de cinco paredes altas, cada uma com um vitral jogando sol nela |
 | Dummy, no meio | Os seis bonecos de treino |
-| Gamble, embaixo à esquerda | O cassino |
+| Gamble, numa sala separada à esquerda | O calabouço da Morte, no fim de um corredor com porta |
 | Spawn, embaixo à direita | O círculo dos magos: a estátua do mago em uso acende |
 
 O **mercador** não estava no desenho: ficou na parede da direita, entre a deusa
@@ -26,12 +26,21 @@ e o spawn.
 | **Titã ferreiro** | Gigante acorrentado dentro da lava, com elmo de ferro, fornalha atrás das costelas e um braço mecânico. Martela a bigorna |
 | **Deusa da árvore** | Máscara de ouro sem rosto. Os galhos nascem da cabeça dela com frutos de gelo, raio e fogo, e um sol gira atrás |
 | **Penhorista** | Mercador de capuz, chifres e pernas de bode, com uma mochila que tem olho e dentes. **Quando o mago chega perto, abre o casaco** e mostra a mercadoria |
-| **Crupiê** | Diabo de quatro braços, asas e rabo. A cabeça é a caça-níquel, em chamas |
+| **A Morte** | Cuida da aposta. Manto rasgado, foice e uma ampulheta na cintura. Três dados de osso giram na frente dela e, a cada 5 segundos, rolam e param |
 
 - **Sem interface por enquanto.** Eles só olham para o mago e reagem; nenhuma loja abre e não aparece placa com nome.
 - **O cristal das árvores continua funcionando** (F). Ele foi para os pés da deusa.
 
-![Cassino](imagens/hub_cassino.png)
+## O calabouço
+
+![O calabouço da Morte](imagens/hub_calabouco.png)
+
+- **Porta:** abre sozinha quando o mago chega perto e fecha quando ele se afasta. Fechada, ela segura mago e tiro.
+- **Mesa:** um sarcófago com dados, fichas de osso e a ampulheta.
+- **Chão:** uma roda com as seis faces do dado; uma acende por vez.
+- **Em volta:** celas com olhos no escuro, gaiolas, ossos e lápides de quem perdeu.
+
+![O corredor e a porta](imagens/hub_corredor.png)
 
 ## Guardado, fora do mapa
 
@@ -57,7 +66,7 @@ Peguei o clima das referências, não os desenhos: nenhum modelo ou textura foi 
 | O quê | Onde |
 |---|---|
 | NPCs | `entities/vendors/` |
-| Mapa, móveis e círculo | `systems/map/hub/` |
+| Mapa, móveis, porta e círculo | `systems/map/hub/` |
 | Posição de cada coisa | `systems/map/hub/hub.tscn` |
 | Refazer as fotos | `godot --path . --script res://tools/hub_sheet.gd` |
 | Teste | `godot --path . --script res://tools/test_hub.gd` |
