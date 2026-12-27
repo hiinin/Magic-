@@ -7,7 +7,7 @@ extends CanvasLayer
 const Sfx := preload("res://systems/audio/sfx.gd")
 const DESIGN := Vector2(1920, 1080)
 const SLOT := 144.0
-const TOP := 832.0           # alto da moldura com a habilidade pronta
+const TOP := 864.0           # alto da moldura com a habilidade pronta
 const DOWN := 34.0           # quanto ela desce na recarga
 const BG := Color("140b1c")
 const TEXT := Color("f3e9d2")
@@ -95,12 +95,12 @@ func _draw_hud() -> void:
 	var fused := caster.fusion()
 	var look: StringName = fused if fused != &"" else (&"mana" if caster.elements.is_empty() else caster.elements[0])
 	var shot := caster.attack_id()
-	_slot(font, x, &"attack", StringName(shot + "_ataque") if shot in Elements.FUSIONS else shot, look, caster.attack_name(), 0.0, 1.0, 0.0)
+	_slot(font, x, &"attack", StringName(shot + "_ataque") if shot in Elements.FUSIONS else shot, look, 0.0, 1.0, 0.0)
 	for slot: StringName in ElementCaster.SLOTS:
 		x += SLOT
 		var id := caster.skill_id(slot)
 		var theme: StringName = Elements.of_skill(id) if id != &"" else &""
-		_slot(font, x, ElementCaster.ACTIONS[slot], id, theme, caster.skill_name(id) if id != &"" else "", caster.cooldown_left(id),
+		_slot(font, x, ElementCaster.ACTIONS[slot], id, theme, caster.cooldown_left(id),
 				_lift.get(slot, 0.0), _flash.get(slot, 0.0))
 
 	_label(font, "%s: árvore de elementos" % _key(&"elements_menu"), Vector2(1290, 1000), 420, 22, MUTED,
@@ -138,7 +138,7 @@ func _cap(font: Font, key: String, pos: Vector2, size: Vector2, letter: int, col
 
 
 ## `lift`: 1 erguida e colorida, 0 embaixo e cinza.
-func _slot(font: Font, x: float, action: StringName, icon: StringName, theme: StringName, title: String, left: float, lift: float, flash: float) -> void:
+func _slot(font: Font, x: float, action: StringName, icon: StringName, theme: StringName, left: float, lift: float, flash: float) -> void:
 	var empty := icon == &""
 	if action == &"attack":
 		lift = 1.0
@@ -157,26 +157,6 @@ func _slot(font: Font, x: float, action: StringName, icon: StringName, theme: St
 	var key := _key(action)
 	var wide := maxf(34.0, font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 18.0)
 	_cap(font, key, pos + Vector2((SLOT - wide) * 0.5, 138), Vector2(wide, 33), 20, MUTED if grey else TEXT)
-	var lines := _split(font, title, SLOT - 8.0, 16)
-	for i in lines.size():
-		_label(font, lines[i], pos + Vector2(0, 188 + i * 17), SLOT, 16, MUTED if grey else TEXT)
-
-
-## Nome comprido vira duas linhas, cortado onde elas ficam mais parecidas.
-func _split(font: Font, text: String, width: float, size: int) -> PackedStringArray:
-	var wide := func(t: String) -> float: return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var words := text.split(" ")
-	if words.size() < 2 or wide.call(text) <= width:
-		return [text]
-	var best := PackedStringArray()
-	var least := INF
-	for i in range(1, words.size()):
-		var pair: PackedStringArray = [" ".join(words.slice(0, i)), " ".join(words.slice(i))]
-		var longest := maxf(wide.call(pair[0]), wide.call(pair[1]))
-		if longest < least:
-			least = longest
-			best = pair
-	return best
 
 
 func _label(font: Font, text: String, pos: Vector2, width: float, size: int, color: Color,
