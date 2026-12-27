@@ -44,10 +44,17 @@ const steps = {
     s.add(m.creak({ time: 0.3, rate: () => range(90, 150), body: [1500, 2700, 4100], loud: 0.6 }), 0.03, 0.5);
     s.add(m.buzz({ time: 0.12, rate: 140, shape: burst(0.004, 0.12) }), 0.01, 0.3);
   }, { n: 4 }),
-  // o do vapor anda dormindo: chinelo e um suspiro
-  'passos/vapor': one(0.45, (s) => {
-    s.add(m.step({ weight: 0.2, scuff: 0.9, tone: 0.8 }), 0, 0.7);
-    s.add(m.steam({ time: 0.36, f: 2100, shape: hold(0.08, 0.24, 0.36) }), 0.03, 0.13);
+  // o do Fogo Verdadeiro vai em procissão: o cajado bate junto com o pé
+  'passos/vapor': one(0.55, (s, k) => {
+    s.add(m.step({ weight: 0.4, scuff: 0.2, tone: 0.8 }), 0, 0.75);
+    s.add(m.wood({ f: range(260, 300), time: 0.1, hard: 0.6 }), 0.012, 0.35);
+    if (k % 2) {  // um pé deixa geada
+      s.add(m.iceChirp({ time: 0.05, from: 7800, to: range(800, 1300) }), 0.03, 0.24);
+      s.add(m.glass({ f: range(2600, 3800), time: 0.22, n: 3 }), 0.03, 0.12);
+    } else {      // o outro, brasa
+      s.add(m.fire({ time: 0.4, low: 240, high: 1500, shape: burst(0.03, 0.4) }), 0.01, 0.24);
+      s.add(m.crackle(0.35, 26), 0.05, 0.4);
+    }
   }, { n: 4 }),
   // o da tormenta voa: cada "passo" é uma lufada
   'passos/tormenta': one(0.8, (s) => {
@@ -102,13 +109,12 @@ const idle = {
     s.add(m.fire({ time: 3.6, low: 130, high: 900, grit: 2.2, flutter: 13, period: 3.6 }), 0, 0.26);
     s.add(env(osc(3.6, fit(87.5, 3.6), 'saw'), 0.05), 0, 1);
   }, { rate: 22050 }),
-  // dormindo em pé: ronco para dentro, chiado para fora
-  'parado/vapor': loop(4.44, (s) => {
-    for (const at of [0, 2.22]) {
-      s.add(m.voice({ time: 0.95, f: (t) => 62 + 9 * Math.sin(t * 5), mouth: [[0, 'u'], [0.6, 'o'], [0.95, 'u']], rough: 0.85, breath: 1.5, growl: 26, shape: hold(0.35, 0.3, 0.95) }), at + 0.05, 0.36);
-      s.add(m.steam({ time: 0.95, f: 2500, whistle: 0.3, shape: hold(0.15, 0.7, 0.95) }), at + 1.12, 0.17);
-    }
-    s.add(m.seamless(4.44, (d) => m.steam({ time: d, f: 1900, spit: 0.7 })), 0, 0.06);
+  // a chama da cabeça queima baixo, com um coro frio longe
+  'parado/vapor': loop(4.4, (s) => {
+    s.add(m.fire({ time: 4.4, low: 150, high: 1100, grit: 2, flutter: 9, period: 4.4 }), 0, 0.34);
+    s.add(m.crackle(4.4, 7, 1, true), 0, 0.5);
+    s.add(m.choir({ notes: [116.5, 174.6].map((f) => fit(f, 4.4)), time: 4.4, vowel: 'u', breath: 0.12, period: 4.4 }), 0, 0.16);
+    for (let i = 0; i < 5; i++) s.add(m.iceChirp({ time: 0.07, from: 7200, to: range(500, 1000) }), range(0, 4.3), 0.2);
   }, { rate: 22050 }),
   // em cima do ciclone
   'parado/tormenta': loop(4, (s) => {
@@ -156,7 +162,9 @@ const dashes = {
     s.add(m.zap({ time: 0.16, from: 6500, to: 500, rough: 70 }), 0.02, 0.5);
   }),
   'dash/vapor': dash((s) => {
-    s.add(m.steam({ time: 0.85, f: 4000, whistle: 0.3, shape: burst(0.008, 0.85) }), 0, 0.85);
+    s.add(rocket(180, 300, 1.3, 0.45), 0, 0.6);
+    s.add(m.fire({ time: 0.8, low: 230, high: 1900, grit: 2.8, shape: burst(0.02, 0.8) }), 0, 0.5);
+    for (let i = 0; i < 6; i++) s.add(m.iceGrow({ f: 2300 - i * 170, time: 0.32 }), 0.08 + i * 0.045, 0.32);
   }),
   'dash/tormenta': dash((s) => {
     s.add(m.wind({ time: 0.85, low: 500, high: 1500, q: 3, speed: 6, whistle: 0.9, shape: burst(0.02, 0.85) }), 0, 1.2);

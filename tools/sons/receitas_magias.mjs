@@ -12,7 +12,7 @@ const scene = (dur, build, wrap = false) => {
 };
 const one = (dur, build, extra = {}) => ({ rate: 32000, ...extra, make: (take) => scene(dur, (s) => build(s, take)) });
 const loop = (dur, build, extra = {}) => ({ rate: 32000, loop: true, ...extra, make: () => scene(dur, build, true) });
-/** Sobe num instante e cai: para fogo e vapor soltos de uma vez. */
+/** Sobe num instante e cai: para fogo solto de uma vez. */
 const burst = (a, d) => perc(a, d);
 
 // ---------------------------------------------------------------- tiros
@@ -65,12 +65,14 @@ const attacks = {
   }, { n: 3 }),
 
   // um sopro emenda no outro (sai um a cada 0,2 s): começo e fim macios
-  'ataque/vapor': one(0.55, (s) => {
-    s.add(m.steam({ time: 0.5, f: range(3600, 4600), spit: 0.35, shape: hold(0.045, 0.4, 0.5) }), 0, 0.62);
-    s.add(m.boom({ from: 120, to: 62, fall: 0.03, time: 0.16 }), 0, 0.34);
-    s.add(m.whoosh({ time: 0.42, from: 260, top: 900, to: 300, at: 0.25 }), 0, 0.7);
+  'ataque/vapor': one(0.6, (s) => {
+    s.add(m.jet({ time: 0.5, f: glide(range(118, 132), 92, 0.45), scream: 1, shape: hold(0.04, 0.38, 0.5) }), 0, 0.6);
+    s.add(m.fire({ time: 0.55, low: 240, high: 2100, grit: 2.6, flutter: 18, shape: hold(0.045, 0.4, 0.55) }), 0, 0.55);
+    s.add(m.boom({ from: 130, to: 58, fall: 0.03, time: 0.18 }), 0, 0.4);
+    // a ponta do jato vira gelo
+    for (let i = 0; i < 2; i++) s.add(m.iceChirp({ time: 0.06, from: 8200, to: range(700, 1300) }), range(0.16, 0.3), 0.3);
+    s.add(m.rain(0.34, 26, () => m.glass({ f: range(2600, 5600), time: 0.09, n: 3 })), 0.18, 0.22);
   }, { n: 4 }),
-
   // o disco sai girando, com som de lâmina
   'ataque/tormenta': one(0.75, (s, k) => {
     s.add(m.whoosh({ time: 0.4, from: 500, top: 4200, to: 700, q: 2, at: 0.18 }), 0, 0.9);
@@ -128,8 +130,10 @@ const hits = {
     s.add(m.zap({ time: 0.08, from: 5200, to: 700, rough: 110 }), 0, 0.55);
   }, { n: 3 }),
   'acerto/vapor': one(0.4, (s) => {
-    s.add(m.steam({ time: 0.34, f: range(3000, 5200), shape: burst(0.006, 0.36) }), 0, 0.6);
-    s.add(m.boom({ from: 160, to: 80, fall: 0.012, time: 0.08 }), 0, 0.45);
+    s.add(m.fire({ time: 0.3, low: 260, high: 2200, grit: 2.4, shape: burst(0.006, 0.3) }), 0, 0.5);
+    s.add(m.iceChirp({ time: 0.05, from: 8800, to: 900 }), 0, 0.4);
+    s.add(m.glass({ f: range(2300, 3200), time: 0.24, n: 4 }), 0.012, 0.24);
+    s.add(m.boom({ from: 180, to: 84, fall: 0.012, time: 0.09 }), 0, 0.45);
   }, { n: 3 }),
   'acerto/tormenta': one(0.4, (s) => {
     s.add(m.zap({ time: 0.07, from: 7500, to: 1300, rough: 140 }), 0, 0.5);
@@ -224,6 +228,15 @@ const skills = {
       for (let i = 0; i < 6; i++) s.add(m.iceGrow({ f: range(1200, 2600), time: 0.3 }), range(0.3, 3.5), 0.2, pan);
     }
   }, { stereo: true }),
+  // Olho da Nevasca: o vento fecha no meio e tudo prende de uma vez
+  'magia/gelo_olho': one(1.9, (s) => {
+    s.add(m.crack({ time: 0.03, low: 1200, dirt: 4 }), 0, 0.6);
+    s.add(m.blast({ size: 0.9, time: 1.1, dirt: 2.6 }), 0, 0.7);
+    for (let i = 0; i < 9; i++) s.add(m.iceGrow({ f: 2300 - i * 160, time: 0.5 }), i * 0.018, 0.42);
+    s.add(m.whoosh({ time: 0.5, from: 2600, top: 2800, to: 300, q: 1.6, at: 0.05 }), 0, 0.6);
+    s.add(m.shatter({ time: 0.7, f: 2400, rate: 90, fall: 0.16 }), 0.5, 0.4);
+    s.reverb(1.6, 0.16, 1.4);
+  }, { rate: 32000 }),
   // tudo congela até a borda (0,45 s), o gelo range... e o ar some (1,95 s)
   'magia/gelo_r': one(1.95, (s) => {
     s.add(m.crack({ time: 0.03, low: 1400, dirt: 4 }), 0, 0.6);
@@ -334,43 +347,61 @@ const skills = {
     s.reverb(1.8, 0.14, 0.8);
   }, {}),
 
-  // ---- vapor
-  'magia/vapor_fogo': one(2.5, (s) => {
-    s.add(m.blast({ size: 1, time: 1.4, dirt: 2.4, open: 8500, debris: 10 }), 0, 0.8);
-    s.add(m.taiko({ f: 60, time: 0.8 }), 0, 0.6);
-    s.add(m.steam({ time: 2.2, f: 3900, whistle: 0.25, shape: path([[0, 0], [0.012, 1], [0.35, 0.6], [2.2, 0]]) }), 0, 0.62);
-    for (let i = 0; i < 6; i++) s.add(m.steam({ time: 0.5, f: range(2800, 6000), shape: burst(0.01, 0.5) }), 0.12 + i * 0.022, 0.26);
-    s.add(m.rain(1.4, 26, () => m.bubble({ f: range(110, 320), time: range(0.05, 0.12) }), (t) => 1 - t / 1.4), 0.1, 0.4);
+  // ---- fogo verdadeiro: ruge como fogo, canta como gelo
+  'magia/vapor_fogo': one(2.6, (s) => {
+    s.add(m.blast({ size: 1.05, time: 1.5, dirt: 3 }), 0, 0.8);
+    s.add(m.taiko({ f: 58, time: 0.9 }), 0, 0.65);
+    s.add(m.jet({ time: 0.6, f: glide(96, 240, 0.35), scream: 1.2, shape: burst(0.02, 0.6) }), 0, 0.5);
+    s.add(m.fire({ time: 2.1, low: 200, high: 1700, grit: 2.8, shape: burst(0.03, 2) }), 0, 0.5);
+    // na borda (0,22 s) a labareda congela
+    for (let i = 0; i < 9; i++) s.add(m.iceGrow({ f: 2300 - i * 150, time: 0.42 }), 0.2 + i * 0.022, 0.34);
+    s.add(m.choir({ notes: [311.1, 466.2, 622.3], time: 1.8, vowel: 'u', breath: 0.12, shape: path([[0, 0], [0.12, 1], [1.8, 0]]) }), 0.2, 0.2);
+    s.reverb(1.4, 0.12);
   }),
-  // as estacas brotam (0) e fervem meio segundo depois
-  'magia/vapor_gelo': one(2, (s) => {
+  // as estacas brotam (0), ardem e estouram em fila (1,70)
+  'magia/vapor_gelo': one(3, (s) => {
     for (let i = 0; i < 6; i++) {
-      s.add(m.iceGrow({ f: 1900 - i * 130, time: 0.32 }), i * 0.05, 0.55);
+      s.add(m.iceGrow({ f: 1900 - i * 130, time: 0.34 }), i * 0.05, 0.55);
       s.add(m.boom({ from: 140, to: 62, fall: 0.016, time: 0.12 }), i * 0.05, 0.4);
-      const at = 0.5 + i * 0.05;
-      s.add(m.steam({ time: 0.7, f: 3000 + i * 420, whistle: 0.2, shape: burst(0.01, 0.75) }), at, 0.4);
-      s.add(m.boom({ from: 150, to: 44, fall: 0.03, time: 0.35 }), at, 0.5);
-      s.add(m.shatter({ time: 0.3, f: 2400, rate: 60, fall: 0.06 }), at, 0.24);
+      const at = 1.7 + i * 0.05;
+      s.add(m.blast({ size: 0.5, time: 0.7, dirt: 3 }), at, 0.42);
+      s.add(m.shatter({ time: 0.4, f: 2500 - i * 90, rate: 110, fall: 0.08 }), at, 0.34);
     }
-    s.add(m.suction({ time: 0.22, from: 400, to: 3000 }), 0.27, 0.4);
+    // enquanto espera, o fogo come o gelo por dentro
+    s.add(m.fire({ time: 1.8, low: 220, high: 1500, grit: 2.4, flutter: 16, shape: path([[0, 0], [0.15, 0.5], [1.5, 0.75], [1.72, 0.1], [1.8, 0]]) }), 0, 0.6);
+    s.add(m.crackle(1.6, (t) => 14 + 22 * t, 0.8), 0.1, 0.5);
+    s.add(m.suction({ time: 0.2, from: 400, to: 3000 }), 1.48, 0.4);
   }, {}),
-  // a pressão crescendo embaixo do chão, com a chaleira apitando
-  'magia/vapor': one(1.7, (s) => {
-    const push = path([[0, 0], [0.35, 1], [1, 0.8], [1.7, 0]]);
-    s.wide(() => m.grind({ time: 1.7, f: 120, shape: push }), 0, 0.7);
-    s.wide(() => env(lp(noise(1.7, 'brown'), 110), push), 0, 1.1);
-    s.add(env(bp(noise(1.7), glide(1500, 3100, 0.9), 45), push), 0, 3.4);
-    s.add(m.rain(1.5, 34, () => m.bubble({ f: range(70, 240), time: range(0.06, 0.16) }), push), 0, 0.5);
-    s.add(m.taiko({ f: 46, time: 1, hard: 0.7 }), 0, 0.8);
+  // o aviso: o calor é puxado para o meio (0,55) e o chão já estala
+  'magia/vapor': one(0.95, (s) => {
+    const pull = path([[0, 0], [0.5, 1], [0.54, 0.2], [0.95, 0]]);
+    s.add(m.suction({ time: 0.54, from: 160, to: 2600, tone: 0.6 }), 0, 0.8);
+    s.wide(() => env(m.choir({ notes: [116.5, 155.6, 174.6], time: 0.95, vowel: 'o', breath: 0.15 }), pull), 0, 0.4);
+    s.wide(() => m.fire({ time: 0.95, low: 150, high: 900, grit: 2.2, shape: pull }), 0, 0.5);
+    for (let i = 0; i < 7; i++) s.add(m.iceChirp({ time: 0.07, from: 8500, to: 600 + 110 * i }), 0.06 + i * 0.065, 0.24, (i % 2 ? 1 : -1) * 0.5);
+    s.add(m.taiko({ f: 46, time: 0.8, hard: 0.7 }), 0, 0.7);
   }, { stereo: true }),
-  'magia/geiser': one(1.7, (s, k) => {
-    s.add(m.boom({ from: 160, to: [40, 45, 36][k], fall: 0.045, time: 0.7, dirt: 2.6 }), 0, 0.9);
-    s.add(m.crack({ time: 0.02, low: 700 }), 0, 0.4);
-    s.add(m.steam({ time: 1.5, f: [3400, 4300, 2900][k], whistle: 0.35, spit: 0.7, shape: path([[0, 0], [0.015, 1], [0.4, 0.75], [1.5, 0]]) }), 0, 0.62);
-    s.add(m.rain(0.9, 60, () => m.bubble({ f: range(160, 700), time: range(0.02, 0.07) }), (t) => 1 - t / 0.9), 0.02, 0.4);
-    s.add(m.grind({ time: 0.5, f: 300, shape: burst(0.01, 0.4) }), 0, 0.35);
-  }, { n: 3 }),
-
+  // a coluna sobe (0) e fica 2,2 s de pé: turbina, coro frio e gelo rangendo
+  'magia/pira': one(2.5, (s) => {
+    const all = path([[0, 0], [0.03, 1], [0.5, 0.8], [2, 0.75], [2.2, 0.15], [2.5, 0]]);
+    s.add(m.blast({ size: 1.25, time: 1.7, dirt: 3.6 }), 0, 0.85);
+    s.add(m.taiko({ f: 50, time: 1.1, hard: 1.3 }), 0, 0.8);
+    s.wide(() => m.jet({ time: 2.4, f: glide(range(70, 74), 118, 2), scream: 1.2, shape: all }), 0, 0.5);
+    s.wide(() => m.fire({ time: 2.5, low: 180, high: 1700, grit: 3, flutter: 15, shape: all }), 0, 0.5);
+    s.wide(() => m.howl({ time: 2.2, f: glide(62, 82, 2), growl: 29, open: 0.5, shape: all }), 0.04, 0.26);
+    s.wide(() => m.choir({ notes: [233.1, 349.2, 466.2], time: 2.4, vowel: 'u', breath: 0.08, shape: path([[0, 0], [0.4, 1], [2.1, 0.8], [2.4, 0]]) }), 0.05, 0.22);
+    for (let i = 0; i < 12; i++) s.add(m.iceGrow({ f: range(1100, 2500), time: 0.4 }), 0.08 + i * 0.16, 0.24, range(-0.8, 0.8));
+  }, { stereo: true }),
+  // o gelo que prendia todo mundo estilhaça com o fogo dentro
+  'magia/pira_quebra': one(2.4, (s) => {
+    s.add(m.crack({ time: 0.04, low: 900, dirt: 5 }), 0, 0.8);
+    s.add(m.blast({ size: 1.35, time: 1.9, dirt: 3.6 }), 0, 0.85);
+    s.add(m.taiko({ f: 48, time: 1.2, hard: 1.4 }), 0, 0.8);
+    s.add(m.shatter({ time: 1.7, f: 2000, rate: 260, fall: 0.3 }), 0, 0.75);
+    s.add(m.glass({ f: 620, time: 1.8, n: 9 }), 0, 0.3);
+    s.add(m.fire({ time: 1.7, low: 190, high: 1300, grit: 2.8, shape: burst(0.03, 1.7) }), 0, 0.4);
+    s.reverb(1.9, 0.16, 1.1);
+  }),
   // ---- tormenta
   // cinco cristais cercam (0 a 0,2) e a jaula liga (0,25) até 2,6
   'magia/tormenta_gelo': one(3.1, (s) => {
@@ -445,8 +476,10 @@ const zones = {
     for (let i = 0; i < 6; i++) s.add(m.zap({ time: 0.07, from: range(5000, 9000), to: 1200, rough: 130 }), range(0, 1.4), 0.4);
   }),
   'zona/vapor': loop(2.8, (s) => {
-    s.add(m.seamless(2.8, (d) => m.steam({ time: d, f: 3000, spit: 0.6 })), 0, 0.34);
-    s.add(m.rain(2.8, 9, () => m.bubble({ f: range(120, 420), time: range(0.05, 0.12) }), 1, true), 0, 0.35);
+    s.add(m.fire({ time: 2.8, low: 190, high: 1200, grit: 2, flutter: 11, period: 2.8 }), 0, 0.42);
+    s.add(m.crackle(2.8, 16, 1, true), 0, 0.7);
+    s.add(m.rain(2.8, 8, () => m.glass({ f: range(2400, 5600), time: range(0.05, 0.18), n: 3 }), 1, true), 0, 0.4);
+    for (let i = 0; i < 4; i++) s.add(m.iceChirp({ time: 0.06, from: 7600, to: range(600, 1200) }), range(0, 2.7), 0.26);
   }),
   'zona/tormenta': loop(2.4, (s) => {
     s.add(m.buzz({ time: 2.4, rate: 98, wrap: true }), 0, 0.6);
@@ -476,11 +509,23 @@ const marks = {
     s.add(m.zap({ time: range(0.04, 0.09), from: range(4500, 8000), to: range(1200, 2200), rough: 170 }), 0, 0.8);
     s.add(m.zap({ time: 0.04, from: 6000, to: 2000, rough: 200 }), range(0.05, 0.1), 0.4);
   }, { n: 4 }),
-  'efeito/choque_termico': one(1.5, (s) => {
-    s.add(m.blast({ size: 0.8, time: 1, dirt: 2.6, open: 8000 }), 0, 0.8);
-    s.add(m.steam({ time: 1.3, f: 4300, whistle: 0.3, shape: burst(0.008, 1.3) }), 0, 0.6);
-    s.add(m.shatter({ time: 0.5, f: 2300, rate: 120, fall: 0.09 }), 0, 0.4);
+  // queimadura e gelo no mesmo alvo: acende uma chama que congela
+  'efeito/fogo_verdadeiro': one(1.5, (s) => {
+    s.add(m.whoosh({ time: 0.4, from: 200, top: 1500, to: 300, q: 0.8, at: 0.2 }), 0, 0.7);
+    s.add(m.blast({ size: 0.7, time: 0.9, dirt: 3 }), 0, 0.7);
+    s.add(m.fire({ time: 1.2, low: 220, high: 1900, grit: 2.8, shape: burst(0.03, 1.2) }), 0, 0.5);
+    for (let i = 0; i < 5; i++) s.add(m.iceGrow({ f: 2100 - i * 230, time: 0.5 }), 0.07 + i * 0.03, 0.42);
+    s.add(m.choir({ notes: [466.2, 622.3], time: 1.2, vowel: 'u', breath: 0.1, shape: path([[0, 0], [0.12, 1], [1.2, 0]]) }), 0.06, 0.2);
   }, { n: 2, rate: 32000 }),
+  // Supernova: um vazio curto e a estrela estoura
+  'efeito/supernova': one(1.7, (s) => {
+    s.add(m.blast({ size: 1.05, time: 1.3, dirt: 3.8 }), 0, 0.85);
+    s.add(m.taiko({ f: 60, time: 0.8, hard: 1.2 }), 0, 0.6);
+    s.add(m.jet({ time: 0.9, f: glide(310, 82, 0.8), scream: 1.5, shape: burst(0.006, 0.9) }), 0, 0.5);
+    s.add(env(fm(1.2, glide(1240, 620, 1), 2.4, (t) => 2.6 * Math.exp(-t / 0.2)), perc(0.003, 1.2)), 0, 0.16);
+    s.add(m.crackle(1.2, (t) => 70 * Math.exp(-t / 0.4)), 0.08, 0.6);
+    s.reverb(1.1, 0.12);
+  }, { n: 2 }),
   'efeito/sobrecarga': one(1.5, (s) => {
     s.add(m.blast({ size: 0.95, time: 1.2, dirt: 4 }), 0, 0.85);
     s.add(m.howl({ time: 0.7, f: (t) => 120 - 70 * t, shape: burst(0.02, 0.7) }), 0, 0.3);
@@ -535,10 +580,13 @@ const changes = {
     s.wide(() => m.buzz({ time: 1.3, rate: 128, shape: burst(0.01, 1.3) }), HIT, 0.5);
     for (let i = 0; i < 6; i++) s.add(m.zap({ time: 0.13, from: range(5000, 9000), to: 600, rough: 85 }), HIT + i * 0.06, 0.36, range(-0.8, 0.8));
   }, {}),
-  'transforma/vapor': change(2.7, (s) => {
-    s.add(m.blast({ size: 0.9, time: 1.2, dirt: 2.4, open: 8000 }), HIT, 0.6);
-    s.wide(() => m.steam({ time: 2.3, f: 3700, whistle: 0.5, shape: path([[0, 0], [0.015, 1], [0.5, 0.6], [2.3, 0]]) }), HIT, 0.55);
-    s.add(m.voice({ time: 1.3, f: glide(150, 96, 1.2), mouth: [[0, 'a'], [0.7, 'o'], [1.3, 'u']], rough: 0.2, breath: 1.4 }), HIT + 0.35, 0.14);
+  'transforma/vapor': change(2.8, (s) => {
+    s.add(m.blast({ size: 1.05, time: 1.4, dirt: 3.4 }), HIT, 0.65);
+    s.wide(() => m.jet({ time: 1.8, f: glide(72, 150, 0.9), scream: 1, shape: path([[0, 0], [0.04, 1], [0.7, 0.7], [1.8, 0]]) }), HIT, 0.42);
+    s.wide(() => m.fire({ time: 2.2, low: 200, high: 1600, grit: 2.8, shape: burst(0.05, 2.2) }), HIT, 0.42);
+    // o coro entra e o fogo vira cristal
+    s.wide(() => m.choir({ notes: [233.1, 349.2, 466.2, 698.5], time: 2.2, vowel: 'u', breath: 0.08, shape: path([[0, 0], [0.35, 1], [1.2, 0.8], [2.2, 0]]) }), HIT + 0.1, 0.3);
+    for (let i = 0; i < 9; i++) s.add(m.iceGrow({ f: 2400 - i * 140, time: 0.5 }), HIT + 0.3 + i * 0.05, 0.3, (i % 2 ? 1 : -1) * i / 10);
   }),
   'transforma/tormenta': change(2.8, (s) => {
     s.add(m.thunder({ time: 1.6, near: 26, height: 300, forks: 2 }), HIT, 0.55);

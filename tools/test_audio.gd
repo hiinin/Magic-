@@ -15,7 +15,7 @@ const LOOKS := {
 ## Além do próprio nome (magia/<id>), o que cada poder faz soar.
 const ALSO := {
 	&"fogo_r": [&"magia/fogo_r_queda"], &"gelo_r": [&"magia/gelo_r_quebra"], &"raio_e": [&"magia/raio_e_fim"],
-	&"raio_r": [&"magia/raio_queda"], &"plasma": [&"magia/plasma_fim"], &"vapor": [&"magia/geiser"],
+	&"raio_r": [&"magia/raio_queda"], &"plasma": [&"magia/plasma_fim"], &"vapor": [&"magia/pira", &"magia/pira_quebra"],
 	&"tormenta": [&"magia/tormenta_giro", &"magia/tormenta_fim"],
 }
 
@@ -217,8 +217,20 @@ func _test_poderes() -> void:
 			_check(got.peak > 0.12 and got.peak < 0.97, "%s: pico %.2f, golpe %.0f dB" % [id, got.peak, got.hit])
 		caster.dash_finished(Vector3(-4, 0, 2), Vector3(-1, 0, 2))
 		await _wait(0.3)
+	# as estrelas da Ascensão que têm som próprio
+	caster.set_elements([&"fogo"])
+	for id: StringName in [&"fogo/cruz", &"fogo/supernova"]:
+		caster.sky.press(id)
+	for i in 10:
+		Combat.status(get_nodes_in_group(Combat.GROUP)[0]).apply(Elements.FOGO)
+	caster.set_elements([&"gelo"])
+	caster.sky.press(&"gelo/olho")
+	caster.reset_cooldowns()
+	caster.try_cast(&"e")
+	await _wait(5.2)
+	_expect([&"efeito/supernova", &"magia/gelo_olho"], "Supernova e Olho da Nevasca")
 	_expect([&"zona/fogo", &"zona/gelo", &"zona/raio", &"zona/plasma", &"zona/vapor", &"zona/tormenta"], "chão de cada elemento")
-	_expect([&"efeito/descongela", &"efeito/choque_termico", &"efeito/sobrecarga", &"efeito/superconducao", &"boneco/leve"], "marcas e reações")
+	_expect([&"efeito/descongela", &"efeito/fogo_verdadeiro", &"efeito/sobrecarga", &"efeito/superconducao", &"boneco/leve"], "marcas e reações")
 	player.aim_target_override = null
 
 
@@ -267,24 +279,24 @@ func _test_telas() -> void:
 
 	main.element_tree.open()
 	await _wait(0.3)
-	main.element_tree._toggle(&"raio")
+	var tree: ElementTree = main.element_tree
+	tree._press(&"raio/ataque")
 	await _wait(0.1)
-	main.element_tree._toggle(&"fogo")
+	tree._press(&"raio/marca")
 	await _wait(0.1)
-	main.element_tree._toggle(&"gelo")
-	_expect([&"ui/no_raio", &"ui/no_plasma", &"ui/negado"], "árvore de elementos")
-	main.element_tree._toggle(&"raio")
+	tree._press(&"fogo/ataque")
 	await _wait(0.1)
-	main.element_tree._pick_fusion(&"vapor")
+	tree._press(&"gelo/ataque")
+	_expect([&"ui/estrela", &"ui/no_raio", &"ui/no_plasma", &"ui/negado"], "céu dos elementos")
+	tree._press(&"raio/marca")
 	await _wait(0.1)
-	main.element_tree._pick_fusion(&"tormenta")
-	await _wait(0.1)
-	main.element_tree._clear()
-	for i in 2:  # liga e desliga
+	_expect([&"ui/desliga"], "apagar uma estrela")
+	for list: Array in [[&"fogo/ataque", &"gelo/ataque"], [&"raio/ataque", &"gelo/ataque"], [&"fogo/ataque"], [&"gelo/ataque"]]:
+		tree._clear()
+		for id: StringName in list:
+			await _wait(0.1)
+			tree._press(id)
 		await _wait(0.1)
-		main.element_tree._toggle(&"fogo")
-	await _wait(0.1)
-	main.element_tree._toggle(&"gelo")
 	_expect([&"ui/no_fogo", &"ui/no_vapor", &"ui/no_tormenta", &"ui/no_mana", &"ui/no_gelo"], "cada elemento com o seu acorde")
 	_check(not _heard(&"transforma/gelo"), "a transformação espera a árvore fechar")
 	main.element_tree.close()
@@ -307,6 +319,8 @@ func _test_telas() -> void:
 
 	# a barra avisa quem recarregou
 	var caster := player.caster
+	caster.set_elements([&"gelo"])
+	await _wait(0.4)
 	player.aim_target_override = Vector3(0, 0, 4)
 	_take_history()
 	caster.try_cast(&"q")

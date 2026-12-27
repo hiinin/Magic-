@@ -21,12 +21,12 @@ O Meteoro e o Zero Absoluto têm um segundo vácuo, colado no impacto.
 | `detalhe` | Barulhinhos soltos de cada lugar: gota, corrente, sino, sussurro, moedas |
 | `mundo` | Tochas, lava, portas, portão e a passagem aberta |
 | `ataque`, `acerto`, `estouro` | O tiro de cada mago, quando acerta e quando explode |
-| `magia` | Os 18 poderes, com queda, estouro e fim separados quando precisa |
+| `magia` | Os 18 poderes e as pontas da Ascensão, com queda, estouro e fim separados quando precisa |
 | `zona`, `efeito` | O chão que queima, congela ou dá choque; as marcas e as reações |
 | `passos`, `parado`, `dash` | Um de cada para os sete magos |
 | `corpo`, `transforma` | Os gestos de magia e a troca de elemento |
 | `npc`, `boneco` | Martelo, casaco, dados, vozes; o boneco levando golpe |
-| `ui` | Menus, árvores e o aviso de habilidade pronta |
+| `ui` | Menus, árvores, a estrela que acende e o aviso de habilidade pronta |
 
 ## Mudar o volume
 

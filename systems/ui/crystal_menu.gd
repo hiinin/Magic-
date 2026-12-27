@@ -22,6 +22,7 @@ class Card extends Button:
 	## Traços [de, para, cor] e pontos [onde, raio, cor] do desenho.
 	var strokes: Array = []
 	var dots: Array = []
+	var sky := false       # estrelas de quatro pontas em vez de bolas
 
 	func _ready() -> void:
 		flat = true
@@ -37,14 +38,29 @@ class Card extends Button:
 		var rect := Rect2(Vector2.ZERO, size)
 		draw_rect(rect, Color(PANEL.lightened(0.06) if hot else PANEL, 0.96))
 		draw_rect(rect.grow(-3), color if hot else GOLD.darkened(0.4), false, 7.0 if hot else 4.0)
+		if sky:  # poeira de estrelas no fundo
+			for i in 46:
+				var at := Vector2(fposmod(i * 137.5, 470.0) + 25.0, fposmod(i * 83.7, 400.0) + 25.0).snapped(Vector2(3, 3))
+				draw_rect(Rect2(at, Vector2(3, 3)), Color(TEXT, 0.16 + 0.3 * fposmod(i * 0.37, 1.0)))
 		for s: Array in strokes:
-			draw_line(s[0], s[1], Color(s[2], 1.0 if hot else 0.65), 5.0)
+			draw_line(s[0], s[1], Color(s[2], 1.0 if hot else 0.65), 3.0 if sky else 5.0)
 		for d: Array in dots:
+			if sky:
+				_star(d[0], d[1], d[2] if hot else (d[2] as Color).darkened(0.2))
+				continue
 			draw_circle(d[0], d[1], BG)
 			draw_circle(d[0], d[1] - 4.0, d[2] if hot else (d[2] as Color).darkened(0.25))
 		draw_string(font, Vector2(0, 470), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, color)
 		draw_multiline_string(font, Vector2(35, 516), about, HORIZONTAL_ALIGNMENT_CENTER, size.x - 70, 23, -1, TEXT)
 		draw_string(font, Vector2(0, size.y - 34), now, HORIZONTAL_ALIGNMENT_CENTER, size.x, 23, GOLD)
+
+	func _star(at: Vector2, r: float, tint: Color) -> void:
+		draw_circle(at, r * 1.9, Color(tint, 0.16))
+		var out := PackedVector2Array()
+		for i in 8:
+			out.append(at + Vector2.from_angle(TAU * i / 8.0) * (r * 1.7 if i % 2 == 0 else r * 0.52))
+		draw_colored_polygon(out, tint)
+		draw_circle(at, r * 0.42, Color.WHITE)
 
 
 func _init() -> void:
@@ -98,22 +114,26 @@ func _build() -> void:
 	_label(Vector2(460, 1010), Vector2(1000, 34), "Esc: voltar ao jogo", 22, MUTED, true)
 
 	var elements := _card(150, "Elementos", "O que o mago lança:\nataque, habilidades e fusões.", Color("b59cff"), element_tree)
-	var top := {}
+	# um pedaço do céu: três constelações saindo da mesma estrela
+	var middle := Vector2(260, 262)
 	for i in Elements.ORDER.size():
-		var element := Elements.ORDER[i]
-		var color := Elements.color(element)
-		var x := 130.0 + 130.0 * i
-		elements.strokes.append([Vector2(260, 390), Vector2(x, 310), color])
-		elements.strokes.append([Vector2(x, 310), Vector2(x, 130), color])
-		for y: float in [310.0, 220.0, 130.0]:
-			elements.dots.append([Vector2(x, y), 20.0 if y > 200.0 else 26.0, color])
-		top[element] = x
-	for id: StringName in [Elements.PLASMA, Elements.VAPOR]:
+		var color := Elements.color(Elements.ORDER[i])
+		var spin := Transform2D(TAU / 3.0 * ([2, 0, 1][i] as int) - PI / 2.0, middle)
+		var at: Array = []
+		for p: Array in [[0, 0], [52, 0], [92, -30], [96, 26], [140, -44], [134, 6], [152, 46], [186, -8]]:
+			at.append(spin * Vector2(p[0], p[1]))
+		for link: Array in [[0, 1], [1, 2], [1, 3], [2, 4], [2, 5], [3, 5], [3, 6], [4, 7], [5, 7], [6, 7]]:
+			elements.strokes.append([at[link[0]], at[link[1]], color])
+		for n in range(1, at.size()):
+			elements.dots.append([at[n], 13.0 if n == 7 else 8.0, color])
+	for id: StringName in Elements.FUSIONS:
 		var pair: Array = Elements.FUSIONS[id].elements
-		var at := Vector2((top[pair[0]] + top[pair[1]]) * 0.5, 172)
-		elements.dots.append([at, 15.0, Elements.color(id)])
-	elements.dots.append([Vector2(260, 60), 15.0, Elements.color(Elements.TORMENTA)])
-	elements.dots.append([Vector2(260, 390), 22.0, Color("8f5cf0")])
+		var side := Vector2.ZERO
+		for e: StringName in pair:
+			side += Vector2.from_angle(TAU / 3.0 * ([2, 0, 1][Elements.ORDER.find(e)] as int) - PI / 2.0)
+		elements.dots.append([middle + side.normalized() * 128.0, 10.0, Elements.color(id)])
+	elements.dots.append([middle, 17.0, Color("e6dcff")])
+	elements.sky = true
 
 	var basic := _card(1250, "Básica", "Como o mago joga:\nmovimento, dash e tiro.", Color("5fd6a8"), basic_tree)
 	for i in Talents.BRANCHES.size():

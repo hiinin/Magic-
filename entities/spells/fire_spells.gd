@@ -31,13 +31,21 @@ static func nova(world: Node, center: Vector3, area: float) -> void:
 		Combat.status(t).apply(E))
 
 
-## Parede de chamas atravessada na direção da mira.
+## Parede de chamas atravessada na direção da mira. Com a Muralha em Cruz, sobe
+## outra no sentido da mira.
 static func wall(world: Node, center: Vector3, dir: Vector3, area: float) -> void:
+	var pos := ElementFx.on_floor(center)
+	_wall_line(world, pos, Vector3(-dir.z, 0.0, dir.x).normalized(), area)
+	if Combat.on(&"fogo/cruz"):
+		_wall_line(world, pos, dir, area)
+	PixelCamera.shake(1.5, 0.2)
+	Sfx.at(&"magia/fogo_e", pos)
+
+
+static func _wall_line(world: Node, pos: Vector3, across: Vector3, area: float) -> void:
 	const TIME := 3.5
 	var half := 2.2 * area
 	var width := 0.45 * area
-	var across := Vector3(-dir.z, 0.0, dir.x).normalized()
-	var pos := ElementFx.on_floor(center)
 	var count := roundi(half * 2.0 / 0.55) + 1
 	var points := PackedVector3Array()
 	for i in count:
@@ -57,8 +65,6 @@ static func wall(world: Node, center: Vector3, dir: Vector3, area: float) -> voi
 	for k: float in [0.25, 0.75]:
 		ElementFx.light(world, points[int(k * (count - 1))] + Vector3.UP, Elements.color(E), 4.0, 5.0 * area, TIME)
 	SpellZone.line(world, Array(points), width, TIME, 0.35, 6.0, E)
-	PixelCamera.shake(1.5, 0.2)
-	Sfx.at(&"magia/fogo_e", pos)
 
 
 ## Marca o chão e derruba um meteoro.
@@ -82,7 +88,26 @@ static func meteor(world: Node, center: Vector3, area: float) -> void:
 		ScreenFx.flash(Color(1.0, 0.65, 0.3), 0.5, 0.4)
 		PixelCamera.shake(7.0, 0.6)
 		Combat.area(world, pos, radius, 150.0, E)
-		embers(world, pos, radius * 0.7, 3.0, 5.0))
+		embers(world, pos, radius * 0.7, 3.0, 5.0)
+		if Combat.on(&"fogo/chuva"):
+			_shower(world, pos, radius, area))
+
+
+## Chuva de Meteoros: mais cinco pedras, menores, na borda da cratera.
+static func _shower(world: Node, center: Vector3, reach: float, area: float) -> void:
+	const FALL := 0.55
+	var radius := 1.6 * area
+	var turn := randf() * TAU
+	for i in 5:
+		var a := turn + TAU * i * 0.4
+		var pos := center + Vector3(cos(a), 0.0, sin(a)) * reach
+		ElementFx.after(world, 0.2 + i * 0.22, func() -> void:
+			_rock(world, &"fogo_meteoro_p", pos, FALL, 0.0)
+			ElementFx.telegraph(world, pos, radius, E, FALL, func() -> void:
+				Sfx.at(&"estouro/fogo", pos)
+				ElementFx.explosion(world, pos, radius, E)
+				PixelCamera.shake(3.0, 0.2)
+				Combat.area(world, pos, radius, 45.0, E)))
 
 
 static func _rock(world: Node, sheet: StringName, pos: Vector3, time: float, delay: float) -> void:

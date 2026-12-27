@@ -261,13 +261,13 @@ func _test_attack() -> void:
 		_check("Tiro Duplo %s: 2 tiros (dano %d para %d)" % [tag, one[1], two[1]], one[0] == 1 and two[0] == 2
 				and (two[1] > one[1] or combo == COMBOS[5]))
 		_check("Quinto Tiro %s: bate mais forte (dano %d para %d)" % [tag, one[1], strong[1]], strong[1] > one[1] * (1.5 if combo.size() < 2 else 1.3))
-	# no Vapor o segundo jato sai para trás
+	# no Fogo Verdadeiro o segundo jato sai para trás
 	talents.clear()
 	talents.press(Talents.TIRO_DUPLO)
 	player.caster.set_elements(COMBOS[5])
 	dummy.global_position = Vector3(-3.0, 0, 2.0)
 	var back: Array = await _hit_once(dummy, count, Vector3(5, 0, 2))
-	_check("Tiro Duplo no Vapor acerta quem está atrás (dano %d)" % back[1], back[1] > 0)
+	_check("Tiro Duplo no Fogo Verdadeiro acerta quem está atrás (dano %d)" % back[1], back[1] > 0)
 
 
 func _test_reach() -> void:

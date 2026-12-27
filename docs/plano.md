@@ -133,7 +133,7 @@ Os modelos estão em `entities/enemies/mob_models.gd` e `entities/pickups/pickup
 
 ## Elementos
 
-Raio, Fogo e Gelo, com as fusões Plasma, Vapor e Tormenta Glacial. No máximo
+Raio, Fogo e Gelo, com as fusões Plasma, Fogo Verdadeiro e Tormenta Glacial. No máximo
 dois ao mesmo tempo: um só fica bem mais forte; dois trocam o ataque, a Q, a E e
 a R por golpes próprios da fusão e ganham reação. A árvore, as teclas, a área das
 magias e os números estão em [elementos.md](elementos.md).

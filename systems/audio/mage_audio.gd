@@ -1,5 +1,5 @@
 extends Node
-## O som do mago parado: cada um dos sete tem o seu (o ronco do Vapor, a
+## O som do mago parado: cada um dos sete tem o seu (a chama do Fogo Verdadeiro, a
 ## fogueira do Piromante...). Parado ele aparece; andando, fica por baixo dos
 ## passos. Trocou de elemento, um som entra enquanto o outro sai.
 

@@ -74,7 +74,7 @@ var _queued := false
 var time := 0.0
 var phase := 0.0           # um passo a cada PI
 var walk := 0.0            # 0 = parado, 1 = velocidade máxima
-var awake := 0.0           # o Mago do Vapor acorda ao atacar (segundos)
+var awake := 0.0           # segundos desde o último golpe (a chama do Fogo Verdadeiro cresce)
 ## Onde está cada mão (-1 direita, 1 esquerda), no espaço da junta "root".
 var hands := {-1: Vector3.ZERO, 1: Vector3.ZERO}
 ## Inclinação do cajado de cada mão, em graus.
@@ -101,7 +101,7 @@ const STRIKES := {
 	FOGO: {hand = Vector3(0.12, 0.6, 0.5), tilt = Vector3(84, 0, 0), lean = 26.0, twist = 14.0, lunge = 0.1, kick = 2.8},
 	GELO: {hand = Vector3(0.04, 0.82, 0.55), tilt = Vector3(72, 0, 0), lean = 4.0, twist = 34.0, lunge = 0.16, kick = 1.4},
 	PLASMA: {hand = Vector3(0.12, 0.72, 0.5), tilt = Vector3(62, 0, 0), lean = 24.0, twist = 0.0, lunge = 0.08, kick = 3.2},
-	VAPOR: {hand = Vector3(0.16, 0.74, 0.46), tilt = Vector3(68, 0, 0), lean = 14.0, twist = 0.0, lunge = 0.0, kick = 0.9},
+	VAPOR: {hand = Vector3(0.16, 0.74, 0.46), tilt = Vector3(68, 0, 0), lean = 10.0, twist = 0.0, lunge = 0.0, kick = 0.9},
 	TORMENTA: {hand = Vector3(0.42, 0.72, 0.16), tilt = Vector3(0, 0, 62), lean = 0.0, twist = 0.0, lunge = 0.0, kick = 1.2},
 }
 var _cast_t := -1.0
@@ -471,8 +471,6 @@ func _light_up() -> void:
 			(_staffs[hand].light as OmniLight3D).light_energy = 0.45 + 0.35 * power
 	# olhos: piscam de vez em quando e arregalam ao conjurar
 	var open := 0.15 if fmod(time, 4.3) > 4.15 else 1.0
-	if kind == VAPOR and awake <= 0.0:
-		open = 0.22  # dormindo
 	open = maxf(open, 1.0 + 0.6 * maxf(_cast, maxf(_wind, _hit))) if _cast + _wind + _hit > 0.05 else open
 	for e in eyes:
 		e.scale.y = open

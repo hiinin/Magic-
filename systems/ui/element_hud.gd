@@ -26,6 +26,7 @@ var _toast_left := 0.0
 var _lift := {}    # espaço -> 0 embaixo, 1 erguido
 var _flash := {}   # espaço -> clarão de quando ela volta
 var _waiting := {} # espaço -> habilidade que está recarregando
+var _elements: Array = []
 
 
 func _ready() -> void:
@@ -41,7 +42,11 @@ func _ready() -> void:
 	_fit()
 	player.caster.message.connect(show_message)
 	player.caster.changed.connect(func() -> void:
+		# cada estrela acesa também avisa; só troca de elemento merece letreiro
 		var list := player.caster.elements
+		if list == _elements:
+			return
+		_elements = list.duplicate()
 		if list.is_empty():
 			show_message("Mana pura")
 		elif list.size() == 1:
@@ -90,7 +95,8 @@ func _draw_hud() -> void:
 	var x := (DESIGN.x - SLOT * 4.0) * 0.5
 	var fused := caster.fusion()
 	var look: StringName = fused if fused != &"" else (&"mana" if caster.elements.is_empty() else caster.elements[0])
-	_slot(font, x, &"attack", StringName(String(fused) + "_ataque") if fused != &"" else look, look, caster.attack_name(), 0.0, 1.0, 0.0)
+	var shot := caster.attack_id()
+	_slot(font, x, &"attack", StringName(shot + "_ataque") if shot in Elements.FUSIONS else shot, look, caster.attack_name(), 0.0, 1.0, 0.0)
 	for slot: StringName in ElementCaster.SLOTS:
 		x += SLOT
 		var id := caster.skill_id(slot)

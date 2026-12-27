@@ -7,6 +7,7 @@ extends RefCounted
 
 const GROUP := &"alvo"
 const FROZEN_BONUS := 1.5
+const ICE_AGE_BONUS := 2.0  # congelado, com a Era Glacial acesa
 const SHOCK_BONUS := 1.2
 
 static var damage_mult := 1.0
@@ -18,6 +19,18 @@ static var fusion := &""
 ## Vale para o dano E para o desenho. Muda por Player.spell_area; cada golpe
 ## recebe o valor já com o bônus dele (ElementCaster.area_of).
 static var area_mult := 1.0
+## As estrelas da árvore que estão valendo (id -> true). Ver on().
+static var stars := {}
+## Elementos que o mago usa sem ter acendido a estrela da marca: ferem, mas não
+## queimam, esfriam nem dão choque.
+static var unmarked: Array[StringName] = []
+## Golpes em alvos em choque desde a última vez que o mago olhou (Fúria Elétrica).
+static var shocked_hits := 0
+
+
+## A estrela está acesa e valendo? Ex.: Combat.on(&"fogo/cruz").
+static func on(star: StringName) -> bool:
+	return stars.has(star)
 
 
 static func flat_distance(a: Vector3, b: Vector3) -> float:
@@ -53,9 +66,11 @@ static func hit(target: Node3D, damage: float, element: StringName, dir: Vector3
 	var st := status(target)
 	var amount := damage * damage_mult
 	if st.frozen > 0.0:
-		amount *= FROZEN_BONUS
+		amount *= ICE_AGE_BONUS if on(&"gelo/era") else FROZEN_BONUS
 	if st.shock > 0.0:
 		amount *= SHOCK_BONUS
+		shocked_hits += 1
+	mark = mark and not element in unmarked
 	var reacted := false
 	if mark and element != &"" and fusion != &"":
 		reacted = st.try_reaction(element)

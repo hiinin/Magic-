@@ -282,8 +282,9 @@ func _fire() -> void:
 	_aim_yaw = atan2(dir.x, dir.z)
 	_aim_face_left = 0.35
 	model.rotation.y = _aim_yaw  # vira na hora: o disparo sai do lado certo
-	var steam := caster.fusion() == Elements.VAPOR
-	if not steam:  # o sopro é contínuo: tremeria sem parar
+	var look := caster.attack_id()
+	var cone := look == Elements.VAPOR
+	if not cone:  # a chama é contínua: tremeria sem parar
 		PixelCamera.push(dir, 1.6)
 
 	var power := 1.0
@@ -293,13 +294,11 @@ func _fire() -> void:
 			_shots = 0
 			power = MageTalents.STRONG_SHOT
 			PixelCamera.push(dir, 4.0)
-			var look: StringName = &"mana" if caster.elements.is_empty() else (
-					caster.elements[0] if caster.is_pure() else caster.fusion())
 			ElementFx.shockwave(get_parent(), global_position, 1.0, look, 0.25)
 			Sfx.play(&"ataque/forte")
 	_shoot(dir, power)
 	if talents.has(MageTalents.TIRO_DUPLO):
-		var second := -dir if steam else dir
+		var second := -dir if cone else dir
 		ElementFx.after(self, MageTalents.SECOND_DELAY, func() -> void:
 			_shoot(second, power * MageTalents.SECOND_SHOT, false))
 

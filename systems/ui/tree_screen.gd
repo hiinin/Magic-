@@ -215,8 +215,9 @@ func _show_info(title: String, sub: String, text: String, color: Color) -> void:
 # ---------------------------------------------------------------- peças
 
 ## Painel da direita: o mago como está, o resumo, o nó apontado e os botões.
-func _side_panel(on_clear: Callable) -> void:
-	_panel(Rect2(1280, 24, 610, 1032))
+## `x` e `wide` = onde ele começa e a largura; `zoom` = tamanho do mago nele.
+func _side_panel(on_clear: Callable, x := 1280.0, wide := 610.0, zoom := 4.0) -> void:
+	_panel(Rect2(x, 24, wide, 1032))
 	_preview_view = _make_preview()
 	_preview_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_frame.add_child(_preview_view)
@@ -224,23 +225,27 @@ func _side_panel(on_clear: Callable) -> void:
 	picture.texture = _preview_view.get_texture()
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.position = Vector2(1365, 36)
-	picture.size = Vector2(440, 400)
+	picture.size = Vector2(_preview_view.size) * zoom
+	picture.position = Vector2(x + (wide - picture.size.x) * 0.5, 36)
 	_frame.add_child(picture)
 
-	_summary_title = _label(Vector2(1300, 444), Vector2(570, 44), "", 34, GOLD, true)
-	_summary = _label(Vector2(1310, 500), Vector2(552, 250), "", 21, TEXT)
-	_info_title = _label(Vector2(1310, 772), Vector2(552, 36), "Passe o mouse num nó", 28, GOLD)
-	_info_sub = _label(Vector2(1310, 812), Vector2(552, 26), "", 19, MUTED)
-	_info_text = _label(Vector2(1310, 846), Vector2(552, 100), "", 21, TEXT)
-	_status = _label(Vector2(1310, 948), Vector2(552, 30), "", 20, GOLD)
+	var left := x + 30.0
+	var inner := wide - 58.0
+	var top := 44.0 + picture.size.y
+	_summary_title = _label(Vector2(x + 20, top), Vector2(wide - 40, 44), "", 34, GOLD, true)
+	_summary = _label(Vector2(left, top + 56), Vector2(inner, 250), "", 21, TEXT)
+	_info_title = _label(Vector2(left, top + 328), Vector2(inner, 36), "Passe o mouse num nó", 28, GOLD)
+	_info_sub = _label(Vector2(left, top + 368), Vector2(inner, 26), "", 19, MUTED)
+	_info_text = _label(Vector2(left, top + 402), Vector2(inner, 100), "", 21, TEXT)
+	_status = _label(Vector2(left, 948), Vector2(inner, 30), "", 20, GOLD)
 	_hint = _label(Vector2(40, 112), Vector2(520, 30), "", 22, MUTED)
 
 	var clear := _button("Limpar", on_clear)
-	clear.position = Vector2(1310, 984)
+	clear.position = Vector2(left, 984)
+	clear.size.x = minf(170.0, inner * 0.36)
 	var back := _button("Testar no jogo", close)
-	back.position = Vector2(1500, 984)
-	back.size.x = 362
+	back.position = Vector2(left + clear.size.x + 20.0, 984)
+	back.size.x = inner - clear.size.x - 20.0
 
 
 func _node(center: Vector2, side: float, shape: Shape, color: Color) -> TreeNode:

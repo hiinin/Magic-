@@ -220,7 +220,7 @@ Você mandou um desenho de árvore de elementos e perguntou como encaixar armas,
 
 Resetar a árvore vira **escolher que conteúdo aparece**: quem quer uma partida de fogo puro desliga o gelo, e o sorteio para de oferecer coisa de gelo.
 
-**Cores (leitura do desenho, falta você confirmar):** amarelo = Raio, vermelho = Fogo, azul = Gelo, laranja = Fogo + Raio (fusão Sobrecarga), rosa = Fogo + Gelo (fusão Vapor). O Ácido fica de fora: pode sair do jogo ou virar uma terceira estrela, verde.
+**Cores (leitura do desenho, falta você confirmar):** amarelo = Raio, vermelho = Fogo, azul = Gelo, laranja = Fogo + Raio (fusão Sobrecarga), rosa = Fogo + Gelo (fusão Vapor, hoje Fogo Verdadeiro). O Ácido fica de fora: pode sair do jogo ou virar uma terceira estrela, verde.
 
 | Nó | Qtd. | O que faz |
 |---|---|---|

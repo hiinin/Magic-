@@ -7,6 +7,8 @@ extends SceneTree
 const CUT := Vector2i(270, 170)        # recorte, em pixels do jogo
 const EVERY := 3                       # 1 quadro gravado a cada 3 (10 por segundo)
 const TARGET := Vector3(4.0, 0.0, -2.4)
+## Mago na origem e bonecos em volta da mira, onde quer que o mapa os ponha.
+const SPOTS := [Vector3(2.5, 0, -2.5), Vector3(4.3, 0, -1.2), Vector3(5.2, 0, -3.2), Vector3(3.6, 0, -4.6), Vector3(6, 0, 0.4), Vector3(1.2, 0, -4.4)]
 
 var main: Node
 var view: PixelView
@@ -32,6 +34,12 @@ func _run() -> void:
 	view = main.get_node("PixelView")
 	player = view.viewport.get_node("World/Player")
 	caster = player.caster
+	player.global_position = Vector3.ZERO
+	var dummies := get_nodes_in_group(Combat.GROUP)
+	for i in dummies.size():
+		dummies[i].global_position = SPOTS[i]
+	main.get_node("ElementHud").visible = false
+	await _frames(60)  # a câmera chega até ele
 	caption = Label.new()
 	caption.add_theme_font_size_override("font_size", 11)
 	caption.add_theme_color_override("font_outline_color", Color("120a1a"))

@@ -1,18 +1,77 @@
 class_name ElementTree
 extends "res://systems/ui/tree_screen.gd"
-## Tela da árvore de elementos (cristal ou Tab). Pausa o jogo. Clique em qualquer nó de
-## uma coluna liga ou desliga o elemento; clique numa estrela liga os dois
-## daquela fusão. À direita, o mago como está agora e o que ele faz.
+## Tela da árvore de elementos (cristal ou Tab): um céu com seis constelações em
+## volta da Mana Pura. Cada estrela é escolhida sozinha: clique acende, se ela
+## estiver presa a uma que já está acesa; clique de novo apaga, e leva junto só o
+## que ficou solto. À direita, o mago como está agora e a estrela apontada.
+##
+## O céu é desenhado numa tela pequena (um pixel dela = ZOOM na tela), para ter o
+## mesmo pixel do jogo; os textos vão por cima, nítidos. Quem está preso a quem
+## vem de ElementSky; aqui só há onde cada uma fica.
 
-const COLUMN_X := {Elements.RAIO: 230.0, Elements.FOGO: 650.0, Elements.GELO: 1070.0}
-const NODE_Y := [860.0, 780.0, 700.0, 604.0, 500.0, 418.0, 336.0, 234.0]
-const STARS := {
-	Elements.PLASMA: Vector2(490, 440),
-	Elements.VAPOR: Vector2(910, 440),
-	Elements.TORMENTA: Vector2(650, 96),
+const ElementSky := preload("res://systems/elements/element_sky.gd")
+const NEBULA := preload("res://shaders/sky_nebula.gdshader")
+const ZOOM := 3.0
+const CENTER := Vector2(735, 575)
+const PANEL_X := 1462.0
+
+enum Look { LOCKED, READY, LIT, ASLEEP }
+
+## Cada constelação: `at` = onde começa, `angle` = para onde cresce (graus),
+## `grow` = escala ao longo e de lado, `spots` = [ao longo, de lado] de cada
+## estrela na ordem de ElementSky, `names` = de que lado vai o nome de cada uma
+## (R direita, L esquerda, U em cima, D embaixo), `figure` = o desenho apagado
+## atrás dela.
+const CHARTS := {
+	Elements.FOGO: {at = CENTER, angle = -90.0, grow = Vector2(0.765, 1.0), name_at = Vector2(905, 96),
+		spots = [[95, 0], [168, 8], [236, -62], [236, 66], [310, 0], [388, -84], [380, 84], [456, 6],
+				[506, -140], [500, 138], [544, -4], [640, 4]], names = "RRLRRLRRLRRR",
+		figure = [[[60, 0], [140, -95], [262, -150], [390, -172], [590, -196], [500, -106], [560, -58], [712, 0], [560, 60],
+				[500, 108], [586, 198], [390, 172], [262, 150], [140, 95], [60, 0]]], smooth = true},
+	Elements.GELO: {at = CENTER, angle = 32.0, grow = Vector2.ONE, name_at = Vector2(1240, 985),
+		spots = [[95, 0], [166, 0], [238, -64], [238, 64], [312, 0], [388, -84], [388, 84], [458, 0],
+				[506, -136], [506, 136], [548, 0], [642, 0]], names = "RLRDRULRUDRD",
+		figure = [], smooth = false},
+	Elements.RAIO: {at = CENTER, angle = 148.0, grow = Vector2.ONE, name_at = Vector2(150, 985),
+		spots = [[95, 0], [172, -8], [230, -54], [248, 80], [310, 4], [398, -70], [376, 92], [460, 22],
+				[498, -142], [494, 142], [552, -12], [644, 26]], names = "LRRLLRLLRLUD",
+		figure = [[[62, 0], [214, -112], [262, -30], [424, -176], [470, -44], [712, 34], [480, 120], [440, 44], [300, 164],
+				[232, 74], [62, 0]]], smooth = false},
+	Elements.PLASMA: {at = Vector2(478, 418), angle = -151.0, grow = Vector2(1.42, 1.42), name_at = Vector2(140, 168),
+		spots = [[0, 0], [64, -70], [70, -2], [54, 64], [134, -82], [138, 28], [202, 62], [206, -36]], names = "DDLUDLUL",
+		figure = [], smooth = false},
+	Elements.VAPOR: {at = Vector2(992, 418), angle = -29.0, grow = Vector2(1.42, 1.42), name_at = Vector2(1240, 138),
+		spots = [[0, 0], [62, -66], [72, 0], [58, 68], [132, -86], [128, 22], [214, 84], [204, -40]], names = "RRUDURDR",
+		figure = [[[-34, 0], [10, -64], [82, -104], [178, -112], [150, -66], [258, 2], [156, 62], [190, 112], [84, 102],
+				[12, 62], [-34, 0]]], smooth = true},
+	Elements.TORMENTA: {at = Vector2(735, 752), angle = 90.0, grow = Vector2(1.3, 1.9), name_at = Vector2(735, 1046),
+		spots = [[0, 0], [62, -66], [66, 0], [56, 64], [126, -72], [132, 26], [192, 52], [194, -26]], names = "RRDLRLLR",
+		figure = [], smooth = false},
 }
-const SHAPES := [Shape.CIRCLE, Shape.DIAMOND_SMALL, Shape.CIRCLE, Shape.DIAMOND_BIG,
-		Shape.CIRCLE, Shape.DIAMOND_SMALL, Shape.CIRCLE, Shape.DIAMOND_BIG]
+## As faixas do céu, do centro para fora: meio eixo da elipse de cada anel.
+const RINGS := [Vector2(322, 207), Vector2(570, 366), Vector2(812, 520)]
+const RING_NAMES := [["BASE", "1 ou 2 elementos"], ["PURO", "só com 1"], ["ASCENSÃO", "só com 1"]]
+## Estrelas maiores que as outras, em pixels do céu.
+const SIZES := {&"ataque": 5, &"pureza": 5, &"r": 6, &"nucleo": 6, &"supernova": 7, &"furia": 7, &"era": 7}
+
+var _sky_view: SubViewport
+var _picture: TextureRect
+var _nebula: ShaderMaterial
+var _glow: Control      # luz somada, embaixo
+var _space: Control     # linhas e estrelas
+var _halo: GradientTexture2D
+var _spots := {}        # estrela -> lugar no céu, em pixels dele
+var _figures := {}      # constelação -> traços do desenho
+var _buttons := {}      # estrela -> área de clique
+var _names := {}        # estrela -> texto
+var _titles := {}       # constelação -> nome dela
+var _looks := {}        # estrela -> Look
+var _shine := {}        # estrela -> 0 apagada, 1 acesa (acompanha aos poucos)
+var _born := {}         # estrela -> segundos desde que acendeu
+var _force := {}        # constelação -> quanto a nuvem dela está acesa
+var _hover: StringName = &""
+var _t := 0.0
+var _worn := []         # elementos que o mago da direita está vestindo
 
 
 func _ready() -> void:
@@ -33,14 +92,44 @@ func _input(event: InputEvent) -> void:
 	super(event)
 
 
-func _toggle(element: StringName) -> void:
+func open(from: Node = null) -> void:
+	_sky_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	super(from)
+
+
+func _hide() -> void:
+	super()
+	_sky_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
+# ---------------------------------------------------------------- escolha
+
+## Acende ou apaga uma estrela.
+func _press(id: StringName) -> void:
 	_status.text = ""
-	if not player.caster.toggle(element):
+	var sky := player.caster.sky
+	if id == ElementSky.ROOT:
+		_clear()
+		return
+	var before := player.caster.elements
+	var was_lit := sky.has(id)
+	if not sky.press(id):
 		Sfx.play(&"ui/negado")
-	elif element in player.caster.elements:
-		_chime()
-	else:
+		return
+	if was_lit:
 		Sfx.play(&"ui/desliga")
+	else:
+		_born[id] = 0.0
+		# quanto mais longe do centro, mais agudo
+		Sfx.play(&"ui/estrela", 0.0, 1.0 + 0.055 * _depth(id))
+		if player.caster.elements != before or id == ElementSky.id_of(player.caster.fusion(), &"nucleo"):
+			_chime()
+	_show_star(id)
+
+
+## A quantos passos do centro ela está.
+func _depth(id: StringName) -> int:
+	return 0 if id == ElementSky.ROOT else 1 + _depth(ElementSky.stars[id].from[0])
 
 
 ## Cada elemento, e cada fusão, tem o seu acorde.
@@ -50,40 +139,44 @@ func _chime() -> void:
 
 
 func _clear() -> void:
-	if not player.caster.elements.is_empty():
+	if player.caster.sky.count() > 0:
 		Sfx.play(&"ui/no_mana")
-	player.caster.set_elements([])
-
-
-func _pick_fusion(id: StringName) -> void:
-	_status.text = ""
-	var list: Array = Elements.FUSIONS[id].elements
-	player.caster.set_elements([] if player.caster.fusion() == id else list)
-	if player.caster.elements.is_empty():
-		Sfx.play(&"ui/desliga")
-	else:
-		_chime()
+	player.caster.sky.clear()
 
 
 # ---------------------------------------------------------------- estado
 
 func _refresh() -> void:
 	var caster := player.caster
-	for n in _nodes:
-		var element: StringName = n.get_meta("element", &"")
-		var fusion_id: StringName = n.get_meta("fusion", &"")
-		if fusion_id != &"":
-			n.state = 1 if caster.fusion() == fusion_id else 0
-		elif element != &"":
-			var on := element in caster.elements
-			var pure_only: bool = n.get_meta("pure", false)
-			n.state = 0 if not on else (2 if pure_only and not caster.is_pure() else 1)
+	for id: StringName in _buttons:
+		if caster.sky.has(id):
+			_looks[id] = Look.LIT if caster.sky.awake(id) else Look.ASLEEP
 		else:
-			n.state = 1 if caster.elements.is_empty() else 0
-		n.queue_redraw()
-	_lines.queue_redraw()
-	_preview.set_elements(caster.elements)
+			_looks[id] = Look.READY if caster.sky.can_light(id) else Look.LOCKED
+			_born.erase(id)
+	_refresh_names()
+	if _worn != caster.elements or not visible:
+		_worn = caster.elements.duplicate()
+		_preview.set_elements(_worn)
 	_refresh_summary()
+	if _hover != &"":  # o que está escrito da estrela apontada também muda
+		_show_star(_hover)
+
+
+## Só têm nome as acesas, as que já podem acender e a apontada: o resto do céu
+## ainda é desconhecido.
+func _refresh_names() -> void:
+	for id: StringName in _names:
+		var label: Label = _names[id]
+		var look: Look = _looks[id]
+		label.visible = look != Look.LOCKED or id == _hover
+		var color := Elements.color(ElementSky.stars[id].owner)
+		label.add_theme_color_override("font_color", Color.WHITE if id == _hover else (
+				color.lightened(0.45) if look == Look.LIT else MUTED))
+		label.z_index = 1 if id == _hover else 0
+	for owner: StringName in _titles:
+		var on: bool = owner in player.caster.elements or owner == player.caster.fusion()
+		(_titles[owner] as Label).add_theme_color_override("font_color", Color(Elements.color(owner), 1.0 if on else 0.5))
 
 
 func _refresh_summary() -> void:
@@ -92,121 +185,434 @@ func _refresh_summary() -> void:
 	if caster.elements.is_empty():
 		_summary_title.text = "Mana pura"
 		_summary_title.add_theme_color_override("font_color", Elements.color(&"mana"))
-		lines.append("Sem elemento. Escolha 1 ou 2 colunas.")
+		lines.append("Nenhuma estrela acesa.")
 		lines.append("")
-		lines.append("1 elemento: mais dano, E e Suprema.")
-		lines.append("2 elementos: ataque, Q, E e R viram outros.")
+		lines.append("Comece por uma das três estrelas perto do centro. Cada uma abre as que estão presas a ela.")
+		lines.append("")
+		lines.append("Com 1 elemento dá para ir até a Ascensão. Com 2, abre-se a fusão deles.")
 	else:
-		var pure := caster.is_pure()
-		var id: StringName = caster.elements[0] if pure else caster.fusion()
-		_summary_title.text = "%s · %s" % [Elements.TITLES[id], "PURO" if pure else "FUSÃO"]
+		var id: StringName = caster.elements[0] if caster.is_pure() else caster.fusion()
+		_summary_title.text = Elements.TITLES[id]
 		_summary_title.add_theme_color_override("font_color", Elements.color(id))
-		var first := caster.elements[0]
 		lines.append("Ataque: %s" % caster.attack_name())
 		for slot: StringName in ElementCaster.SLOTS:
 			var key := InputSetup.event_text(InputSetup.get_binding(ElementCaster.ACTIONS[slot], 0))
 			var skill := caster.skill_id(slot)
-			lines.append("%s: %s (%d s)" % [key, caster.skill_name(skill), int(Elements.COOLDOWNS[skill])])
+			lines.append("%s: %s" % [key, "ainda apagada" if skill == &"" else
+					"%s (%d s)" % [caster.skill_name(skill), int(Elements.COOLDOWNS[skill])]])
 		lines.append("")
-		if pure:
-			lines.append("%s: %s" % [Elements.NODES[first][4].name, Elements.NODES[first][4].text])
-		else:
-			var reaction: Dictionary = Elements.FUSIONS[id].reaction
-			lines.append("%s: %s" % [reaction.name, reaction.text])
+		var on := caster.sky.count()
+		var asleep: int = _looks.values().count(Look.ASLEEP)
+		lines.append("%d estrela%s acesa%s" % [on, "s" if on > 1 else "", "s" if on > 1 else ""])
+		if Combat.damage_mult > 1.0:
+			lines.append("Dano: +%d%%" % roundi((Combat.damage_mult - 1.0) * 100.0))
+		if Combat.fusion != &"":
+			lines.append("Reação: %s" % Elements.FUSIONS[Combat.fusion].reaction.name)
+		if asleep > 0:
+			lines.append("%d adormecida%s (só com 1 elemento)" % [asleep, "s" if asleep > 1 else ""])
 	_summary.text = "\n".join(lines)
+
+
+## A estrela apontada, no painel: o que faz, a quem está presa e o que o clique faz.
+func _show_star(id: StringName) -> void:
+	_hover = id
+	_refresh_names()
+	if id == ElementSky.ROOT:
+		_show_info("Mana Pura", "O centro do céu", "O começo do mago, sempre acesa.\n\nClique para apagar todas as outras.", Elements.color(&"mana"))
+		return
+	var star: Dictionary = ElementSky.stars[id]
+	var sky := player.caster.sky
+	var from: Array = star.from.map(func(f: StringName) -> String:
+		return "Mana Pura" if f == ElementSky.ROOT else ElementSky.stars[f].name)
+	var note := "Presa a: %s." % (" e " if star.all else " ou ").join(from)
+	match _looks[id]:
+		Look.READY: note += "\nClique para acender."
+		Look.ASLEEP: note = "Adormecida: volta a valer com 1 elemento só."
+		Look.LIT:
+			var gone := sky.would_drop(id).size() - 1
+			note = "Acesa. Clique para apagar%s." % ("" if gone == 0 else
+					(", junto com a que depende dela" if gone == 1 else ", junto com as %d que dependem dela" % gone))
+	_show_info(star.name, "%s · %s" % [Elements.NAMES[star.owner], star.key], "%s\n\n%s" % [star.text, note],
+			Elements.color(star.owner).lightened(0.15))
 
 
 # ---------------------------------------------------------------- montagem
 
 func _build() -> void:
-	_label(Vector2(40, 24), Vector2(520, 50), "Árvore de elementos", 42, GOLD)
-	_label(Vector2(40, 80), Vector2(520, 30), "Clique liga e desliga · máximo 2", 22, MUTED)
+	_sky_view = SubViewport.new()
+	_sky_view.disable_3d = true
+	_sky_view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	_sky_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_sky_view)
+	_nebula = ShaderMaterial.new()
+	_nebula.shader = NEBULA
+	var back := ColorRect.new()
+	back.material = _nebula
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_sky_view.add_child(back)
+	_halo = GradientTexture2D.new()
+	_halo.gradient = Gradient.new()
+	_halo.gradient.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+	_halo.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.28), Color(1, 1, 1, 0.0)])
+	_halo.fill = GradientTexture2D.FILL_RADIAL
+	_halo.fill_from = Vector2(0.5, 0.5)
+	_halo.fill_to = Vector2(1.0, 0.5)
+	_halo.width = 48
+	_halo.height = 48
+	_glow = Control.new()
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_glow.material = add
+	_glow.draw.connect(_draw_glow)
+	_sky_view.add_child(_glow)
+	_space = Control.new()
+	_space.draw.connect(_draw_space)
+	_sky_view.add_child(_space)
+	_picture = TextureRect.new()
+	_picture.texture = _sky_view.get_texture()
+	_picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_picture)
+	move_child(_picture, _frame.get_index())  # atrás dos textos
 
-	var root := _node(Vector2(650, 978), 70, Shape.TRIANGLE, Color("8f5cf0"))
-	root.pressed.connect(_clear)
-	_hook_info(root, "Mana Pura", "Sem elemento", "O começo do mago. Clique para desligar tudo.", Color("b59cff"))
-	_label(Vector2(700, 978), Vector2(220, 30), "Mana Pura", 24, Color("b59cff"))
+	_label(Vector2(40, 24), Vector2(520, 50), "Céu dos elementos", 42, GOLD)
+	_label(Vector2(40, 80), Vector2(560, 30), "Clique acende e apaga uma estrela · até 2 elementos", 20, MUTED)
+	for i in RINGS.size():
+		var inner: float = RINGS[i - 1].x if i > 0 else 130.0
+		var at := CENTER + Vector2((inner + minf(RINGS[i].x, 720.0)) * 0.5, -16)
+		_label(at - Vector2(90, 14), Vector2(180, 26), RING_NAMES[i][0], 20, Color(GOLD, 0.8), true)
+		_label(at - Vector2(90, -12), Vector2(180, 20), RING_NAMES[i][1], 14, Color(MUTED, 0.8), true)
 
-	for element: StringName in Elements.ORDER:
-		var x: float = COLUMN_X[element]
-		var color := Elements.color(element)
-		var column := _label(Vector2(x - 210, 842), Vector2(160, 36), Elements.NAMES[element], 28, color)
-		column.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		for i in 8:
-			var data: Dictionary = Elements.NODES[element][i]
-			var shape: Shape = SHAPES[i]
-			var side := 84.0 if shape == Shape.DIAMOND_BIG else (48.0 if shape == Shape.DIAMOND_SMALL else 62.0)
-			var node := _node(Vector2(x, NODE_Y[i]), side, shape, color)
-			node.set_meta("element", element)
-			node.set_meta("pure", data.get("pure", false))
-			node.pressed.connect(_toggle.bind(element))
-			var sub := "%s · %s%s" % [Elements.NAMES[element], data.key,
-					" · só com 1 elemento" if data.get("pure", false) else (" · vira outro na fusão" if i in [0, 2] else "")]
-			_hook_info(node, data.name, sub, data.text, color)
-			_label(Vector2(x + 48, NODE_Y[i] - 14), Vector2(200, 28), data.name, 17, TEXT)
-			if _first == null:
-				_first = node
-		# os dois losangos pequenos do topo (como no desenho)
-		for s: int in [-1, 1]:
-			var gem := _node(Vector2(x + 52 * s, NODE_Y[7] - 46), 34, Shape.DIAMOND_SMALL, color)
-			gem.set_meta("element", element)
-			gem.set_meta("pure", true)
-			gem.focus_mode = Control.FOCUS_NONE
-			gem.pressed.connect(_toggle.bind(element))
-
-	for id: StringName in STARS:
-		var at: Vector2 = STARS[id]
-		var color := Elements.color(id)
-		var data: Dictionary = Elements.FUSIONS[id]
-		var pair := "%s + %s" % [Elements.NAMES[data.elements[0]], Elements.NAMES[data.elements[1]]]
-		var star := _node(at, 92, Shape.STAR, color)
-		star.set_meta("fusion", id)
-		star.pressed.connect(_pick_fusion.bind(id))
-		_hook_info(star, data.skill.name, "%s = %s · R" % [pair, Elements.NAMES[id]], data.skill.text, color)
-		var below := _node(at + Vector2(0, 66), 40, Shape.DIAMOND_SMALL, color)
-		below.set_meta("fusion", id)
-		below.pressed.connect(_pick_fusion.bind(id))
-		_hook_info(below, data.reaction.name, "%s · reação automática" % pair, data.reaction.text, color)
-		# os golpes que mudam: ataque e a Q de cada elemento
-		var row := at + (Vector2(390, -46) if id == Elements.TORMENTA else Vector2(0, 208))
-		var golpes: Array = [["Ataque", data.attack], [Elements.NAMES[data.elements[0]], data.skills[data.elements[0]]],
-				[Elements.NAMES[data.elements[1]], data.skills[data.elements[1]]]]
-		for k in 3:
-			var hit := _node(row + Vector2((k - 1) * 62, 0), 40, Shape.CIRCLE, color)
-			hit.set_meta("fusion", id)
-			hit.pressed.connect(_pick_fusion.bind(id))
-			var what := "ataque" if k == 0 else "Q de %s transformada" % golpes[k][0]
-			_hook_info(hit, golpes[k][1].name, "%s · %s" % [pair, what], golpes[k][1].text, color)
-			_label(row + Vector2((k - 1) * 62 - 31, 18), Vector2(62, 22), golpes[k][0], 15, MUTED, true)
-		if id == Elements.TORMENTA:
-			_label(at + Vector2(62, -18), Vector2(220, 30), Elements.NAMES[id], 24, color)
-		else:
-			_label(at + Vector2(-90, -84), Vector2(180, 30), Elements.NAMES[id], 24, color, true)
-
-	_label(Vector2(40, 510), Vector2(170, 60), "PURO\nsó 1 elemento", 20, GOLD)
-	_label(Vector2(40, 700), Vector2(170, 60), "BASE\n1 ou 2", 20, MUTED)
-
-	_side_panel(_clear)
+	_star_button(ElementSky.ROOT, CENTER, 64)
+	for owner: StringName in CHARTS:
+		_chart(owner)
+	_side_panel(_clear, PANEL_X, 434.0, 3.0)
+	_summary_title.add_theme_font_size_override("font_size", 28)
+	for label: Label in [_summary, _info_text]:
+		label.add_theme_font_size_override("font_size", 19)
+	_info_title.add_theme_font_size_override("font_size", 25)
+	for label: Label in [_info_title, _info_sub, _info_text]:
+		label.position.y += 14.0
+	_info_title.text = "Aponte uma estrela"
+	_first = _buttons[ElementSky.id_of(Elements.FOGO, &"ataque")]
 
 
-func _draw_lines() -> void:
-	var caster := player.caster
-	for element: StringName in Elements.ORDER:
-		var x: float = COLUMN_X[element]
-		var on := element in caster.elements
-		var color := Elements.color(element)
-		_lines.draw_line(Vector2(650, 978), Vector2(x, NODE_Y[0]), Color(color, 0.9 if on else 0.22), 6.0 if on else 3.0)
-		for i in 7:
-			var lit := on and (i < 3 or caster.is_pure())
-			_lines.draw_line(Vector2(x, NODE_Y[i]), Vector2(x, NODE_Y[i + 1]),
-					Color(color, 0.9 if lit else 0.22), 6.0 if lit else 3.0)
-	for id: StringName in STARS:
-		var at: Vector2 = STARS[id]
-		var on := caster.fusion() == id
-		for element: StringName in Elements.FUSIONS[id].elements:
-			var x: float = COLUMN_X[element]
-			# a tormenta sai do topo das colunas, para não riscar os nomes
-			var from := Vector2(x, NODE_Y[7] - 46.0 if id == Elements.TORMENTA else NODE_Y[3])
-			var to := at + Vector2(0, 66 if id != Elements.TORMENTA else 0)
-			_lines.draw_dashed_line(from, to, Color(Elements.color(id), 1.0 if on else 0.25), 5.0 if on else 3.0, 14.0)
-	_lines.draw_dashed_line(Vector2(40, 552), Vector2(1250, 552), Color(GOLD, 0.35), 3.0, 18.0)
+## Põe no céu as estrelas e o desenho de uma constelação.
+func _chart(owner: StringName) -> void:
+	var chart: Dictionary = CHARTS[owner]
+	var axis := Vector2.from_angle(deg_to_rad(chart.angle))
+	var side := axis.orthogonal() * -1.0
+	var place := func(p: Array) -> Vector2:
+		return chart.at + axis * p[0] * chart.grow.x + side * p[1] * chart.grow.y
+	var i := 0
+	for id: StringName in ElementSky.stars:
+		if ElementSky.stars[id].owner != owner:
+			continue
+		var at: Vector2 = place.call(chart.spots[i])
+		var tag := StringName(String(id).get_slice("/", 1))
+		_star_button(id, at, 58 if SIZES.has(tag) else 48)
+		_name_star(id, at, chart.names[i])
+		i += 1
+
+	var strokes: Array = []
+	for line: Array in chart.figure if not chart.figure.is_empty() else _figure_of(owner):
+		var points := PackedVector2Array(line.map(func(p: Array) -> Vector2: return place.call(p) / ZOOM))
+		strokes.append(_smooth(points) if chart.smooth else points)
+	_figures[owner] = strokes
+	var title := _label(chart.name_at - Vector2(170, 20), Vector2(340, 40), Elements.NAMES[owner].to_upper(), 24,
+			Elements.color(owner), true)
+	_titles[owner] = title
+
+
+func _name_star(id: StringName, at: Vector2, side: String) -> void:
+	const WIDE := 190.0
+	var label := _label(Vector2.ZERO, Vector2(WIDE, 20), ElementSky.stars[id].name, 15, TEXT)
+	label.horizontal_alignment = {"R": HORIZONTAL_ALIGNMENT_LEFT, "L": HORIZONTAL_ALIGNMENT_RIGHT}.get(side, HORIZONTAL_ALIGNMENT_CENTER)
+	label.position = at + {"R": Vector2(22, -11), "L": Vector2(-22 - WIDE, -11), "U": Vector2(-WIDE * 0.5, -42),
+			"D": Vector2(-WIDE * 0.5, 18)}[side]
+	_names[id] = label
+
+
+## Área de clique invisível: quem desenha a estrela é o céu.
+func _star_button(id: StringName, at: Vector2, side: float) -> void:
+	var b := Button.new()
+	b.flat = true
+	for s in ["normal", "hover", "pressed", "focus", "disabled"]:
+		b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	b.size = Vector2(side, side)
+	b.position = at - b.size * 0.5
+	b.set_meta("star", id)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	Sfx.wire(b, &"")
+	b.pressed.connect(_press.bind(id))
+	b.mouse_entered.connect(_show_star.bind(id))
+	b.focus_entered.connect(_show_star.bind(id))
+	_frame.add_child(b)
+	_buttons[id] = b
+	_spots[id] = (at / ZOOM).round()
+	_shine[id] = 0.0
+	_looks[id] = Look.LOCKED
+
+
+## Desenhos que saem de conta: floco, sol e redemoinho.
+func _figure_of(owner: StringName) -> Array:
+	var out: Array = []
+	match owner:
+		Elements.GELO:
+			for i in 6:
+				var a := TAU * i / 6.0
+				var tip := func(k: float, turn := 0.0) -> Array:
+					var p := Vector2(372, 0) + Vector2.from_angle(a + turn) * 270.0 * k
+					return [p.x, p.y]
+				out.append([tip.call(0.1), tip.call(1.0)])
+				for k: float in [0.34, 0.56, 0.76]:
+					out.append([tip.call(k + 0.17, 0.32), tip.call(k), tip.call(k + 0.17, -0.32)])
+		Elements.PLASMA:
+			var ring: Array = []
+			for i in 37:
+				var a := TAU * i / 36.0
+				ring.append([104 + cos(a) * 112.0, sin(a) * 100.0])
+				if i % 3 == 0:
+					out.append([[104 + cos(a) * 124.0, sin(a) * 111.0], [104 + cos(a) * (158.0 if i % 6 == 0 else 140.0), sin(a) * (141.0 if i % 6 == 0 else 125.0)]])
+			out.append(ring)
+		Elements.TORMENTA:
+			for arm in 3:
+				var line: Array = []
+				for i in 26:
+					var a := TAU * (arm / 3.0 + i / 26.0 * 0.8)
+					var r := 14.0 + i * 4.2
+					line.append([100 + cos(a) * r, sin(a) * r * 0.8])
+				out.append(line)
+	return out
+
+
+static func _smooth(points: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in points.size() - 1:
+		var before := points[maxi(i - 1, 0)]
+		var after := points[mini(i + 2, points.size() - 1)]
+		for k in 8:
+			out.append(points[i].cubic_interpolate(points[i + 1], before, after, k / 8.0))
+	out.append(points[-1])
+	return out
+
+
+## O céu cobre a janela inteira, mesmo quando ela não é 16:9.
+func _fit() -> void:
+	super()
+	if _sky_view == null:
+		return
+	var win := get_viewport().get_visible_rect().size
+	var pixel := ZOOM * _frame.scale.x
+	var cells := Vector2i((win / pixel).ceil())
+	var shift := (_frame.position / pixel).floor()
+	_sky_view.size = cells
+	_picture.size = Vector2(cells) * pixel
+	_picture.position = _frame.position - shift * pixel
+	_glow.position = shift
+	_space.position = shift
+	_nebula.set_shader_parameter("view_size", Vector2(cells))
+	_nebula.set_shader_parameter("shift", shift)
+
+
+# ---------------------------------------------------------------- céu
+
+func _process(delta: float) -> void:
+	super(delta)
+	if not visible:
+		return
+	_t += delta
+	for id: StringName in _buttons:
+		_shine[id] = move_toward(_shine[id], 1.0 if id == ElementSky.ROOT or _looks[id] == Look.LIT else
+				(0.25 if _looks[id] == Look.ASLEEP else 0.0), delta * 4.0)
+		if _born.has(id):
+			_born[id] += delta
+	var spots := PackedVector3Array()
+	var tints := PackedVector3Array()
+	for owner: StringName in CHARTS:
+		var on: bool = owner in player.caster.elements or (owner == player.caster.fusion() and Combat.fusion == owner)
+		_force[owner] = move_toward(_force.get(owner, 0.0), 1.0 if on else 0.0, delta * 1.6)
+		var middle := Vector2.ZERO
+		for p: PackedVector2Array in _figures[owner]:
+			middle += p[p.size() / 2] / _figures[owner].size()
+		if owner in Elements.NODES:
+			middle = CENTER / ZOOM + Vector2.from_angle(deg_to_rad(CHARTS[owner].angle)) * Vector2(135, 108)
+		spots.append(Vector3(middle.x, middle.y, _force[owner]))
+		var c := Elements.color(owner)
+		tints.append(Vector3(c.r, c.g, c.b))
+	spots.append(Vector3(CENTER.x / ZOOM, CENTER.y / ZOOM, 0.35))
+	tints.append(Vector3(0.45, 0.35, 0.95))
+	_nebula.set_shader_parameter("spot", spots)
+	_nebula.set_shader_parameter("tint", tints)
+	_glow.queue_redraw()
+	_space.queue_redraw()
+
+
+func _dot(at: Vector2, color: Color) -> void:
+	_space.draw_rect(Rect2(at.round(), Vector2.ONE), color)
+
+
+func _draw_glow() -> void:
+	for id: StringName in _buttons:
+		var k: float = _shine[id]
+		if k <= 0.02 and id != _hover:
+			continue
+		var color := Elements.color(&"mana") if id == ElementSky.ROOT else Elements.color(ElementSky.stars[id].owner)
+		var r := (float(_size_of(id)) * 3.2 + sin(_t * 2.0 + _spots[id].x) * 1.5) * (0.6 + 0.4 * k)
+		if _born.get(id, 9.0) < 0.9:
+			r += 26.0 * maxf(0.0, _born[id] - 0.22) * (0.9 - _born[id]) * 4.0
+		var box := Rect2(_spots[id] - Vector2(r, r), Vector2(r, r) * 2.0)
+		_glow.draw_texture_rect(_halo, box, false, Color(color, 0.75 * maxf(k, 0.35 if id == _hover else 0.0)))
+
+
+func _draw_space() -> void:
+	_draw_rings()
+	for owner: StringName in _figures:
+		var color := Color(Elements.color(owner), 0.10 + 0.24 * _force.get(owner, 0.0))
+		for line: PackedVector2Array in _figures[owner]:
+			_space.draw_polyline(line, color, 1.0)
+	for id: StringName in ElementSky.stars:
+		for from: StringName in ElementSky.stars[id].from:
+			_draw_link(from, id)
+	for id: StringName in _buttons:
+		_draw_star(id)
+
+
+## Anéis de astrolábio: marcam as faixas do céu e giram bem devagar.
+func _draw_rings() -> void:
+	for i in RINGS.size():
+		var axis: Vector2 = RINGS[i] / ZOOM
+		var turn := _t * 0.02 * (1.0 if i % 2 == 0 else -1.0)
+		var dots := 120 + i * 60
+		for k in dots:
+			var a := TAU * k / dots + turn
+			var out := Vector2.from_angle(a)
+			var at := CENTER / ZOOM + out * axis
+			if k % 15 == 0:
+				for j in 4:
+					_dot(at + out * (j - 1.5), Color(GOLD, 0.85))
+			else:
+				_dot(at, Color(GOLD, 0.6 if k % 3 == 0 else 0.34))
+	# e um marcador que corre em cada um, como um planeta
+	for i in RINGS.size():
+		var a := _t * (0.09 - 0.02 * i) + i * 2.2
+		var at: Vector2 = CENTER / ZOOM + Vector2.from_angle(a) * RINGS[i] / ZOOM
+		for off: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			_dot(at + off, Color("ffe7a8") if off == Vector2.ZERO else Color(GOLD, 0.8))
+
+
+func _draw_link(from: StringName, to: StringName) -> void:
+	var a: Vector2 = _spots[from]
+	var b: Vector2 = _spots[to]
+	var way := (b - a).normalized()
+	a += way * (_size_of(from) + 1.0)
+	b -= way * (_size_of(to) + 1.0)
+	var length := a.distance_to(b)
+	var color := Elements.color(ElementSky.stars[to].owner)
+	var sky := player.caster.sky
+	var joined: bool = sky.has(from) and sky.has(to)
+	var pointed := to == _hover
+	if not joined:
+		# só pontinhos; correm na direção da estrela que já pode acender
+		var open: bool = _looks[to] == Look.READY and sky.has(from)
+		var step := 4.0
+		var d := fmod(_t * 7.0, step) if open else 0.0
+		while d < length:
+			_dot(a + way * d, Color(Color.WHITE if pointed else color, 0.9 if pointed or open else 0.5))
+			d += step
+		return
+	var asleep: bool = _looks[to] == Look.ASLEEP
+	# ao acender, a luz sai da estrela de trás e corre até a nova
+	var reach := clampf(_born.get(to, 1.0) / 0.22, 0.0, 1.0) * length
+	_space.draw_line(a + Vector2(0.5, 0.5), a + way * reach + Vector2(0.5, 0.5), Color(color, 0.3 if asleep else 0.85), 1.0)
+	if asleep:
+		return
+	if reach < length:
+		for i in 5:
+			_dot(a + way * maxf(0.0, reach - i), Color(Color.WHITE, 1.0 - i * 0.18))
+		return
+	# e depois continua passando, de tempos em tempos
+	var head := fmod(_t * 26.0 + a.x * 3.0 + a.y, 110.0)
+	for i in 7:
+		if head - i > 0.0 and head - i < length:
+			_dot(a + way * (head - i), Color(color.lerp(Color.WHITE, 0.85), 1.0 - i * 0.14))
+
+
+func _size_of(id: StringName) -> int:
+	return 8 if id == ElementSky.ROOT else SIZES.get(StringName(String(id).get_slice("/", 1)), 4)
+
+
+func _draw_star(id: StringName) -> void:
+	var at: Vector2 = _spots[id]
+	var size := _size_of(id)
+	var root := id == ElementSky.ROOT
+	var color := Elements.color(&"mana") if root else Elements.color(ElementSky.stars[id].owner)
+	var core := Elements.color(&"mana", "core") if root else Elements.color(ElementSky.stars[id].owner, "core")
+	var look: Look = Look.LIT if root else _looks[id]
+	match look:
+		Look.LOCKED:
+			for off: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+				_dot(at + off, Color(color, 0.55))
+			_dot(at, color.lightened(0.45))
+			_diamond(at, 3 if size > 4 else 2, Color(color, 0.45))
+		Look.READY:
+			var beat := 0.5 + 0.5 * sin(_t * 4.0 + at.x)
+			_diamond(at, 2, color)
+			_dot(at, Color.WHITE)
+			_diamond(at, size + roundi(beat * 2.0), Color(color.lightened(0.3), 0.85 - 0.45 * beat))
+		Look.ASLEEP:
+			var grey := color.lerp(Color("8a86a8"), 0.6)
+			_diamond(at, size, Color(grey, 0.6))
+			_diamond(at, 1, Color(grey, 0.5 + 0.2 * sin(_t * 1.2 + at.y)))
+		Look.LIT:
+			var age: float = _born.get(id, 9.0)
+			var k := clampf((age - 0.2) / 0.12, 0.0, 1.0)
+			if k <= 0.0:
+				_dot(at, Color(color, 0.6))
+				return
+			var ray := size + 1 + roundi(1.2 * sin(_t * 2.6 + at.x * 0.7))
+			if age < 0.75:
+				ray += roundi(7.0 * (0.75 - age))
+			_sparkle(at, ray, size, color, core)
+			if age < 0.8:  # o anel do instante em que ela nasce
+				var r := (age - 0.2) * 34.0
+				for i in 28:
+					_dot(at + Vector2.from_angle(TAU * i / 28.0) * r, Color(core, 1.0 - age / 0.8))
+	if root:
+		var spin := _t * 0.35
+		for i in 24:
+			var a := TAU * i / 24.0 + spin
+			_dot(at + Vector2.from_angle(a) * 15.0, Color(color, 0.8 if i % 3 != 0 else 0.25))
+		for i in 4:
+			_diamond(at + Vector2.from_angle(TAU * i / 4.0 - spin) * 15.0, 1, Color("c8b4ff"))
+	if id == _hover:
+		var far := size + 6 + roundi(sin(_t * 5.0))
+		for s: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			for i in 4:
+				_dot(at + s * far - Vector2(s.x * i, 0), Color.WHITE)
+				_dot(at + s * far - Vector2(0, s.y * i), Color.WHITE)
+
+
+## Estrela acesa: quatro pontas compridas, quatro curtas e o miolo claro.
+func _sparkle(at: Vector2, ray: int, size: int, color: Color, core: Color) -> void:
+	for dir: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		for i in range(1, ray + 1):
+			_dot(at + dir * i, Color(core.lerp(color, float(i) / ray), 1.0 - 0.75 * i / (ray + 1.0)))
+	for dir: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+		for i in range(1, size / 2 + 1):
+			_dot(at + dir * i, Color(color, 1.0 - 0.3 * i))
+	var half := 1 if size < 6 else 2
+	for y in range(-half, half + 1):
+		for x in range(-half, half + 1):
+			if absi(x) + absi(y) <= half + (1 if half > 1 else 0):
+				_dot(at + Vector2(x, y), Color.WHITE if absi(x) + absi(y) < 2 else core)
+
+
+## Losango vazado de um pixel de traço.
+func _diamond(at: Vector2, r: int, color: Color) -> void:
+	for i in r:
+		_dot(at + Vector2(i, i - r), color)
+		_dot(at + Vector2(r - i, i), color)
+		_dot(at + Vector2(-i, r - i), color)
+		_dot(at + Vector2(i - r, -i), color)

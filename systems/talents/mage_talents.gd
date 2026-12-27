@@ -66,7 +66,7 @@ const NODES := {
 	QUINTO: {branch = &"tiro", kind = Kind.MIDDLE, max = 1, name = "Quinto Tiro",
 			text = "A cada 5 ataques, um sai com o dobro do dano e mais área."},
 	TIRO_DUPLO: {branch = &"tiro", kind = Kind.FINAL, max = 1, name = "Tiro Duplo",
-			text = "2 tiros por clique. O segundo causa metade do dano. No Vapor, ele sai para trás."},
+			text = "2 tiros por clique. O segundo causa metade do dano. Na Chama Verdadeira, ele sai para trás."},
 	&"carregado": {branch = &"tiro", kind = Kind.FINAL, max = 1, name = "Tiro Carregado", ready = false,
 			text = "Segurar o ataque solta um tiro gigante.",
 			needs = "Ainda não foi feito."},

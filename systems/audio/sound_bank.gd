@@ -38,7 +38,7 @@ const GROUPS := {
 }
 
 const ONE := {
-	# tiros: o vapor sai cinco vezes por segundo, então é o mais baixo
+	# tiros: o Fogo Verdadeiro sai cinco vezes por segundo, então é o mais baixo
 	&"ataque/vapor": {db = -15.0},
 	&"ataque/raio": {db = -11.0},
 	&"ataque/forte": {db = -4.5},
@@ -57,8 +57,10 @@ const ONE := {
 	&"magia/raio_queda": {db = -8.0, poly = 5, gap = 0.08, jitter = 0.09},
 	&"magia/plasma": {db = -3.0, jitter = 0.0, flat = true},
 	&"magia/plasma_fim": {db = -1.5},
-	&"magia/vapor": {db = -3.0},
-	&"magia/geiser": {db = -7.0, poly = 5, gap = 0.08, jitter = 0.08},
+	&"magia/vapor": {db = -5.0},
+	&"magia/pira": {db = -1.5, jitter = 0.02},
+	&"magia/pira_quebra": {db = -1.0, sway = 0.0},
+	&"magia/gelo_olho": {db = -4.0},
 	&"magia/tormenta": {db = -2.0},
 	&"magia/tormenta_giro": {db = -8.0},
 	&"magia/tormenta_fim": {db = -1.5},
@@ -67,8 +69,9 @@ const ONE := {
 	&"efeito/pega_fogo": {db = -14.0},
 	&"efeito/choque": {db = -17.0, gap = 0.18},
 	&"efeito/sobrecarga": {db = -6.0},
-	&"efeito/choque_termico": {db = -6.0},
-	# passos: o piromante pisa forte, o de vapor anda dormindo
+	&"efeito/fogo_verdadeiro": {db = -8.0, gap = 0.08},
+	&"efeito/supernova": {db = -6.0, gap = 0.08},
+	# passos: o piromante pisa forte, o criomante quase não toca o chão
 	&"passos/fogo": {db = -14.0},
 	&"passos/velho_bengala": {db = -18.0},
 	&"passos/velho_arrasto": {db = -21.0},
@@ -102,6 +105,7 @@ const ONE := {
 	&"boneco/range": {db = -18.0, gap = 0.4},
 	&"ui/passa": {db = -23.0, gap = 0.05},
 	&"ui/negado": {db = -15.0, gap = 0.2},
+	&"ui/estrela": {db = -13.0, jitter = 0.0, sway = 0.0, poly = 4},
 	&"ui/pronta": {db = -19.0},
 	&"ui/suprema_pronta": {db = -11.0},
 }

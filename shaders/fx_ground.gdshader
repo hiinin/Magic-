@@ -1,6 +1,6 @@
 shader_type spatial;
 // Marcas de magia no chão, desenhadas em pixels do jogo:
-// 0 queimado com brasas, 1 gelo, 2 chão eletrificado, 3 aviso (círculo que
+// 0 queimado com brasas, 1 placas de gelo, 2 chão eletrificado, 3 aviso (círculo que
 // enche), 4 círculo de runas (aura do mago), 5 chão em chamas.
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
@@ -12,6 +12,27 @@ uniform vec4 color2 : source_color = vec4(1.0);
 uniform float fade = 1.0;
 uniform float progress = 1.0;
 uniform float seed = 0.0;
+uniform float plane_radius = 1.0;  // raio da marca, em unidades do mundo
+
+// Placas de gelo: o chão é partido em células. Devolve a distância até a trinca
+// mais perto (x), um número da célula (y) e o centro dela, em unidades do mundo.
+vec4 ice_plate(vec2 p, float s) {
+	vec2 cell = floor(p);
+	float best = 9.0;
+	float second = 9.0;
+	vec2 center = vec2(0.0);
+	float id = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 c = cell + vec2(float(x), float(y));
+			vec2 o = c + 0.15 + 0.7 * vec2(fract(sin(dot(c + s, vec2(127.1, 311.7))) * 43758.5), fract(sin(dot(c + s, vec2(269.5, 183.3))) * 43758.5));
+			float d = distance(p, o);
+			if (d < best) { second = best; best = d; center = o; id = fract(sin(dot(c, vec2(12.9, 78.2)) + s) * 43758.5); }
+			else if (d < second) { second = d; }
+		}
+	}
+	return vec4(second - best, id, center);
+}
 
 void fragment() {
 	vec2 q = UV * 2.0 - 1.0;
@@ -31,14 +52,26 @@ void fragment() {
 		if (ember > 0.985 - 0.02 * progress) { col = color.rgb * 1.8; a = 1.0; }
 		else if (grain > 0.9) { col = color2.rgb * 0.7; }
 	} else if (mode == 1) {
-		if (r > 0.68 + blob * 0.34) discard;
-		// deixa o chão aparecer: só as veias são cheias, o resto é furadinho
-		float cell = value_noise(world.xz * 7.0 + seed * 3.0);
-		if (abs(cell - 0.55) < 0.03) { col = color.rgb; a = 0.7; }
-		else if (hash_texel(t, floor(TIME * 3.0 + grain * 9.0)) > 0.993) { col = vec3(1.3); }
+		if (r > 1.0) discard;
+		// uma placa inteira aparece ou some: a borda fica quebrada, não redonda
+		const float SCALE = 1.15;
+		vec4 plate = ice_plate(world.xz * SCALE, floor(seed * 7.0));
+		vec3 middle = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+		float size = length(MODEL_MATRIX[0].xyz) * plane_radius;
+		float far = distance(plate.zw / SCALE, middle.xz) / size;
+		if (far > 0.98 - 0.12 * plate.y) discard;
+		// luz de lado: cada placa tem um tom, com um brilho que corre pelo gelo
+		float shine = fract((world.x + world.z * 0.6) * 0.22 - TIME * 0.22 + plate.y * 0.2);
+		float rim = smoothstep(0.62, 0.95, far);      // geada: mais branca perto da borda
+		float crack = plate.x - 0.05 * value_noise(world.xz * 9.0 + seed);  // trinca falhada
+		vec3 deep = color2.rgb * vec3(0.16, 0.36, 0.6);
+		if (crack < 0.018) { col = mix(color2.rgb, color.rgb, 0.45 + 0.55 * rim); a = 0.55 + 0.35 * rim; }
+		else if (hash_texel(t, floor(TIME * 3.0 + grain * 9.0)) > 0.997) { col = vec3(1.4); }
 		else {
-			col = mix(color2.rgb, color.rgb, step(0.55, cell));
-			a = cell > 0.55 ? 0.3 : 0.18;
+			col = mix(deep, color2.rgb, 0.3 * plate.y + 0.35 * rim);
+			a = 0.36 + 0.12 * plate.y + 0.12 * rim;
+			if (shine < 0.035) { col = mix(col, color.rgb, 0.5); a += 0.12; }
+			else if (rim > 0.3 && dither < rim * 0.4) { col = color.rgb; a = 0.6; }
 		}
 	} else if (mode == 2) {
 		if (r > 0.95) discard;

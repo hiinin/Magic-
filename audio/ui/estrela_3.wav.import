@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://chss4vj7e5lxj"
-path="res://.godot/imported/geiser_1.wav-91f8118dccd21959ca13d4bb67218cf9.sample"
+uid="uid://dwkt4s2w8hmec"
+path="res://.godot/imported/estrela_3.wav-9357f90326f72191f48015e870fae0fe.sample"
 
 [deps]
 
-source_file="res://audio/magia/geiser_1.wav"
-dest_files=["res://.godot/imported/geiser_1.wav-91f8118dccd21959ca13d4bb67218cf9.sample"]
+source_file="res://audio/ui/estrela_3.wav"
+dest_files=["res://.godot/imported/estrela_3.wav-9357f90326f72191f48015e870fae0fe.sample"]
 
 [params]
 

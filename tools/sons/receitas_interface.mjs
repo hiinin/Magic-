@@ -51,6 +51,16 @@ const menu = {
     s.add(env(fm(0.35, glide(620, 210, 0.3), 1.5, 1.2), perc(0.004, 0.32)), 0, 0.5);
     s.add(m.whoosh({ time: 0.3, from: 1200, top: 1300, to: 250, at: 0.1 }), 0, 0.5);
   }),
+  // uma estrela do céu acende: cristal batido e um brilho que fica no ar
+  'ui/estrela': one(1.3, (s, k) => {
+    const f = [659.3, 698.5, 622.3][k];
+    s.add(m.bell({ f, time: 1.1, soft: 1 }), 0, 0.4);
+    s.add(m.bell({ f: f * 1.4983, time: 1, soft: 1 }), 0.05, 0.22);
+    s.add(m.glass({ f: f * 4, time: 0.7, n: 4, bright: 0.6 }), 0.01, 0.16);
+    s.add(m.whoosh({ time: 0.34, from: 900, top: 3600, to: 2400, q: 1.4, at: 0.3 }), 0, 0.28);
+    s.add(m.taiko({ f: 82, time: 0.25, hard: 0.4 }), 0, 0.3);
+    s.reverb(1.5, 0.24, 1.3);
+  }, { n: 3 }),
   // um nó da árvore básica
   'ui/liga': one(0.7, (s) => {
     s.add(m.clapper({ f: 1200, time: 0.12 }), 0, 0.45);
@@ -87,7 +97,8 @@ const nodes = {
     s.add(m.buzz({ time: 0.5, rate: 128, shape: burst(0.01, 0.5) }), 0, 0.5);
   }),
   'ui/no_vapor': node(698.5, (s) => {
-    s.add(m.steam({ time: 0.8, f: 3800, whistle: 0.5, shape: path([[0, 0], [0.01, 1], [0.8, 0]]) }), 0, 0.6);
+    s.add(m.fire({ time: 0.7, low: 230, high: 1700, grit: 2.6, shape: burst(0.03, 0.7) }), 0, 0.6);
+    for (let i = 0; i < 4; i++) s.add(m.iceGrow({ f: 2100 - i * 220, time: 0.36 }), 0.08 + i * 0.035, 0.4);
   }),
   'ui/no_tormenta': node(932.3, (s) => {
     s.add(m.wind({ time: 0.8, low: 500, high: 1400, q: 4, speed: 5, whistle: 0.9, shape: burst(0.05, 0.8) }), 0, 1);

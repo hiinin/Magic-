@@ -10,7 +10,7 @@
 /** Quanto o chão encolhe na vertical da tela com a câmera a 50° (seno de 50°). */
 export const FLOOR = 0.766;
 
-const box = (left, right, up, down) => ({ size: [left + right, up + down], origin: [left, up] });
+export const box = (left, right, up, down) => ({ size: [left + right, up + down], origin: [left, up] });
 
 // ---------------------------------------------------------------- explosões
 
@@ -78,87 +78,6 @@ export function explosion({ core: K, fire: F, bolt: L, shot: S }, { palette, r, 
             }
           }
           lights.draw(p);
-        },
-      };
-    },
-  };
-}
-
-/** Estouro de vapor rente ao chão: os tufos correm do centro até a borda. r: raio em pixels. */
-export function steamBlast({ core: K, shot: S }, { palette, r, seed = 8 }) {
-  const { fit, burst, flare, clamp, ease, TAU, WHITE } = K, D = 0.6, n = Math.round(34 + r * 0.8);
-  return {
-    ...box(Math.ceil(r * 1.22 + 8), Math.ceil(r * 1.22 + 8), Math.ceil(r * 1.02 + 20), Math.ceil(r * 0.95 + 8)), duration: D, loop: false,
-    draw(p, t) {
-      const C = fit(palette, 8), [BODY, HOT] = steamRamps(K, C), puffs = [];
-      burst(n, seed, (q, i) => {
-        const age = t - q.range(0, 0.07), life = q.range(0.28, 0.52);
-        if (age < 0 || age > life) return;
-        const k = age / life, a = (i / n) * TAU * 5 + q.range(-0.3, 0.3), d = r * Math.sqrt(q.range(0.05, 0.92)) * ease.outQuart(clamp(age / 0.36));
-        puffs.push({ x: Math.cos(a) * d, y: Math.sin(a) * d * FLOOR - 3 - 14 * k * k, r: (2.5 + r * 0.1 * q.range(0.6, 1.25)) * (0.55 + 0.75 * Math.sqrt(k)), a: 0.8 * Math.pow(1 - k, 0.95) * Math.min(1, age / 0.03), b: 1 - 0.4 * q.next(), w: Math.max(0, 1 - k * 2.1) });
-      });
-      S.cloud(p, puffs, BODY, HOT, { dens: 1.15, max: 0.82 });
-      burst(Math.round(16 + r * 0.35), seed + 1, (q) => {
-        const age = t - q.range(0, 0.06), life = q.range(0.16, 0.3);
-        if (age < 0 || age > life) return;
-        const a = q.range(0, TAU), k = age / life, d1 = r * q.range(0.75, 1.1) * ease.outCubic(k), d0 = Math.max(0, d1 - r * 0.24 * (1 - k)), c = Math.cos(a), e = Math.sin(a) * FLOOR;
-        p.line(c * d0, e * d0 - 3, c * d1, e * d1 - 3, (u) => (u > 0.7 ? WHITE : u > 0.35 ? C[6] : C[5]), 1.4 - k);
-      });
-      const m = Math.max(0, 1 - t / 0.13);
-      if (m > 0) (flare(p, 0, -3, r * 0.6 * m, m, C), p.ellipse(0, -3, r * 0.24 * m + 2, r * 0.18 * m + 1.5, C[6], m + 0.35), p.ellipse(0, -3, r * 0.17 * m, r * 0.13 * m, WHITE));
-      p.glow(0, -3, r * 1.1, C[5], 0.5 * Math.max(0, 1 - t / 0.26));
-    },
-  };
-}
-
-/** Estouro de gelo: uma coroa de lâminas salta para fora e estilhaça. r: raio em pixels; arcs: raios entre as pontas. */
-export function frostBlast({ core: K, ice: I, bolt: L }, { palette, r, seed = 6, arcs = false }) {
-  const { Particles, Bits, B, P, Rng, fit, flare, clamp, ease, rng, TAU, WHITE } = K, D = 0.6, BREAK = 0.17, n = Math.round(9 + r * 0.16);
-  return {
-    ...box(Math.ceil(r * 1.32 + 8), Math.ceil(r * 1.32 + 8), Math.ceil(r * 1.3 + 10), Math.ceil(r * 1.02 + 8)), duration: D, loop: false,
-    create() {
-      const C = fit(palette, 8), R = new Rng(seed), bits = new Bits(), ps = new Particles({ rng: R, sparks: [WHITE, C[6], C[5], C[4]], haze: C[4] });
-      const T = Array.from({ length: n }, (_, i) => {
-        const a = (i / n) * TAU + R.range(-0.16, 0.16), far = r * (i % 2 ? R.range(0.72, 0.98) : R.range(0.5, 0.72)), c = Math.cos(a), e = Math.sin(a) * FLOOR;
-        return { a, x: c * far * 0.34, y: e * far * 0.34, tx: c * far, ty: e * far - far * R.range(0.18, 0.42), w: Math.max(4, r * R.range(0.13, 0.19)), d: R.range(0, 0.03), dim: e < -0.2 ? 1 : 0, jag: R.chance(0.4) ? R.range(0.35, 0.6) : -1 };
-      }).sort((p, q) => p.y - q.y);
-      for (let i = 0; i < Math.round(8 + r * 0.2); i++) {
-        const a = R.range(0, TAU), sp = r * R.range(1.4, 3);
-        ps.spawn(P.VAPOUR, Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.15, Math.cos(a) * sp, Math.sin(a) * sp * FLOOR - 6, R.range(0.26, 0.46), C[6], Math.max(2.4, r * R.range(0.06, 0.12)));
-      }
-      let t = 0, broke = false;
-      return {
-        update(dt) {
-          t += dt;
-          if (!broke && t >= BREAK) {
-            broke = true;
-            for (const q of T) for (let i = 0; i < 4; i++) {
-              const u = R.range(0.2, 1), sp = r * R.range(0.8, 2.4), big = i === 0;
-              bits.add({ kind: big ? B.CHUNK : B.SHARD, x: q.x + (q.tx - q.x) * u, y: q.y + (q.ty - q.y) * u, vx: Math.cos(q.a) * sp, vy: Math.sin(q.a) * sp * FLOOR - R.range(20, 90), g: 0.7, drag: 1.6, life: R.range(0.2, 0.4), a: q.a, va: R.range(-14, 14), s: big ? Math.max(2.2, r * 0.07) : R.range(3, 5.4), c: C[R.int(4, 7)], ramp: [C[1], C[3], C[4], C[6], C[7]] });
-            }
-          }
-          ps.update(dt), bits.update(dt);
-        },
-        draw(p) {
-          ps.draw(p, "back");
-          if (t < BREAK) for (const q of T) {
-            const k = ease.outBack(clamp((t - q.d) / 0.09), 1.6);
-            if (k > 0) I.blade(p, q.x, q.y, q.x + (q.tx - q.x) * k, q.y + (q.ty - q.y) * k, q.w, C, { white: t < 0.05, jag: q.jag, dim: q.dim, glint: -1 });
-          }
-          if (t < 0.12) flare(p, 0, -3, r * 0.6 * (1 - t / 0.16), 1 - t / 0.12, C);
-          if (arcs && t < 0.36) {
-            const g = rng(seed, 3, Math.floor(t * 20 + 1e-4)), left = 1 - t / 0.36;
-            for (let i = 0; i < 2 + Math.round(3 * left); i++) {
-              const a = T[g.int(0, T.length - 1)], b = T[g.int(0, T.length - 1)];
-              L.crackle(p, L.zigzag(g, a.tx, a.ty, b.tx * 0.9, b.ty * 0.9, 0.3, 0.35), 0.35 + 0.6 * left, C, 0.35);
-            }
-          }
-          // cacos inteiros até quase o fim (o PixelFX os desmancharia cedo)
-          for (const b of bits.list) b.life *= 3.5;
-          bits.draw(p);
-          for (const b of bits.list) b.life /= 3.5;
-          ps.draw(p, "front");
-          p.glow(0, -3, r * 1.15, C[5], 0.55 * Math.max(0, 1 - t / 0.24));
         },
       };
     },
@@ -395,36 +314,24 @@ export function orb({ core: K, bolt: L }, { palette, r = 7, seed = 9, arcs = 3 }
 
 // ---------------------------------------------------------------- impactos e clarões
 
-/** Estalo do acerto. kind: "raio" (arcos), "gelo" (lascas), "tormenta" (os dois), "vapor" (bafo). */
-export function hit({ core: K, bolt: L }, { palette, kind, r = 15, seed = 3 }) {
-  const { Particles, Bits, B, P, Rng, fit, flare, TAU, WHITE } = K, D = 0.34, S = r + 12;
-  const ice = kind === "gelo" || kind === "tormenta", volt = kind === "raio" || kind === "tormenta";
+/** Estalo do acerto: um clarão com arcos em volta. */
+export function hit({ core: K, bolt: L }, { palette, r = 15, seed = 3 }) {
+  const { Particles, P, Rng, fit, flare, TAU, WHITE } = K, D = 0.34, S = r + 12;
   return {
     ...box(S, S, S, S), duration: D, loop: false,
     create() {
-      const C = fit(palette, 8), R = new Rng(seed), ps = new Particles({ rng: R, sparks: [WHITE, C[6], C[5], C[4]], haze: C[4] }), bits = new Bits();
-      if (volt) for (let i = 0; i < 12; i++) {
+      const C = fit(palette, 8), R = new Rng(seed), ps = new Particles({ rng: R, sparks: [WHITE, C[6], C[5], C[4]], haze: C[4] });
+      for (let i = 0; i < 12; i++) {
         const a = R.range(0, TAU), sp = R.range(70, 210);
         ps.spawn(P.SPARK, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp - 20, R.range(0.12, 0.3));
       }
-      if (ice) {
-        for (let i = 0; i < 15; i++) {
-          const a = (i / 15) * TAU + R.range(-0.2, 0.2), sp = R.range(60, 170), big = i % 3 === 0;
-          bits.add({ kind: big ? B.CHUNK : B.SHARD, x: Math.cos(a) * 3, y: Math.sin(a) * 3, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, g: 0.45, drag: 1.8, life: R.range(0.5, 0.8), a: big ? a : a + R.range(-0.4, 0.4), va: R.range(-9, 9), s: big ? R.range(2.2, 3.4) : R.range(3, 6), c: C[R.int(4, 6)], ramp: [C[1], C[3], C[4], C[6], C[7]] });
-        }
-        for (let i = 0; i < 5; i++) ps.spawn(P.VAPOUR, R.range(-3, 3), R.range(-3, 3), R.range(-55, 55), R.range(-40, 30), R.range(0.2, 0.33), C[6], R.range(2.4, 4.4));
-      }
-      if (kind === "vapor") for (let i = 0; i < 11; i++) {
-        const a = R.range(0, TAU), sp = R.range(20, 75);
-        ps.spawn(P.VAPOUR, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp - 18, R.range(0.2, 0.34), i % 3 ? C[6] : WHITE, R.range(3, 6));
-      }
       let t = 0;
       return {
-        update(dt) { t += dt; ps.update(dt); bits.update(dt); for (const b of bits.list) b.life = Math.min(b.life, (D - t) * 3.2); },
+        update(dt) { t += dt; ps.update(dt); },
         draw(p) {
           const f = Math.floor(t * 30 + 1e-4), k = Math.max(0, 1 - t / 0.2);
           ps.draw(p, "back");
-          if (volt && t < 0.165) {
+          if (t < 0.165) {
             const g = new Rng(seed * 31 + f), n = 6 - f;
             for (let i = 0; i < n; i++) {
               const a = (i / n) * TAU + g.range(-0.5, 0.5), l = r * g.range(0.55, 1.05);
@@ -433,7 +340,6 @@ export function hit({ core: K, bolt: L }, { palette, kind, r = 15, seed = 3 }) {
           }
           if (t < 0.13) flare(p, 0, 0, r * (1 - t / 0.17), 1 - t / 0.13, C);
           if (t < 0.07) (p.circle(0, 0, 5.4 - t * 30, C[6]), p.circle(0, 0, 3.8 - t * 26, WHITE));
-          bits.draw(p);
           ps.draw(p, "front");
           p.glow(0, 0, r * 1.25, C[5], 0.62 * k);
         },
@@ -457,248 +363,6 @@ export function flash({ core: K }, { palette, r = 11, seed = 2 }) {
         p.dot(Math.cos(a) * d, Math.sin(a) * d, i % 2 ? C[6] : C[4], k + 0.2);
       }
       p.glow(0, 0, r + 4, C[5], 0.65 * k);
-    },
-  };
-}
-
-// ---------------------------------------------------------------- gelo
-
-/**
- * Maço de cristais que brota do chão, fica e estilhaça. Quadros: brota [0, hold), fica [hold, hold+loopN),
- * estilhaça o resto; o jogo repete o trecho do meio pelo tempo que quiser.
- */
-export function crystals({ core: K, ice: I, bolt: L }, { palette, h = 36, seed = 3, zap = false, steam = false }) {
-  const { Particles, Bits, B, P, Rng, fit, clamp, ease, rng, TAU, WHITE } = K;
-  const GROW = 0.16, HOLD = 0.4, BREAK = 0.44, D = GROW + HOLD + BREAK, W = Math.ceil(h * 0.62 + 12);
-  return {
-    ...box(W, W, Math.ceil(h * 1.25 + 8), Math.ceil(h * 0.22 + 8)), duration: D, loop: false, hold: [GROW, GROW + HOLD],
-    create() {
-      const C = fit(palette, 8), R = new Rng(seed), floor = () => 5;
-      const bits = new Bits({ ground: floor }), ps = new Particles({ rng: R, ground: floor, sparks: [WHITE, C[6], C[5], C[4]], haze: C[4] });
-      const panes = new I.Panes({ ground: floor });
-      // do fundo para a frente: os menores abrem para os lados, o maior fica no meio
-      const SPOTS = [[-0.24, -5, 0.62, -0.34], [0.26, -4, 0.55, 0.38], [0, -1, 1, 0.06], [-0.36, 2, 0.42, -0.5], [0.34, 3, 0.48, 0.44], [0.05, 4, 0.34, 0.12]];
-      const T = SPOTS.map(([x, y, k, lean], i) => ({
-        x: x * h * 0.72 + R.range(-1, 1), y: y * h / 36, h: h * k * R.range(0.92, 1.08), w: Math.max(4, h * (0.17 + 0.1 * k)), lean: lean * h * k * R.range(0.8, 1.15),
-        d: 0.012 * Math.abs(i - 2), jag: R.chance(0.6) ? R.range(0.35, 0.6) : -1, dim: y < -2 ? 1 : 0,
-      }));
-      let t = 0, broke = false, puffed = false;
-      return {
-        update(dt) {
-          t += dt;
-          if (!puffed) {
-            puffed = true;
-            for (let i = 0; i < 10; i++) {
-              const a = -Math.PI / 2 + R.range(-1.4, 1.4), sp = R.range(50, 160);
-              bits.add({ kind: B.SHARD, x: R.range(-5, 5), y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 0.7, drag: 0.6, life: R.range(0.2, 0.34), a: R.range(0, TAU), va: R.range(-18, 18), s: R.range(1.4, 2.8), c: C[R.int(5, 7)] });
-            }
-            for (let i = 0; i < 6; i++) ps.spawn(P.VAPOUR, R.range(-6, 6), 1, R.sign() * R.range(15, 60), -R.range(2, 10), R.range(0.24, 0.4), C[6], R.range(2.2, 3.8));
-          }
-          if (!broke && t >= GROW + HOLD) {
-            broke = true;
-            for (const q of T) {
-              const tip = [q.lean, -q.h], half = q.w / 2;
-              let parts = [[[-half, 0], [half, 0], tip]];
-              for (const v of [0.34, 0.66]) parts = parts.flatMap((poly) => I.splitPoly(poly, q.lean * v, -q.h * v, R.range(-0.5, 0.5)));
-              for (const part of parts) {
-                const m = I.centroid(part);
-                panes.add({ pts: part.map(([x, y]) => [x - m.x, y - m.y]), x: q.x + m.x, y: q.y + m.y, vx: (q.x + m.x) * R.range(2, 5) + R.range(-26, 26), vy: -R.range(40, 130), va: R.range(-11, 11), vf: R.range(-8, 8), f: R.range(-0.5, 0.5), g: 0.75, drag: 0.7, bounce: 0.3, solid: true, lit: 0.8, life: R.range(0.26, 0.42) });
-              }
-            }
-            for (let i = 0; i < 20; i++) {
-              const a = -Math.PI / 2 + R.range(-1.5, 1.5), sp = R.range(50, 190);
-              bits.add({ kind: B.SHARD, x: R.range(-7, 7), y: -R.range(2, h * 0.6), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 0.8, drag: 0.6, bounce: 0.3, life: R.range(0.22, 0.42), a: R.range(0, TAU), va: R.range(-20, 20), s: R.range(1.4, 3), c: C[R.int(4, 7)] });
-            }
-            const n = steam ? 20 : 8;
-            for (let i = 0; i < n; i++) ps.spawn(P.VAPOUR, R.range(-8, 8), -R.range(0, h * (steam ? 0.7 : 0.3)), R.range(-55, 55), -R.range(5, steam ? 95 : 25), R.range(0.24, 0.42), i % 3 ? C[6] : WHITE, R.range(2.6, steam ? 7 : 4.4));
-          }
-          ps.update(dt); bits.update(dt); panes.update(dt);
-          I.endBy(t, D, ps, bits, panes);
-        },
-        draw(p) {
-          // geada no chão em volta da base
-          if (t < GROW + HOLD + 0.2) {
-            const g = ease.outCubic(clamp(t / 0.14)), rx = h * 0.5 * g, ry = rx * 0.42;
-            p.ellipse(0, 2, rx, ry, (d, a) => (d > 0.82 ? C[6] : d > 0.55 ? C[5] : C[4]), (d) => (d > 0.86 ? 0.45 : 0.6 - 0.25 * d));
-          }
-          ps.draw(p, "back");
-          if (t < GROW + HOLD) {
-            // o brilho corre por dentro do cristal uma vez por volta do trecho do meio
-            const gl = clamp((t - GROW) / HOLD);
-            for (const q of T) {
-              const k = ease.outBack(clamp((t - q.d) / (GROW - 0.03)), 2.2);
-              if (k <= 0) continue;
-              I.blade(p, q.x, q.y, q.x + q.lean * k, q.y - q.h * k, q.w, C, { white: t < q.d + 0.045, jag: q.jag, dim: q.dim, glint: t > GROW ? gl * 1.5 - 0.25 : -1 });
-            }
-            p.glow(0, -h * 0.4, h * 0.8, C[4], 0.24 + 0.2 * Math.max(0, 1 - t / GROW));
-            if (zap) {
-              const g = rng(seed, 5, Math.floor(t * 20 + 1e-4));
-              for (let i = 0; i < 2; i++) {
-                const a = T[g.int(0, T.length - 1)], b = T[g.int(0, T.length - 1)], u = g.range(0.4, 0.95), v = g.range(0.3, 0.9);
-                L.crackle(p, L.zigzag(g, a.x + a.lean * u, a.y - a.h * u, b.x + b.lean * v + g.range(-3, 3), b.y - b.h * v, 0.35, 0.3), g.range(0.5, 0.9), C, 0.3);
-              }
-            }
-          } else {
-            const u = (t - GROW - HOLD) / 0.1;
-            if (u < 1) (p.glow(0, -h * 0.4, h, WHITE, 0.5 * (1 - u)), p.glow(0, -h * 0.4, h * 1.1, C[5], 0.5 * (1 - u)));
-          }
-          // os cacos do PixelFX somem em 0,35 s; aqui ficam inteiros e só falham no último instante
-          const solid = (list, k) => { for (const q of list) q.life *= k; };
-          solid(panes.list, 3.5), solid(bits.list, 3.5);
-          panes.draw(p, C);
-          bits.draw(p);
-          solid(panes.list, 1 / 3.5), solid(bits.list, 1 / 3.5);
-          ps.draw(p, "front");
-        },
-      };
-    },
-  };
-}
-
-/** Rajada de neve que passa rente ao chão, girando: enche a Nevasca. */
-export function gust({ core: K }, { palette, seed = 4, r = 22 }) {
-  const { fit, cycle, TAU, WHITE } = K, D = 0.8;
-  return {
-    ...box(r + 14, r + 14, r + 8, r + 4), duration: D, loop: true,
-    draw(p, t) {
-      const C = fit(palette, 8);
-      // véu de neve: manchas achatadas e bem ralas
-      cycle(t, D, 12, seed, (g) => g.range(0.5, 0.75), (age, life, q) => {
-        const k = age / life, a = q.range(0, TAU) + age * q.range(3, 5), d = r * q.range(0.2, 0.9), w = r * q.range(0.3, 0.5) * (0.7 + 0.5 * k), al = 0.2 * Math.sin(Math.PI * k), cx = Math.cos(a) * d, cy = Math.sin(a) * d * FLOOR - age * 5;
-        const c = q.chance(0.5) ? C[6] : C[5];
-        p.each(cx - w, cy - w * 0.5, cx + w, cy + w * 0.5, (x, y, sx, sy) => { const u = ((x - cx) / w) ** 2 + ((y - cy) / (w * 0.5)) ** 2; if (u < 1) p.blendPx(sx, sy, c, al * (1 - u)); });
-      });
-      // riscos de vento: arcos com cabeça branca
-      cycle(t, D, 24, seed + 1, (g) => g.range(0.26, 0.46), (age, life, q) => {
-        const k = age / life, a = q.range(0, TAU) + age * q.range(5, 8), d = r * q.range(0.3, 1.1), h = q.range(0, 14) + age * 10, n = q.int(9, 17);
-        for (let j = 0; j < n; j++) {
-          const b = a - j * (1.1 / d);
-          p.dot(Math.cos(b) * d, Math.sin(b) * d * FLOOR - h, j < 3 ? WHITE : j < 8 ? C[6] : C[5], Math.sin(Math.PI * k) * (1.35 - j / n));
-        }
-      });
-      cycle(t, D, 20, seed + 2, (g) => g.range(0.4, 0.75), (age, life, q) => {
-        const k = age / life, a = q.range(0, TAU) + age * q.range(3, 6), d = r * q.range(0.1, 1.1), x = Math.cos(a) * d, y = Math.sin(a) * d * FLOOR - q.range(0, 10) - age * 8, on = Math.sin(Math.PI * k);
-        p.dot(x, y, WHITE, on * 1.5);
-        if (q.chance(0.35)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.dot(x + dx, y + dy, C[6], on);
-      });
-      p.glow(0, -4, r * 1.1, C[4], 0.1);
-    },
-  };
-}
-
-// ---------------------------------------------------------------- vapor
-
-/** Tons do vapor, do escuro ao claro, e os mesmos tons ainda quentes: água branca com um toque da cor do elemento. */
-const WATER = ["#8486b0", "#a2a5c8", "#bcc0da", "#d2d6e8", "#e4e7f2", "#f2f4fa", "#ffffff"];
-const steamRamps = (K, C) => {
-  const tint = [K.mix(C[3], C[4], 0.4), K.mix(C[4], C[5], 0.35), K.mix(C[5], C[6], 0.12), K.mix(C[5], C[6], 0.45), K.mix(C[5], C[6], 0.72), C[6], K.WHITE];
-  const water = K.fit(WATER, 7), body = tint.map((c, i) => K.mix(c, water[i], 0.6));
-  return [body, body.map((c) => K.mix(c, K.WHITE, 0.75))];
-};
-
-/** Jato de vapor escaldante: um sopro curto que corre até `reach` pixels e se abre. */
-export function breath({ core: K, shot: S }, { palette, reach = 128, spread = 0.34, seed = 11 }) {
-  const { fit, burst, fly, flyV, clamp, WHITE } = K, D = 0.5, R = reach, sy = Math.ceil(Math.tan(spread) * R + 16);
-  return {
-    ...box(8, R + 14, sy, sy), duration: D, loop: false,
-    draw(p, t) {
-      const C = fit(palette, 8), [BODY, HOT] = steamRamps(K, C), puffs = [];
-      // cada tufo para num ponto diferente do cone: juntos cobrem tudo, do cajado até a ponta
-      burst(34, seed, (q, i) => {
-        const born = q.range(0, 0.12), life = q.range(0.28, 0.38), age = t - born;
-        if (age < 0 || age > life) return;
-        const k = age / life, far = 0.16 + 0.84 * Math.pow((i + q.next()) / 34, 0.7), a = q.range(-spread, spread) * 0.86, v = R * far * 7.4;
-        const [x, y] = fly(4, 0, Math.cos(a) * v, Math.sin(a) * v, age, 0, 7), r = (2 + (4 + 11 * far) * Math.pow(k, 0.6)) * Math.pow(R / 120, 0.7);
-        puffs.push({ x, y: y - 6 * k * k, r, a: 0.8 * Math.pow(1 - k, 0.9) * Math.min(1, age / 0.03), b: 1 - 0.35 * k, w: Math.max(0, 0.9 - k * 2.2) });
-      });
-      S.cloud(p, puffs, BODY, HOT, { dens: 1.25, max: 0.8 });
-      // riscos do jato: cabeça branca, cauda fria
-      burst(26, seed + 1, (q) => {
-        const born = q.range(0, 0.15), life = q.range(0.14, 0.24), age = t - born;
-        if (age < 0 || age > life) return;
-        const a = q.range(-spread * 0.85, spread * 0.85), v = R * q.range(4.6, 7), [x, y] = fly(4, 0, Math.cos(a) * v, Math.sin(a) * v, age, 0, 3.2), [vx, vy] = flyV(Math.cos(a) * v, Math.sin(a) * v, age, 0, 3.2);
-        if (x > R * 1.04) return;
-        const s = Math.hypot(vx, vy) || 1, l = 3 + s * 0.02, k = age / life;
-        p.line(x - (vx / s) * l, y - (vy / s) * l, x, y, (u) => (u > 0.7 ? WHITE : u > 0.35 ? C[6] : C[5]), 1.3 - k);
-      });
-      // gotas quentes
-      burst(16, seed + 2, (q) => {
-        const born = q.range(0.02, 0.16), life = q.range(0.22, 0.34), age = t - born;
-        if (age < 0 || age > life) return;
-        const a = q.range(-spread, spread), v = R * q.range(0.6, 1) * 6, [x, y] = fly(4, 0, Math.cos(a) * v, Math.sin(a) * v, age, 60, 5.6);
-        p.dot(x, y, q.chance(0.5) ? WHITE : C[6], 1.5 - age / life);
-      });
-      const m = Math.max(0, 1 - t / 0.2);
-      if (m > 0) (p.ellipse(3, 0, 5.4 * m + 1, 4 * m + 0.6, C[6], m + 0.3), p.ellipse(3, 0, 3.4 * m, 2.6 * m, WHITE));
-      p.glow(4, 0, 18, C[5], 0.45 * m);
-      p.glowLine(4, 0, R * 0.8 * Math.min(1, t * 6), 0, 16, C[4], 0.2 * Math.max(0, 1 - t / 0.32));
-    },
-  };
-}
-
-/** Coluna de vapor que rebenta do chão. h: altura em pixels; w: meia largura do pé. */
-export function steamColumn({ core: K, shot: S }, { palette, h = 92, w = 9, seed = 4 }) {
-  const { fit, burst, fly, clamp, ease, noise, TAU, WHITE } = K, D = 0.8;
-  return {
-    ...box(Math.ceil(w * 2.6 + 18), Math.ceil(w * 2.6 + 18), h + 24, 16), duration: D, loop: false,
-    draw(p, t) {
-      const C = fit(palette, 8), [BODY, HOT] = steamRamps(K, C), low = [], high = [];
-      // saia de vapor que corre rente ao chão para todos os lados
-      burst(44, seed, (q, i) => {
-        const age = t - q.range(0, 0.16), life = q.range(0.3, 0.6);
-        if (age < 0 || age > life) return;
-        const k = age / life, a = (i / 44) * TAU + q.range(-0.3, 0.3), d = w * (0.4 + q.range(0.8, 2.3) * ease.outCubic(k));
-        low.push({ x: Math.cos(a) * d, y: Math.sin(a) * d * FLOOR - 5 * k * k, r: w * q.range(0.22, 0.42) * (0.8 + 0.6 * k), a: 0.55 * Math.pow(1 - k, 1.1) * Math.min(1, age / 0.03), b: q.range(0.6, 1), w: Math.max(0, 0.5 - k) });
-      });
-      S.cloud(p, low, BODY, HOT, { dens: 1, max: 0.6 });
-      // o jato: tufos disparados um atrás do outro, que alargam ao subir e se espalham no topo
-      burst(74, seed + 5, (q, i) => {
-        const born = (i / 74) * 0.32, age = t - born, life = q.range(0.24, 0.42);
-        if (age < 0 || age > life) return;
-        // cada tufo para numa altura própria: a coluna fica rasgada, sem uma bola única no topo
-        const k = age / life, top = h * (0.3 + 0.78 * Math.sqrt(q.next())), up = ease.outCubic(clamp(age / 0.3)), y = -top * up - 9 * k * k, v = clamp(-y / h);
-        const x = q.range(-1, 1) * w * (0.25 + 1.5 * v * v) * (0.5 + 0.7 * k) + Math.sin(born * 26 + v * 4) * 2.4;
-        high.push({ x, y, r: w * q.range(0.3, 0.52) * (0.8 + 0.55 * v + 0.5 * k), a: 0.95 * Math.pow(1 - k, 1.1) * Math.min(1, age / 0.02), b: 1 - 0.32 * q.next(), w: Math.max(0, 0.9 - k * 1.9) });
-      });
-      S.cloud(p, high, BODY, HOT, { dens: 1.15, max: 0.9 });
-      // núcleo branco enquanto a pressão dura
-      const press = 1 - clamp((t - 0.24) / 0.12), H = h * 0.8 * ease.outCubic(clamp(t / 0.14));
-      if (press > 0 && H > 4) p.shade(-w, -H, w, 2, (x, y, o) => {
-        const v = -y / H, half = w * 0.36 * press * (1 - 0.75 * v * v) * (0.75 + 0.45 * noise(y * 0.19 + t * 30, x < 0 ? seed : seed + 9));
-        if (Math.abs(x) > half) return;
-        o.c = Math.abs(x) > half - 1 ? C[6] : WHITE;
-        o.a = 1.1 - v * 0.8;
-      });
-      burst(26, seed + 6, (q) => {
-        const age = t - q.range(0, 0.22), life = q.range(0.25, 0.44);
-        if (age < 0 || age > life) return;
-        const [x, y] = fly(q.range(-3, 3), -q.range(0, h * 0.6), q.range(-95, 95), -q.range(60, 200), age, 430, 1);
-        p.dot(x, y, q.chance(0.5) ? WHITE : C[6], 1.7 - age / life);
-        if (q.chance(0.3)) p.dot(x, y - 1, C[6], 1.4 - age / life);
-      });
-      p.glowLine(0, 0, 0, -H, w * 2 + 6, C[4], 0.2 * press);
-      p.glow(0, 0, w * 3, C[5], 0.4 * Math.max(0, 1 - t / 0.3));
-    },
-  };
-}
-
-/** Vapor parado que cobre o chão, em laço. r: raio em pixels. */
-export function fog({ core: K, shot: S }, { palette, r = 26, seed = 6 }) {
-  const { fit, cycle, TAU, WHITE } = K, D = 1.6;
-  return {
-    ...box(r + 12, r + 12, r + 12, r + 4), duration: D, loop: true,
-    draw(p, t) {
-      const C = fit(palette, 8), [BODY, HOT] = steamRamps(K, C), puffs = [];
-      cycle(t, D, 34, seed, (g) => g.range(0.8, 1.5), (age, life, q) => {
-        const k = age / life, a = q.range(0, TAU) + age * 0.6, d = r * Math.sqrt(q.next()) * 0.84;
-        puffs.push({ x: Math.cos(a) * d + q.range(-6, 6) * k, y: Math.sin(a) * d * FLOOR - 9 * k, r: r * q.range(0.24, 0.4) * (0.6 + 0.6 * k), a: 0.4 * Math.sin(Math.PI * k), b: q.range(0.65, 1), w: 0 });
-      });
-      S.cloud(p, puffs, BODY, HOT, { dens: 1.1, max: 0.66 });
-      // gotas que fervem e sobem
-      cycle(t, D, 14, seed + 1, (g) => g.range(0.35, 0.6), (age, life, q) => {
-        const k = age / life, a = q.range(0, TAU), d = r * Math.sqrt(q.next()) * 0.8;
-        p.dot(Math.cos(a) * d, Math.sin(a) * d * FLOOR - age * 36, k < 0.5 ? WHITE : C[6], 1.5 - k * 1.4);
-      });
     },
   };
 }

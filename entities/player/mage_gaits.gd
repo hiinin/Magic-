@@ -8,7 +8,7 @@ extends RefCounted
 ##  - Piromante: PISA FORTE, balançando os ombros, brasas a cada passo.
 ##  - Criomante: PATINA, deslizando de um lado para o outro sem mover os pés.
 ##  - Plasma: anda POSSUÍDO, aos trancos, arrastando os cajados no chão.
-##  - Vapor: anda DORMINDO, cambaleando de braços esticados.
+##  - Fogo Verdadeiro: anda em PROCISSÃO, solene, com os cajados como velas.
 ##  - Tormenta: VOA em cima de um ciclone.
 ##
 ## apply() escreve a pose inteira a cada quadro; `w` é quanto está andando.
@@ -18,7 +18,7 @@ const Sfx := preload("res://systems/audio/sfx.gd")
 ## Distância andada num ciclo completo (2 passos).
 const STRIDE := {
 	MageModel.VELHO: 1.35, MageModel.RAIO: 1.7, MageModel.FOGO: 1.6, MageModel.GELO: 3.4,
-	MageModel.PLASMA: 1.5, MageModel.VAPOR: 1.25, MageModel.TORMENTA: 4.0,
+	MageModel.PLASMA: 1.5, MageModel.VAPOR: 1.7, MageModel.TORMENTA: 4.0,
 }
 
 
@@ -35,7 +35,7 @@ static func apply(m: MageModel, w: float) -> void:
 		MageModel.FOGO: _stomp(m, w)
 		MageModel.GELO: _skate(m, w)
 		MageModel.PLASMA: _possessed(m, w)
-		MageModel.VAPOR: _sleepwalk(m, w)
+		MageModel.VAPOR: _procession(m, w)
 		MageModel.TORMENTA: _fly(m, w)
 		_: _limp(m, w)
 
@@ -158,40 +158,34 @@ static func _possessed(m: MageModel, w: float) -> void:
 	(m.joints.ring as Node3D).rotation = Vector3(0.35 * sin(m.time * 2.0), m.time * 5.0, 0.25)
 
 
-static func _sleepwalk(m: MageModel, w: float) -> void:
-	var asleep := 1.0 - smoothstep(0.0, 0.35, m.awake)
+static func _procession(m: MageModel, w: float) -> void:
+	var idle := 1.0 - w
 	var s := sin(m.phase)
 	var c := cos(m.phase)
-	var sway := sin(m.phase * 0.5)          # cambaleia a cada dois passos
-	var slow := sin(m.time * 1.1)
-	# cabeceia: a cabeça vai caindo e volta de um tranco
-	var n := fmod(m.time * 0.45, 1.0)
-	var nod := (n / 0.85) if n < 0.85 else 1.0 - (n - 0.85) / 0.15
+	var breath := sin(m.time * 1.5)
 	var root: Node3D = m.joints.root
-	var lean := (sway * w + 0.4 * slow * (1.0 - w)) * lerpf(0.4, 1.0, asleep)
-	root.position = Vector3(0.12 * lean, 0.03 * absf(s) * w + 0.012 * slow, 0)
-	m.turn("root", Vector3(4.0 * w, 9.0 * lean, -15.0 * lean))
-	_boot(m, 1, 0.1 * s * w, 0.025 * maxf(0.0, c) * w)
-	_boot(m, -1, -0.1 * s * w, 0.025 * maxf(0.0, -c) * w)
-	m.turn("spine", Vector3(8.0 * asleep, 0, 7.0 * lean))
-	m.turn("head", Vector3(-6.0 + (4.0 + 26.0 * nod) * asleep, 0, (16.0 * lean + 9.0) * asleep))
-	# braços esticados à frente, cajados balançando nas mãos
-	for s2: int in [1, -1]:
-		_hand(m, s2, Vector3(0.24, 0.55, 0.26).lerp(Vector3(0.17, 0.68 + 0.05 * sin(m.phase + s2), 0.42), w * asleep),
-				Vector3((8.0 + 9.0 * sin(m.phase + 0.8 * s2)) * w, 0, 7.0 * lean * s2))
-	m.turn("hat", Vector3(-10.0, 0, 0))
-	m.turn("hat_t1", Vector3(-30.0, 0, 34.0 + 10.0 * lean - 26.0 * (1.0 - asleep)))
-	m.turn("hat_t2", Vector3(-16.0, 0, 54.0 + 18.0 * lean - 40.0 * (1.0 - asleep)))
-	# "z z z" subindo, sempre de frente para a câmera
-	var zzz: Node3D = m.joints.zzz
-	zzz.visible = asleep > 0.5
-	if zzz.is_inside_tree():
-		zzz.global_rotation_degrees = Vector3(-40, 0, 0)
-	for k in zzz.get_child_count():
-		var t := fmod(m.time * 0.4 + k / 3.0, 1.0)
-		var z := zzz.get_child(k) as Node3D
-		z.position = Vector3(0.3 + 0.28 * t + 0.05 * sin(t * 9.0), 1.0 + 0.75 * t, 0.2)
-		z.scale = Vector3.ONE * maxf(0.01, (0.7 + 0.9 * t) * minf(1.0, (1.0 - t) * 5.0) * minf(1.0, t * 6.0))
+	# passo comprido e solene: sobe devagar, para um instante e assenta
+	root.position = Vector3(0.03 * s * w, 0.035 * absf(s) * w + 0.012 * breath * idle, 0)
+	m.turn("root", Vector3(0, 0, -3.5 * s * w))
+	_boot(m, 1, 0.15 * c * w, 0.05 * maxf(0.0, -s) * w)
+	_boot(m, -1, -0.15 * c * w, 0.05 * maxf(0.0, s) * w)
+	m.turn("waist", Vector3(5.0 * w, 5.0 * c * w, 0))
+	m.turn("spine", Vector3(-3.0 * w + 1.5 * breath * idle, -7.0 * c * w, 2.0 * s * w))
+	m.turn("head", Vector3(4.0 * w + 2.0 * breath * idle, 2.0 * c * w, 0))
+	# os cajados vão em pé como velas, e batem no chão um de cada vez
+	for side: int in [1, -1]:
+		var tap := maxf(0.0, s * side) * w
+		_hand(m, side, Vector3(0.27, 0.57 + 0.07 * tap + 0.01 * breath * idle, 0.24 + 0.05 * tap), Vector3(3.0 * tap, 0, 3.0))
+	# a chama da cabeça treme, deita com o vento da caminhada e cresce ao atacar
+	var fury := smoothstep(0.0, 0.5, m.awake)
+	var flick := sin(m.time * 13.0) * 0.6 + sin(m.time * 21.0 + 1.3) * 0.4
+	m.turn("hat_t1", Vector3(-24.0 * w - 5.0 + 4.0 * flick, 0, 7.0 * sin(m.time * 5.0)))
+	m.turn("hat_t2", Vector3(-30.0 * w - 6.0 + 7.0 * flick, 0, 15.0 * sin(m.time * 7.0 + 0.8)))
+	var high := 1.0 + 0.09 * flick + 0.3 * fury
+	(m.joints.hat_t1 as Node3D).scale = Vector3(1.0 + 0.12 * fury, high, 1.0 + 0.12 * fury)
+	(m.joints.hat_t2 as Node3D).scale = Vector3(1.0, high, 1.0)
+	m.turn("cape", Vector3(10.0 * w + 2.0 * breath, 0, 0))
+	m.turn("cape2", Vector3(12.0 * w, 0, 4.0 * s * w))
 
 
 static func _fly(m: MageModel, w: float) -> void:
@@ -247,7 +241,11 @@ static func footstep(m: MageModel, side: int) -> void:
 			_kick_up(world, ElementFx.on_floor(m.staff_tip(side)) + Vector3.UP * 0.05,
 					[Color("fff0e0"), Color("ff7a3c"), Color("a81e8c", 0.0)], 6, 0.07, 1.8, ElementFx.Shape.DOT, 1.8)
 		MageModel.VAPOR:
-			_kick_up(world, pos, dust, 3, 0.09, 0.7, ElementFx.Shape.DOT, 0.7)
+			# um pé deixa geada, o outro deixa brasa
+			if side > 0:
+				_kick_up(world, pos, [Color.WHITE, Color("9fe0ff"), Color("5f9dff", 0.0)], 7, 0.09, 1.4, ElementFx.Shape.DIAMOND, 1.3)
+			else:
+				_kick_up(world, pos, [Color("ffe9a0"), Color("ff8a2a"), Color("2f6bff", 0.0)], 7, 0.08, 1.8, ElementFx.Shape.DOT, 1.8)
 		MageModel.TORMENTA:
 			_kick_up(world, pos, [Color("eafffb"), Color("4ae0c8"), Color("145a86", 0.0)], 8, 0.08, 1.6, ElementFx.Shape.DIAMOND, 1.2)
 		_:

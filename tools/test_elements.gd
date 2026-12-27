@@ -2,16 +2,17 @@ extends SceneTree
 ## Testa os elementos com o jogo rodando (precisa de janela): cada ataque,
 ## habilidade, fusão, reação, a área, o visual do mago, a árvore e a volta à mana.
 ##   godot --path . --script res://tools/test_elements.gd -- <pasta_de_saída> [partes...]
-## Partes (sem nenhuma, roda todas em fila, ~5 min): engasgo base raio fogo gelo
-## plasma vapor tormenta. Uma não depende da outra: dá para rodar várias janelas
+## Partes (sem nenhuma, roda todas em fila, ~6 min): engasgo base estrelas raio
+## fogo gelo plasma vapor tormenta. Uma não depende da outra: dá para rodar várias janelas
 ## ao mesmo tempo. "engasgo" mede o tempo dos quadros e deve rodar sozinha.
 ## Usa um arquivo de atalhos de teste: não mexe nos atalhos do jogador.
 
+const ElementSky := preload("res://systems/elements/element_sky.gd")
 const FUSED := {&"plasma": [Elements.RAIO, Elements.FOGO], &"vapor": [Elements.FOGO, Elements.GELO],
 		&"tormenta": [Elements.GELO, Elements.RAIO]}
 ## Onde os bonecos ficam no teste: assim ele não depende do mapa.
 const SPOTS := [Vector3(2.5, 0, -2.5), Vector3(4.3, 0, -1.2), Vector3(5.2, 0, -3.2), Vector3(3.6, 0, -4.6), Vector3(6, 0, 0.4), Vector3(1.2, 0, -4.4)]
-const PARTS: Array[String] = ["engasgo", "base", "raio", "fogo", "gelo", "plasma", "vapor", "tormenta"]
+const PARTS: Array[String] = ["engasgo", "base", "estrelas", "raio", "fogo", "gelo", "plasma", "vapor", "tormenta"]
 
 ## Área: um boneco parado entre o tamanho normal e o tamanho 1,5 de cada golpe.
 ## Só pode ser acertado com a área maior. A mira é (5, 0, 0) e o mago está na
@@ -27,7 +28,7 @@ const PROBES := {
 			["dash", Vector3(1.6, 0, 0.99), 1.3]],
 	&"plasma": [["ataque", Vector3(9, 0, 4.8), 1.2], ["q", Vector3(5, 0, 6.55), 1.0], ["e", Vector3(0, 0, 4.8), 1.0],
 			["r", Vector3(4, 0, 0.94), 2.6], ["dash", Vector3(1.6, 0, 0.93), 1.3]],
-	&"vapor": [["ataque", Vector3(7, 0, 0), 0.6], ["q", Vector3(0, 0, 4.93), 1.5], ["e", Vector3(3, 0, 1.8), 1.4],
+	&"vapor": [["ataque", Vector3(7, 0, 0), 0.6], ["q", Vector3(0, 0, 4.93), 1.5], ["e", Vector3(3, 0, 1.8), 2.4],
 			["r", Vector3(5.62, 0, 5.01), 2.4], ["dash", Vector3(1.6, 0, 1.05), 1.3]],
 	&"tormenta": [["ataque", Vector3(4, 0, 1.24), 1.6], ["q", Vector3(5, 0, 3.3), 1.5], ["e", Vector3(5, 0, 4.55), 1.2],
 			["r", Vector3(4, 0, 2.55), 4.0], ["dash", Vector3(1.6, 0, 0.99), 1.3]],
@@ -103,6 +104,10 @@ func _run() -> void:
 		match part:
 			"engasgo": await _test_hitches()
 			"base": await _test_base()
+			"estrelas":
+				_test_links()
+				await _test_marks()
+				await _test_ascension()
 			"raio", "fogo", "gelo":
 				await _test_pure(StringName(part))
 				await _test_area(StringName(part), [StringName(part)])
@@ -148,14 +153,14 @@ func _test_base() -> void:
 	for key: Key in [KEY_1, KEY_2, KEY_3]:
 		await _press_key(key)
 	_check("1, 2 e 3 não ligam elemento", caster.elements.is_empty() and not InputMap.has_action(&"element_1"))
-	caster.toggle(Elements.FOGO)
-	_check("ligar o fogo", caster.elements == [Elements.FOGO])
-	caster.toggle(Elements.FOGO)
-	_check("desligar o fogo", caster.elements.is_empty())
-	caster.toggle(Elements.RAIO)
-	caster.toggle(Elements.GELO)
+	caster.sky.press(&"fogo/ataque")
+	_check("acender a primeira estrela liga o fogo", caster.elements == [Elements.FOGO])
+	caster.sky.press(&"fogo/ataque")
+	_check("apagar desliga o fogo", caster.elements.is_empty())
+	caster.sky.press(&"raio/ataque")
+	caster.sky.press(&"gelo/ataque")
 	_check("dois elementos = dois cajados", caster.elements.size() == 2 and player.model.staff_count() == 2)
-	_check("terceiro elemento é recusado", not caster.toggle(Elements.FOGO) and caster.elements.size() == 2)
+	_check("terceiro elemento é recusado", not caster.sky.press(&"fogo/ataque") and caster.elements.size() == 2)
 	caster.set_elements([])
 	_check("desligar tudo volta à mana pura", caster.skill_id(&"q") == &"" and player.model.staff_count() == 1
 			and is_equal_approx(player.attack_interval, 0.35))
@@ -176,13 +181,23 @@ func _test_base() -> void:
 	_check("Tab abre a árvore e pausa", tree.is_open() and paused)
 	await _wait_frames(20)
 	await _shot_full("arvore_0_mana")
-	tree._toggle(Elements.FOGO)
+	for id: StringName in [&"fogo/ataque", &"fogo/marca", &"fogo/q"]:
+		tree._press(id)
 	await _wait_frames(30)
 	await _shot_full("arvore_1_fogo")
-	tree._pick_fusion(Elements.TORMENTA)
+	caster.sky.fill(FUSED[&"tormenta"])
 	await _wait_frames(30)
-	_check("estrela liga os dois elementos da fusão", caster.fusion() == Elements.TORMENTA)
+	_check("com as estrelas da Tormenta, a fusão liga", caster.fusion() == Elements.TORMENTA)
 	await _shot_full("arvore_2_tormenta")
+	var win := root.size  # janela mais quadrada: o céu inteiro continua cabendo
+	root.size = Vector2i(1280, 960)
+	await _wait_frames(6)
+	var view := root.get_visible_rect()
+	_check("janela 4:3: toda estrela continua na tela", tree._buttons.values().all(func(b: Control) -> bool:
+		return view.encloses(Rect2(b.get_global_transform_with_canvas() * Vector2.ZERO, Vector2.ONE))))
+	await _shot_full("arvore_3_janela")
+	root.size = win
+	await _wait_frames(6)
 	await _tap(InputSetup.PAUSE)
 	_check("Esc fecha a árvore sem abrir o menu", not tree.is_open() and not paused and not main.pause_menu.is_open())
 	await _wait(0.2)
@@ -195,15 +210,20 @@ func _test_base() -> void:
 	_check("apertar Q de verdade solta a Nova", caster.cooldown_left(&"fogo_q") > 0.0)
 	await _press_key(KEY_TAB)
 	_check("apertar Tab de verdade abre a árvore", tree.is_open())
-	var gelo: Control = null
-	for n in tree._nodes:
-		if n.get_meta("element", &"") == Elements.GELO:
-			gelo = n
-			break
+	var gelo: Control = tree._buttons[&"gelo/ataque"]
 	await _click(gelo)
-	_check("clique do mouse num nó liga o gelo", Elements.GELO in caster.elements)
+	_check("clique do mouse numa estrela liga o gelo", Elements.GELO in caster.elements)
 	await _click(gelo)
 	_check("clicar de novo desliga", not Elements.GELO in caster.elements)
+	caster.set_elements([])
+	await _click(tree._buttons[&"raio/q"])
+	_check("clicar numa estrela solta do centro não acende", caster.sky.count() == 0)
+	var one_by_one := true
+	for star: Dictionary in Elements.NODES[Elements.RAIO]:
+		var had: int = caster.sky.count()
+		await _click(tree._buttons[ElementSky.id_of(Elements.RAIO, star.id)])
+		one_by_one = one_by_one and caster.sky.count() == had + 1
+	_check("clique a clique, as 12 do raio acendem, uma de cada vez", one_by_one and caster.sky.count() == 12)
 	await _press_key(KEY_TAB)
 	_check("Tab de novo fecha", not tree.is_open() and not paused)
 
@@ -282,7 +302,7 @@ func _test_fusion(id: StringName) -> void:
 			_check("plasma: a esfera explode e os arcos pegam os vizinhos (%d)" % others,
 					shots == ["elemento"] and first >= 1 and others >= 1)
 		Elements.VAPOR:
-			_check("vapor: sopro sem projétil acerta quem está na frente", shots == ["nenhum"] and first >= 1)
+			_check("Fogo Verdadeiro: jato sem projétil acerta quem está na frente", shots == ["nenhum"] and first >= 1)
 		Elements.TORMENTA:
 			_check("tormenta: o disco acerta na ida e na volta (%d) e some" % first, shots == ["nenhum"] and first >= 2
 					and not world.get_children().any(func(n: Node) -> bool: return n is TempestSpells.FrostDisc))
@@ -296,7 +316,7 @@ func _test_fusion(id: StringName) -> void:
 	_check("%s: ataque novo causa dano (%d)" % [tag, _total() - before], _total() > before)
 	_check("%s: reação dispara (%d)" % [tag, _reactions() - reactions], _reactions() > reactions)
 	await _test_skills(tag, {&"plasma_raio": 0.4, &"plasma_fogo": 0.45, &"plasma": 0.9, &"vapor_fogo": 0.3,
-			&"vapor_gelo": 0.65, &"vapor": 0.75, &"tormenta_gelo": 0.6, &"tormenta_raio": 0.4, &"tormenta": 1.0})
+			&"vapor_gelo": 0.65, &"vapor": 1.3, &"tormenta_gelo": 0.6, &"tormenta_raio": 0.4, &"tormenta": 1.0})
 	_check("%s: depois o mago volta à velocidade normal" % tag, player.move_mult == 1.0)
 	await _test_dash(tag)
 
@@ -367,6 +387,234 @@ func _test_area(tag: StringName, elements: Array) -> void:
 	player.spell_area = 1.0
 	for i in dummies.size():
 		dummies[i].global_position = homes[i]
+
+
+# ---------------------------------------------------------------- estrelas
+
+## As regras do céu, sem jogo nenhum em volta.
+func _test_links() -> void:
+	var sky := ElementSky.new()
+	var said: Array[String] = []
+	sky.message.connect(func(text: String) -> void: said.append(text))
+	var all: Array = ElementSky.stars.keys()
+	_check("o céu tem 60 estrelas: 12 por elemento e 8 por fusão", all.size() == 60
+			and Elements.ORDER.all(func(e: StringName) -> bool: return Elements.NODES[e].size() == 12))
+	_check("do zero, só as 3 primeiras estão ao alcance", all.filter(sky.can_light) == [&"fogo/ataque", &"raio/ataque", &"gelo/ataque"])
+	_check("estrela solta é recusada e diz qual falta", not sky.press(&"fogo/q") and said == ["Acenda antes: Queimadura."])
+
+	# cada elemento e cada fusão, estrela por estrela: uma acesa por clique, e só com a vizinha acesa
+	for start: Array in [[&"fogo"], [&"raio"], [&"gelo"]] + FUSED.values():
+		sky.clear()
+		var single := true
+		var held := true
+		var more := true
+		while more:
+			more = false
+			for id: StringName in all:
+				var owner: StringName = ElementSky.stars[id].owner
+				var mine: bool = owner in start or owner in FUSED and FUSED[owner] == start
+				if not mine or not sky.can_light(id) or start.size() == 2 and ElementSky.is_pure_star(id):
+					continue
+				var from: Array = ElementSky.stars[id].from
+				held = held and (from.all(sky.has) if ElementSky.stars[id].all else from.any(sky.has))
+				var had := sky.count()
+				single = single and sky.press(id) and sky.count() == had + 1
+				more = true
+		var want := 12 if start.size() == 1 else 16
+		_check("%s: dá para acender as %d, uma por clique, sempre presa a uma acesa" % [" + ".join(start), want],
+				single and held and sky.count() == want)
+
+	# apagar leva só o que ficou solto
+	sky.clear()
+	for id: StringName in [&"fogo/ataque", &"fogo/marca", &"fogo/q", &"fogo/dash", &"fogo/pureza", &"fogo/e"]:
+		sky.press(id)
+	sky.press(&"fogo/q")
+	_check("apagar uma ponta não derruba o que tem outro caminho", sky.count() == 5 and sky.has(&"fogo/e"))
+	_check("a tela sabe o que vai apagar junto", sky.would_drop(&"fogo/dash").size() == 3 and sky.count() == 5)
+	sky.press(&"fogo/dash")
+	_check("sem nenhum caminho, o resto se apaga", sky.count() == 2 and not sky.has(&"fogo/pureza"))
+
+	# dois elementos: as puras adormecem e voltam
+	sky.fill([&"fogo"])
+	sky.press(&"gelo/ataque")
+	_check("com dois elementos as puras adormecem, sem se perder", sky.has(&"fogo/r") and not sky.awake(&"fogo/r") and sky.awake(&"fogo/q"))
+	_check("e nenhuma pura nova acende", not sky.press(&"fogo/cruz"))
+	_check("fusão pede as duas marcas", not sky.press(&"vapor/nucleo"))
+	sky.press(&"gelo/marca")
+	_check("com as duas marcas o núcleo acende", sky.press(&"vapor/nucleo"))
+	sky.press(&"gelo/ataque")
+	_check("tirar o gelo apaga a fusão e acorda as puras", sky.elements() == [&"fogo"] and not sky.has(&"vapor/nucleo") and sky.awake(&"fogo/r"))
+
+
+## O que ainda não foi aceso não funciona.
+func _test_marks() -> void:
+	var foe: TrainingDummy = dummies[0]
+	for e: StringName in Elements.ORDER:
+		var marked: Array[bool] = []
+		var hurt := true
+		for with_mark: bool in [false, true]:
+			await _alone([Vector3(4, 0, 0)], [ElementSky.id_of(e, &"ataque")] + ([ElementSky.id_of(e, &"marca")] if with_mark else []))
+			var before := foe.total_damage
+			await _tap(&"attack")
+			await _wait(0.6)
+			var st := Combat.status(foe)
+			marked.append(st.burn_stacks + st.chill > 0 or st.shock > 0.0)
+			hurt = hurt and foe.total_damage > before
+		_check("%s: o ataque sempre fere, a marca só vem com a estrela dela" % e, hurt and marked == [false, true])
+		_check("%s: sem as estrelas, sem Q, E, R nem rastro" % e, caster.skill_id(&"q") == &"" and caster.skill_id(&"e") == &""
+				and caster.skill_id(&"r") == &"" and not caster.try_cast(&"q"))
+		var zones := _zones()
+		caster.dash_finished(Vector3(1, 0, 0), Vector3(4, 0, 0))
+		await _wait_frames(3)
+		_check("%s: dash sem a estrela não deixa nada" % e, _zones() == zones)
+
+	# duas bases sem fusão: revezam o ataque e cada uma guarda a sua Q
+	await _alone([Vector3(4, 0, 0)], [&"fogo/ataque", &"fogo/marca", &"gelo/ataque", &"gelo/marca", &"fogo/q", &"gelo/q"])
+	var turns: Array = []
+	for i in 4:
+		turns.append(caster.attack_id())
+		await _tap(&"attack")
+		await _wait(0.6)
+	_check("dois elementos sem a fusão: os ataques se revezam %s" % [turns], turns.count(Elements.FOGO) == 2 and turns[0] != turns[1])
+	_check("cada um com a sua Q", caster.skill_id(&"q") == &"fogo_q" and caster.skill_id(&"e") == &"gelo_q")
+	_check("sem o núcleo não há reação", Combat.status(foe).reactions == 0 or Combat.fusion == &"")
+
+	# o coração do pedido: queimar e congelar ao mesmo tempo
+	await _alone([Vector3(4, 0, 0)], [&"fogo/ataque", &"fogo/marca", &"gelo/ataque", &"gelo/marca", &"vapor/nucleo"])
+	var st := Combat.status(foe)
+	Combat.hit(foe, 1.0, Elements.FOGO, Vector3.RIGHT)
+	Combat.hit(foe, 1.0, Elements.GELO, Vector3.RIGHT)
+	_check("Fogo Verdadeiro: o alvo congela e continua em chamas", st.frozen > 0.0 and st.burn_stacks > 0 and st.true_fire > 0.0)
+	var both := true
+	var before := foe.total_damage
+	for i in 6:
+		await _wait(0.2)
+		both = both and st.frozen > 0.0 and st.burn_stacks > 0
+	_check("durante 1,2 s ele fica preso no gelo e queimando (dano %d)" % (foe.total_damage - before), both and foe.total_damage - before >= 15)
+	await _wait(0.8)
+	_check("depois o gelo quebra", st.frozen <= 0.0 and st.true_fire <= 0.0)
+
+
+## Cada estrela da ponta muda o golpe: mede com tudo aceso menos ela, e com ela.
+func _test_ascension() -> void:
+	var a: TrainingDummy = dummies[0]
+	var b: TrainingDummy = dummies[1]
+	var spell := func(slot: StringName, time: float) -> int:
+		var before := _total()
+		caster.try_cast(slot)
+		await _wait(time)
+		return _total() - before
+	var shoot := func(times: int) -> int:
+		var before := _total()
+		for i in times:
+			caster.basic_attack(Vector3.RIGHT)
+			await _wait(0.4)
+		return _total() - before
+	var none := func(x: float, y: float) -> bool: return x == 0.0 and y > 0.0
+	var more := func(x: float, y: float) -> bool: return x > 0.0 and y > x
+	var ring := range(6).map(func(i: int) -> Vector3: return Vector3(5, 0, 0) + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 6.0) * 4.68)
+
+	await _star(&"fogo/cruz", [Vector3(6.8, 0, 0)], spell.bind(&"e", 1.5), none)
+	await _star(&"fogo/contagio", [Vector3(4, 0, 0), Vector3(6, 0, 0)], func() -> int:
+		Combat.status(a).apply(Elements.FOGO)
+		await _wait(2.2)
+		return b.total_damage, none, [&"fogo/mais"])
+	await _star(&"fogo/chuva", ring, spell.bind(&"r", 3.6), none)
+	await _star(&"fogo/supernova", [Vector3(4, 0, 0), Vector3(5.6, 0, 0)], func() -> int:
+		for i in Combat.burn_cap:
+			Combat.status(a).apply(Elements.FOGO)
+		await _wait(0.4)
+		return b.total_damage, none)
+	await _star(&"raio/gemeas", [Vector3(9.1, 0, 6.5)], spell.bind(&"e", 3.8), none)
+	await _star(&"raio/ceu", [Vector3(4, 0, 0)], shoot.bind(8), more)
+	await _star(&"raio/olho", [Vector3(0, 0, 16)], func() -> int:
+		caster.try_cast(&"r")
+		await _wait(0.5)
+		player.global_position = Vector3(0, 0, 16)
+		await _wait(3.5)
+		return a.total_damage, none)
+	await _star(&"raio/furia", [Vector3(4, 0, 0)], func() -> float:
+		caster.try_cast(&"r")
+		await _wait(4.0)
+		return 100.0 - caster.cooldown_left(&"raio_r"), more)
+	await _star(&"gelo/olho", [Vector3(5, 0, 1)], spell.bind(&"e", 5.0), more)
+	await _star(&"gelo/lasca", [Vector3(3, 0, 0), Vector3(3, 0, 1.25)], func() -> int:
+		if caster._orbit:
+			caster._orbit.process_mode = Node.PROCESS_MODE_DISABLED
+		await shoot.call(1)
+		return b.total_damage, none)
+	await _star(&"gelo/coroa", [], func() -> int: return caster._orbit.count, func(x: int, y: int) -> bool: return x == 3 and y == 6)
+	await _star(&"gelo/era", [Vector3(8, 0, 0)], func() -> int:
+		Combat.status(a).apply(Elements.GELO)
+		Combat.status(a).apply(Elements.GELO)
+		return 1 if Combat.status(a).frozen > 0.0 else 0, none)
+	await _star(&"gelo/era", [Vector3(8, 0, 0)], func() -> int:
+		Combat.status(a).freeze(2.0)
+		return Combat.hit(a, 100.0, Elements.GELO, Vector3.RIGHT, false), func(x: int, y: int) -> bool: return x == 210 and y == 280)
+	await _star(&"plasma/solar", [Vector3(4, 0, 0.94)], spell.bind(&"r", 3.6), none)
+	await _star(&"plasma/cadeia", [Vector3(4, 0, 0), Vector3(4, 0, 4.2)], func() -> int:
+		Combat.hit(a, 1.0, Elements.FOGO, Vector3.RIGHT)
+		Combat.hit(a, 1.0, Elements.RAIO, Vector3.RIGHT)
+		await _wait(0.6)
+		return b.total_damage, none)
+	await _star(&"vapor/eterno", [Vector3(4, 0, 0)], func() -> float:
+		Combat.status(a).ignite_true()
+		return Combat.status(a).true_fire, func(x: float, y: float) -> bool: return absf(y - x - 1.5) < 0.1)
+	await _star(&"vapor/contagio", [Vector3(4, 0, 0), Vector3(5.8, 0, 0), Vector3(4, 0, 1.8), Vector3(7.6, 0, 0)], func() -> int:
+		Combat.status(a).ignite_true()
+		await _wait(1.0)
+		return dummies.slice(1).filter(func(d: Node3D) -> bool: return Combat.status(d).true_fire > 0.0).size(),
+			func(x: int, y: int) -> bool: return x == 0 and y == 2)
+	await _star(&"tormenta/gemeos", [Vector3(6, 0, 4.2)], spell.bind(&"r", 4.0), none)
+	await _star(&"tormenta/discos", [Vector3(6, 0, 2.2)], shoot.bind(4), none)
+	Engine.time_scale = 1.0
+	for i in dummies.size():
+		dummies[i].global_position = homes[i]
+
+
+## Roda `run` sem e com a estrela `id` e compara os dois números.
+func _star(id: StringName, spots: Array, run: Callable, wants: Callable, extra: Array = []) -> void:
+	var star: Dictionary = ElementSky.stars[id]
+	var list: Array = [star.owner] if star.owner in Elements.ORDER else FUSED[star.owner]
+	var got: Array = []
+	Engine.time_scale = 4.0
+	for lit: bool in [false, true]:
+		await _alone(spots, [], list)
+		for other: StringName in ([star.from[0]] + extra + ([id] if lit else [])):
+			# chega até ela pelas vizinhas, como o jogador faria
+			if not caster.sky.has(other):
+				if not caster.sky.can_light(other):
+					caster.sky.press(ElementSky.stars[other].from[0])
+				caster.sky.press(other)
+		if caster.sky.has(id) != lit:
+			_check("%s: não acendeu" % id, false)
+			return
+		await _wait(0.3)
+		for d in dummies:
+			d.total_damage = 0
+		got.append(await run.call())
+	Engine.time_scale = 1.0
+	_check("%s muda o golpe (%s -> %s)" % [star.name, got[0], got[1]], wants.call(got[0], got[1]))
+
+
+## Só os bonecos de `spots` por perto e só essas estrelas acesas (ou `list` cheia).
+func _alone(spots: Array, stars: Array, list: Array = []) -> void:
+	while _zones() > 0:  # o chão aceso pelo golpe anterior estragaria a medida
+		await _wait(0.2)
+	await _reset(list)
+	for id: StringName in stars:
+		if not caster.sky.press(id):
+			_check("acender %s" % id, false)
+	for i in dummies.size():
+		dummies[i].global_position = spots[i] if i < spots.size() else Vector3(300 + 20 * i, 0, 300)
+	player.aim_target_override = Vector3(5, 0, 0)
+	await physics_frame
+	await physics_frame
+	_clear_status()
+
+
+func _zones() -> int:
+	return world.get_children().filter(func(n: Node) -> bool: return n is SpellZone).size()
 
 
 # ---------------------------------------------------------------- peças

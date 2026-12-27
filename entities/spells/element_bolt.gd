@@ -23,6 +23,8 @@ var burning_ground := false
 var pierce := 0
 ## Largura extra da lança: com mais área, pega quem está ao lado da linha.
 var width := 0.0
+## Raio das lascas que a lança solta em cada acerto (Lança Estilhaçante). 0 = não.
+var splinter := 0.0
 ## Chamado com o ponto do chão onde explodiu (plasma: solta os arcos).
 var on_blast := Callable()
 
@@ -68,6 +70,11 @@ func _pierce(target: Node3D, rid: RID) -> void:
 func _hit(target: Node3D) -> void:
 	Combat.hit(target, damage, mark, direction)
 	_snap(target.global_position + Vector3.UP * 0.8)
+	if splinter > 0.0:
+		var pos := ElementFx.on_floor(target.global_position)
+		SheetFx.play(get_parent(), &"gelo_explosao_p", pos, {bias = 0.3})
+		ElementFx.shards(get_parent(), pos + Vector3.UP * 0.6, Elements.color(element), 8, 4.5)
+		Combat.area(self, pos, splinter, 4.0, mark, true, true)
 
 
 ## Estalo no ponto do acerto.

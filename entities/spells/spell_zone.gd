@@ -1,7 +1,7 @@
 class_name SpellZone
 extends Node3D
 ## Área que fica no chão por um tempo e fere quem está nela a cada `tick`:
-## chão em chamas, gelo, fio elétrico, nuvem de vapor. Vale um círculo ou uma
+## chão em chamas, gelo, fio elétrico, chama fria. Vale um círculo ou uma
 ## linha de pontos (muralha, rastro do dash).
 
 const Sfx := preload("res://systems/audio/sfx.gd")

@@ -37,7 +37,7 @@ Regras: **no máximo 2 nós finais** ligados, e só 1 por ramo.
 | Tiro | Mãos Rápidas (5 níveis) | +4% de cadência por nível | sim |
 | | Olho Longo (5 níveis) | +4% de alcance por nível | sim |
 | | Quinto Tiro | a cada 5 ataques, um com o dobro do dano e 30% mais área | sim |
-| | **Tiro Duplo** | 2 tiros por clique; o segundo com 50% do dano. No Vapor, sai para trás | sim |
+| | **Tiro Duplo** | 2 tiros por clique; o segundo com 50% do dano. No Fogo Verdadeiro, sai para trás | sim |
 | | **Tiro Carregado** | segurar solta um tiro gigante | ainda não foi feito |
 | Destino | Sorte (5 níveis) | mais chance de itens raros | faltam os itens |
 | | Ímã (5 níveis) | puxa de mais longe o que cai | faltam as almas |

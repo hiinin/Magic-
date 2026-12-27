@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cmkksw8yc5bt5"
-path="res://.godot/imported/vapor_nevoa.png-68b5c1130b846da83504f5956da6d012.ctex"
+uid="uid://ca3kvdt5qdplr"
+path="res://.godot/imported/vapor_pira_g.png-421a88693323b66284fa4f9915b3db92.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/vapor_nevoa.png"
-dest_files=["res://.godot/imported/vapor_nevoa.png-68b5c1130b846da83504f5956da6d012.ctex"]
+source_file="res://art/fx/vapor_pira_g.png"
+dest_files=["res://.godot/imported/vapor_pira_g.png-421a88693323b66284fa4f9915b3db92.ctex"]
 
 [params]
 

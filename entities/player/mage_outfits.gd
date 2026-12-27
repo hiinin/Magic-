@@ -8,7 +8,8 @@ extends RefCounted
 ##  - Piromante: largo, elmo de chifres com a cabeça em chamas.
 ##  - Criomante: alto e fino, coroa de gelo e vestido até o chão.
 ##  - Plasma, o Possuído: capuz caído, um olho só, reator no peito, trapos.
-##  - Vapor, o Sonâmbulo: gorro de dormir, barriga listrada, caldeira nas costas.
+##  - Fogo Verdadeiro, o Portador: uma chama azul numa coroa de gelo no lugar da
+##    cabeça, hábito que congelou na barra, um ombro de gelo e outro em brasa.
 ##  - Tormenta, o Espectro: chifres de gelo, capa larga e um ciclone no lugar
 ##    das pernas.
 ##
@@ -40,7 +41,7 @@ static func build(m: MageModel, look: Dictionary) -> void:
 		MageModel.FOGO: _fire(m, look, waist, spine, head, hat)
 		MageModel.GELO: _ice(m, look, waist, spine, head, hat)
 		MageModel.PLASMA: _possessed(m, look, waist, spine, head, hat)
-		MageModel.VAPOR: _sleeper(m, look, waist, spine, head, hat)
+		MageModel.VAPOR: _bearer(m, look, waist, spine, head, hat)
 		MageModel.TORMENTA: _wraith(m, look, waist, spine, head, hat)
 		_: _elder(m, look, waist, spine, head, hat)
 
@@ -224,52 +225,61 @@ static func _possessed(m: MageModel, look: Dictionary, waist: Node3D, spine: Nod
 	m.part(t2, MageModel.cyl(0.0, 0.08, 0.22, 8), look.hat2, Vector3(0, 0.1, 0))
 
 
-static func _sleeper(m: MageModel, look: Dictionary, waist: Node3D, spine: Node3D, head: Node3D, hat: Node3D) -> void:
-	# pijama nas cores do vapor; fogo e gelo ficam nas mangas e na ponta do gorro
-	var night := Color("8a3a8c")
-	var pink := Color("ee8cc4")
-	var cream := Color("fff0f8")
-	# pantufas com pompom
-	_boots(m, Color("e58bb8"), 0.0, BOOT, 1.35)
-	for id: String in ["boot_l", "boot_r"]:
-		m.part(m.joints[id], MageModel.sph(0.045, 8), Color.WHITE, Vector3(0, 0.1, 0.05))
-	# barrigão de pijama listrado
-	var belly := m.part(waist, MageModel.sph(0.27, 14), night, Vector3(0, -0.13, 0))
-	belly.scale = Vector3(1, 0.92, 1)
-	for k: Array in [[-0.24, 0.225], [-0.13, 0.262], [-0.02, 0.24]]:
-		m.part(waist, MageModel.torus(k[1] - 0.03, k[1] + 0.016), pink, Vector3(0, k[0], 0))
-	m.part(waist, MageModel.cyl(0.2, 0.24, 0.1), night, Vector3(0, -0.36, 0))
-	_torso(m, spine, pink, 0.15, 0.19)
-	_arms(m, spine, look.tunic, look.sleeve2, Color("f4d6e4"), 1.15)
-	m.part(spine, MageModel.torus(0.08, 0.2), Color("fff4fb"), Vector3(0, 0.23, 0))
-	# caldeira de cobre com chaminé
-	var copper := Color("b8683a")
-	m.part(spine, MageModel.cyl(0.15, 0.15, 0.3, 10), copper, Vector3(0, 0.06, -0.27))
-	m.part(spine, MageModel.sph(0.15, 10), copper.lightened(0.15), Vector3(0, 0.21, -0.27))
-	m.part(spine, MageModel.torus(0.13, 0.17), Color("6e3a22"), Vector3(0, 0.05, -0.27))
-	m.part(spine, MageModel.cyl(0.055, 0.04, 0.24, 8), Color("6e3a22"), Vector3(0.09, 0.42, -0.3), Vector3(-8, 0, -10))
-	_particles(m, spine, Elements.VAPOR, ElementFx.Shape.DOT, 10, 0.12, 0.7, Vector3(0.11, 0.56, -0.32))
+static func _bearer(m: MageModel, look: Dictionary, waist: Node3D, spine: Node3D, head: Node3D, hat: Node3D) -> void:
+	var gold := Color("e0a53a")
+	# cores próprias: ele não usa o manto dividido das outras fusões
+	var night := Color("1b2750")
+	var sash := Color("2c3f7c")
+	var ember := Color("ff8a2a")
+	_boots(m, night.darkened(0.4))
+	# hábito comprido, aberto na frente: por dentro ele está em brasa
+	m.part(waist, MageModel.cyl(0.15, 0.27, 0.44, 10), night, Vector3(0, -0.21, 0))
+	m.part(waist, MageModel.box(0.075, 0.38, 0.03), ember, Vector3(0, -0.22, 0.225), Vector3(-15, 0, 0), 1.5)
+	for s: int in [1, -1]:
+		m.part(waist, MageModel.box(0.03, 0.4, 0.04), gold, Vector3(0.055 * s, -0.215, 0.228), Vector3(-15, 0, 3 * s))
+	# a barra congelou em pontas
+	for k in 11:
+		var turn := TAU * k / 11.0 + 0.28
+		var out := Vector3(sin(turn), 0, cos(turn))
+		_spike(m, waist, out * 0.255 + Vector3.DOWN * 0.3, out * 0.35 + Vector3.DOWN, 0.15 + 0.05 * (k % 2), 0.055, ICE, 0.5)
+	_torso(m, spine, sash, 0.145, 0.155)
+	m.part(spine, MageModel.sph(0.055, 4), ember, Vector3(0, 0.13, 0.15), Vector3.ZERO, 2.4)
+	_arms(m, spine, night, night, Color("1c1626"), 1.12)
+	# um ombro de gelo, outro de brasa: do lado do cajado de cada um
+	for k: Array in [[0.0, 1.0, 0.24], [0.75, 0.75, 0.2], [-0.35, 0.95, 0.15]]:
+		_spike(m, spine, Vector3(0.19, 0.2, 0.0), Vector3(0.75, k[1], k[0]), k[2], 0.065, ICE, 0.6)
+	m.part(spine, MageModel.sph(0.1, 8), Color("3a1c1c"), Vector3(-0.2, 0.21, 0))
+	m.part(spine, MageModel.torus(0.055, 0.1), ember, Vector3(-0.21, 0.24, 0), Vector3(0, 0, 40), 1.8)
+	_particles(m, spine, Elements.FOGO, ElementFx.Shape.FLAME, 7, 0.1, 0.45, Vector3(-0.23, 0.29, 0))
+	# gola alta: o rosto é só sombra e dois olhos
+	m.part(spine, MageModel.cyl(0.2, 0.12, 0.13, 8), sash, Vector3(0, 0.27, -0.03))
 	_face(m, head, look.eye)
-	# gorro comprido que cai para o lado
-	hat.position = Vector3(0, 0.23, -0.02)
-	m.part(hat, MageModel.torus(0.13, 0.225), cream)
-	m.part(hat, MageModel.cyl(0.14, 0.2, 0.15), night, Vector3(0, 0.08, 0))
-	var t1 := m.joint(hat, "hat_t1", Vector3(0, 0.15, 0))
-	m.part(t1, MageModel.sph(0.14, 10), pink)
-	m.part(t1, MageModel.cyl(0.1, 0.138, 0.2), night, Vector3(0, 0.11, 0))
-	var t2 := m.joint(t1, "hat_t2", Vector3(0, 0.21, 0))
-	m.part(t2, MageModel.sph(0.1, 10), pink)
-	m.part(t2, MageModel.cyl(0.045, 0.1, 0.2), look.hat2, Vector3(0, 0.1, 0))
-	m.part(t2, MageModel.sph(0.085, 8), Color.WHITE, Vector3(0, 0.24, 0))
-	# "z z" subindo enquanto dorme (o MageGaits anima)
-	var zzz := m.joint(m, "zzz")
-	for k in 3:
-		var z := Node3D.new()
-		zzz.add_child(z)
-		for bar: Array in [[0.05, 0.13, 0.0], [-0.05, 0.13, 0.0], [0.0, 0.14, 40.0]]:
-			var line := m.part(z, MageModel.box(bar[1], 0.035, 0.02), Color("fff4fb"), Vector3(0, bar[0], 0), Vector3(0, 0, bar[2]), 1.0)
-			line.set_meta("no_ghost", true)
-			line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# coroa de gelo que segura a chama no lugar da cabeça
+	hat.position = Vector3(0, 0.2, 0)
+	m.part(hat, MageModel.torus(0.15, 0.215), ICE, Vector3.ZERO, Vector3.ZERO, 0.6)
+	for k in 7:
+		var turn := TAU * k / 7.0
+		var out := Vector3(sin(turn), 0, cos(turn))
+		_spike(m, hat, out * 0.18, out * 0.42 + Vector3.UP, 0.15 if k % 2 else 0.23, 0.05, ICE, 0.7)
+	var shell := Color("2450e0")
+	m.part(hat, MageModel.sph(0.155, 10), shell, Vector3(0, 0.09, -0.02), Vector3.ZERO, 0.8)
+	m.part(hat, MageModel.sph(0.12, 8), Color("ff7a22"), Vector3(0, 0.08, 0.07), Vector3.ZERO, 1.2)
+	m.part(hat, MageModel.sph(0.07, 8), Color("ffd070"), Vector3(0, 0.07, 0.14), Vector3.ZERO, 1.6)
+	var t1 := m.joint(hat, "hat_t1", Vector3(0, 0.17, -0.02))
+	m.part(t1, MageModel.cyl(0.085, 0.15, 0.19, 7), shell, Vector3(0, 0.07, 0), Vector3.ZERO, 0.8)
+	m.part(t1, MageModel.cyl(0.0, 0.075, 0.2, 6), Color("ff7a22"), Vector3(0, 0.05, 0.085), Vector3(-8, 0, 0), 1.2)
+	for s: int in [1, -1]:
+		_spike(m, t1, Vector3(0.09 * s, 0.0, -0.02), Vector3(0.35 * s, 1.0, -0.15), 0.2, 0.05, Color("3f7cff"), 0.8)
+	var t2 := m.joint(t1, "hat_t2", Vector3(0, 0.16, 0))
+	m.part(t2, MageModel.cyl(0.0, 0.088, 0.27, 6), Color("3f7cff"), Vector3(0, 0.12, 0), Vector3.ZERO, 0.8)
+	var tip := _particles(m, t2, Elements.VAPOR, ElementFx.Shape.FLAME, 12, 0.13, 0.7, Vector3(0, 0.14, 0))
+	tip.color_ramp = null
+	tip.color = Color("5f9dff")
+	# estola de duas pontas, uma de cada elemento
+	for s: int in [1, -1]:
+		m.part(m.joints.cape, MageModel.box(0.12, 0.27, 0.035), sash, Vector3(0.09 * s, -0.12, 0), Vector3(0, 0, 5 * s))
+		m.part(m.joints.cape2, MageModel.box(0.12, 0.26, 0.03), sash, Vector3(0.105 * s, -0.11, 0), Vector3(0, 0, 7 * s))
+		m.part(m.joints.cape2, MageModel.box(0.125, 0.05, 0.035), ICE if s > 0 else ember, Vector3(0.12 * s, -0.24, 0), Vector3(0, 0, 7 * s), 1.0)
 
 
 static func _wraith(m: MageModel, look: Dictionary, waist: Node3D, spine: Node3D, head: Node3D, hat: Node3D) -> void:
@@ -359,7 +369,7 @@ static func _spike(m: MageModel, parent: Node3D, pos: Vector3, dir: Vector3, len
 		mi.quaternion = Quaternion(Vector3.UP, d)
 
 
-## Partículas subindo sem parar de um ponto do corpo (chamas, vapor).
+## Partículas subindo sem parar de um ponto do corpo (chamas, faíscas).
 static func _particles(_m: MageModel, parent: Node3D, element: StringName, shape: int, amount: int, size: float,
 		rise: float, pos: Vector3) -> CPUParticles3D:
 	var p := ElementFx.particles([Elements.color(element, "core"), Elements.color(element),

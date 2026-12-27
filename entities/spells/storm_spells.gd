@@ -10,8 +10,9 @@ const Sfx := preload("res://systems/audio/sfx.gd")
 
 
 ## Ataque instantâneo: pega o alvo mais próximo na linha da mira e pula.
+## `sky` = o Dedo do Céu: um raio também cai do teto em cima dele.
 static func attack(world: Node3D, from: Vector3, origin: Vector3, dir: Vector3, reach: float,
-		damage: float, jumps: int, area: float) -> void:
+		damage: float, jumps: int, area: float, sky := false) -> void:
 	var best: Node3D = null
 	var best_along := reach + 0.4
 	for t: Node3D in Combat.targets(world):
@@ -29,6 +30,11 @@ static func attack(world: Node3D, from: Vector3, origin: Vector3, dir: Vector3, 
 		LightningArc.spawn(world, from, end, E, 0.075, 0.16)
 		spark(world, end, E)
 		return
+	if sky:
+		var spot := ElementFx.on_floor(best.global_position)
+		Sfx.at(&"magia/raio_queda", spot)
+		strike(world, spot, 1.1 * area, damage * 2.5)
+		PixelCamera.shake(1.5, 0.12)
 	var hit := [best]
 	var last := from
 	var target := best
@@ -89,13 +95,15 @@ static func strike(world: Node, pos: Vector3, radius: float, damage: float) -> v
 	Combat.area(world, pos, radius, damage, E)
 
 
-## Esfera lenta que dispara raios em quem está perto.
+## Esfera lenta que dispara raios em quem está perto. Com as Esferas Gêmeas,
+## saem duas, abrindo para os lados.
 static func orb(world: Node, center: Vector3, dir: Vector3, area: float) -> void:
-	var o := SparkOrb.new()
-	o.direction = dir
-	o.area = area
-	world.add_child(o)
-	o.global_position = center + Vector3.UP * 0.9 + dir * 0.9
+	for angle: float in ([0.4, -0.4] if Combat.on(&"raio/gemeas") else [0.0]):
+		var o := SparkOrb.new()
+		o.direction = dir.rotated(Vector3.UP, angle)
+		o.area = area
+		world.add_child(o)
+		o.global_position = center + Vector3.UP * 0.9 + o.direction * 0.9
 
 
 class SparkOrb extends Node3D:
@@ -143,25 +151,33 @@ class SparkOrb extends Node3D:
 			queue_free()
 
 
-## Chuva de raios em volta do mago por alguns segundos.
-static func judgment(world: Node, center: Vector3, area: float) -> void:
-	const TIME := 3.2
+## Chuva de raios em volta do mago por alguns segundos. Com o Olho da Tempestade
+## ela acompanha `follow` e dura mais.
+static func judgment(world: Node, center: Vector3, area: float, follow: Node3D = null) -> void:
+	const STEP := 0.095
+	var bolts := 46 if follow else 30
+	var time := 0.35 + bolts * STEP
 	var radius := 7.0 * area
 	var pos := ElementFx.on_floor(center)
-	ScreenFx.darken(0.55, TIME - 0.5, 0.3)
+	ScreenFx.darken(0.55, time - 0.5, 0.3)
 	Sfx.at(&"magia/raio_r", pos)
 	var rune := ElementFx.ground(world, pos, radius, ElementFx.Ground.RUNE, Elements.color(E),
-			Elements.color(E, "dark"), TIME, 0.04)
+			Elements.color(E, "dark"), time, 0.04)
 	(rune.material_override as ShaderMaterial).set_shader_parameter("progress", 0.2)
-	for i in 30:
-		ElementFx.after(world, 0.25 + i * 0.095, func() -> void:
+	if follow:
+		rune.create_tween().set_loops().tween_callback(func() -> void:
+			if is_instance_valid(follow):
+				rune.global_position = Vector3(follow.global_position.x, rune.global_position.y, follow.global_position.z)).set_delay(0.016)
+	for i in bolts:
+		ElementFx.after(world, 0.25 + i * STEP, func() -> void:
+			var middle := ElementFx.on_floor(follow.global_position) if is_instance_valid(follow) else pos
 			var p: Vector3
-			var near := Combat.in_radius(world, pos, radius)
+			var near := Combat.in_radius(world, middle, radius)
 			if not near.is_empty() and i % 3 != 2:
 				p = near[(i * 7) % near.size()].global_position
 			else:
 				var a := randf() * TAU
-				p = pos + Vector3(cos(a), 0, sin(a)) * sqrt(randf()) * radius
+				p = middle + Vector3(cos(a), 0, sin(a)) * sqrt(randf()) * radius
 			Sfx.at(&"magia/raio_queda", p)
 			strike(world, ElementFx.on_floor(p), 1.0 * area, 30.0)
 			if i % 5 == 0:

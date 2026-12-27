@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cfxbbfrrk4bsn"
-path="res://.godot/imported/vapor_coluna_m.png-f0d4acba3b9290d71085e858ce7ec725.ctex"
+uid="uid://mwf5daj76uxj"
+path="res://.godot/imported/vapor_labareda.png-9d41e4c2119ced350c0cfbdef52d7b02.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/vapor_coluna_m.png"
-dest_files=["res://.godot/imported/vapor_coluna_m.png-f0d4acba3b9290d71085e858ce7ec725.ctex"]
+source_file="res://art/fx/vapor_labareda.png"
+dest_files=["res://.godot/imported/vapor_labareda.png-9d41e4c2119ced350c0cfbdef52d7b02.ctex"]
 
 [params]
 

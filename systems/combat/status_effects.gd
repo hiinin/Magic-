@@ -11,11 +11,21 @@ const CHILL_TIME := 3.0
 const CHILL_TO_FREEZE := 3
 const SHOCK_TIME := 3.0
 const REACTION_COOLDOWN := 1.2
+## Fogo Verdadeiro: quanto dura, quanto a queimadura aumenta e de quanto em
+## quanto tempo o mesmo alvo pode acender de novo.
+const TRUE_TIME := 1.6
+const TRUE_BURN := 3
+const TRUE_COOLDOWN := 2.4
+const TRUE_EXTRA := 1.5        # com o Gelo que Não Derrete
+const SUPERNOVA_COOLDOWN := 3.0
+const SPREAD_REACH := 2.4      # até onde o fogo pula (Contágio)
 
 var burn_stacks := 0
 var chill := 0
 var frozen := 0.0
 var shock := 0.0
+## Fogo Verdadeiro: segundos em que o alvo fica congelado E queimando.
+var true_fire := 0.0
 var reactions := 0        # quantas reações já aconteceram (para os testes)
 
 var _burn_left := 0.0
@@ -25,8 +35,12 @@ var _reaction_cd := 0.0
 var _arc_timer := 0.0
 var _flames: Array[SheetFx] = []
 var _flame_size := 0      # 0 apagado; cresce com os acúmulos
-var _ice: Node3D
+var _flame_true := false  # as chamas de agora são as do Fogo Verdadeiro
+var _ice: SheetFx
 var _tinted := false
+var _ticks := 0           # pulsos de queimadura desde que pegou fogo
+var _nova_cd := 0.0
+var _can_spread := true   # quem recebeu o Fogo Verdadeiro de um vizinho não passa adiante
 
 
 func apply(element: StringName) -> void:
@@ -37,12 +51,15 @@ func apply(element: StringName) -> void:
 			burn_stacks = mini(Combat.burn_cap, burn_stacks + 1)
 			if _burn_left <= 0.0:
 				_burn_tick = BURN_TICK
+				_ticks = 0
 			_burn_left = BURN_TIME
+			if burn_stacks >= Combat.burn_cap and _nova_cd <= 0.0 and Combat.on(&"fogo/supernova"):
+				_supernova()
 		Elements.GELO:
 			if frozen <= 0.0:
 				chill += 1
 				_chill_left = CHILL_TIME
-				if chill >= CHILL_TO_FREEZE:
+				if chill >= (CHILL_TO_FREEZE - 1 if Combat.on(&"gelo/era") else CHILL_TO_FREEZE):
 					freeze(Combat.freeze_time)
 		Elements.RAIO:
 			if shock <= 0.0:
@@ -54,18 +71,36 @@ func freeze(time: float) -> void:
 	chill = 0
 	frozen = maxf(frozen, time)
 	if _ice == null:
-		_build_ice()
+		# um cristal em volta do corpo; o alvo aparece lá dentro
+		_ice = SheetFx.attach(self, &"gelo_prisao", Vector3(0.0, 0.0, 0.12), {bias = 0.55, energy = 0.95, light = 0.4})
 		Sfx.at(&"efeito/congela", _center())
+		SheetFx.play(_world(), &"gelo_cristal_p", _target().global_position + Vector3(0.0, 0.0, 0.2), {bias = 0.7, speed = 1.5})
 		StormSpells.spark(_world(), _center(), Elements.GELO)
+
+
+## Acende o Fogo Verdadeiro: congela sem apagar o fogo. As duas marcas ficam.
+func ignite_true(time := TRUE_TIME, spreads := true) -> void:
+	if Combat.on(&"vapor/eterno"):
+		time += TRUE_EXTRA
+	if true_fire <= 0.0:
+		_can_spread = spreads
+		_burn_tick = BURN_TICK
+		_ticks = 0
+	true_fire = maxf(true_fire, time)
+	burn_stacks = maxi(burn_stacks, 3)
+	_burn_left = maxf(BURN_TIME, true_fire)
+	freeze(true_fire)
 
 
 func thaw(burst := true) -> void:
 	frozen = 0.0
+	true_fire = 0.0
 	if _ice:
 		_ice.queue_free()
 		_ice = null
 		if burst:
 			SheetFx.play(_world(), &"gelo_explosao_p", _target().global_position, {bias = 0.5})
+			ElementFx.shards(_world(), _center(), Elements.color(Elements.GELO), 14, 5.0)
 			Sfx.at(&"efeito/descongela", _center())
 
 
@@ -74,6 +109,7 @@ func clear() -> void:
 	chill = 0
 	shock = 0.0
 	_reaction_cd = 0.0
+	_nova_cd = 0.0
 	thaw(false)
 
 
@@ -86,7 +122,7 @@ func try_reaction(element: StringName) -> bool:
 	match Combat.fusion:
 		Elements.VAPOR:
 			if (element == Elements.FOGO and cold) or (element == Elements.GELO and burn_stacks > 0):
-				_thermal_shock()
+				_true_fire()
 				return true
 		Elements.PLASMA:
 			if (element == Elements.RAIO and burn_stacks > 0) or (element == Elements.FOGO and shock > 0.0):
@@ -99,17 +135,69 @@ func try_reaction(element: StringName) -> bool:
 	return false
 
 
-## Vapor: consome fogo e frio numa nuvem que escalda em volta.
-func _thermal_shock() -> void:
+## Fogo Verdadeiro: o fogo e o frio não se apagam, um prende o outro. O alvo
+## congela com a chama dentro e queima bem mais forte até o gelo quebrar.
+func _true_fire() -> void:
 	_start_reaction()
-	burn_stacks = 0
-	chill = 0
-	thaw(false)
+	_reaction_cd = TRUE_COOLDOWN
+	ignite_true()
 	var pos := _target().global_position
-	var radius := 1.6 * Combat.area_mult
-	ElementFx.explosion(_world(), pos, radius, Elements.VAPOR)
-	Sfx.at(&"efeito/choque_termico", pos)
-	_reaction_damage(pos, radius, 35.0, Elements.VAPOR)
+	SheetFx.play(_world(), &"vapor_explosao_p", pos, {bias = 0.6})
+	ElementFx.shockwave(_world(), pos, 1.1, Elements.VAPOR, 0.3)
+	ElementFx.light(_world(), _center(), Elements.color(Elements.VAPOR), 4.0, 4.0, 0.35)
+	Sfx.at(&"efeito/fogo_verdadeiro", pos)
+	_hit_reaction(_target(), 20.0, Elements.VAPOR)
+	_reaction_cd = TRUE_COOLDOWN
+
+
+## Contágio e Contágio Verdadeiro: a chama pula para quem está perto.
+func _spread() -> void:
+	if true_fire > 0.0:
+		if not (_can_spread and Combat.on(&"vapor/contagio")):
+			return
+		_can_spread = false
+		for t in _neighbors(2, func(st: StatusEffects) -> bool: return st.true_fire <= 0.0):
+			_leap(t, &"vapor_chama_p", func(st: StatusEffects) -> void: st.ignite_true(TRUE_TIME, false))
+	elif _ticks % 2 == 0 and Combat.on(&"fogo/contagio"):
+		for t in _neighbors(1, func(st: StatusEffects) -> bool: return st.burn_stacks == 0):
+			_leap(t, &"fogo_chama_p", func(st: StatusEffects) -> void: st.apply(Elements.FOGO))
+
+
+func _neighbors(count: int, wants: Callable) -> Array:
+	var me := _target()
+	return Combat.in_radius(me, me.global_position, SPREAD_REACH * Combat.area_mult).filter(
+			func(t: Node3D) -> bool: return t != me and wants.call(Combat.status(t))).slice(0, count)
+
+
+## Uma chama salta deste alvo até `other` e, ao chegar, chama `then`.
+func _leap(other: Node3D, sheet: StringName, then: Callable) -> void:
+	var flame := Node3D.new()
+	_world().add_child(flame)
+	var from := _center()
+	flame.global_position = from
+	SheetFx.attach(flame, sheet, Vector3.ZERO, {stand = 0.0, bias = 0.7})
+	var id := other.get_instance_id()
+	var to := other.global_position + Vector3.UP * 0.6
+	var tw := flame.create_tween()
+	tw.tween_method(func(k: float) -> void:
+		flame.global_position = from.lerp(to, k) + Vector3.UP * sin(k * PI) * 0.7, 0.0, 1.0, 0.22)
+	tw.tween_callback(func() -> void:
+		var alive := instance_from_id(id) as Node3D
+		if alive:
+			then.call(Combat.status(alive))
+		flame.queue_free())
+
+
+## Supernova: a queimadura cheia explode em volta. O alvo continua queimando.
+func _supernova() -> void:
+	_nova_cd = SUPERNOVA_COOLDOWN
+	var pos := _target().global_position
+	var radius := 2.2 * Combat.area_mult
+	ElementFx.explosion(_world(), pos, radius, Elements.FOGO)
+	SheetFx.many(_world(), &"fogo_labareda", SheetFx.ring(pos, radius * 0.75, 1.1), {delay = 0.06})
+	Sfx.at(&"efeito/supernova", pos)
+	PixelCamera.shake(2.5, 0.2)
+	_reaction_damage(pos, radius, 40.0, Elements.FOGO)
 
 
 ## Plasma: consome fogo e choque numa explosão.
@@ -117,12 +205,18 @@ func _overload() -> void:
 	_start_reaction()
 	burn_stacks = 0
 	shock = 0.0
+	var chain := Combat.on(&"plasma/cadeia")
 	var pos := _target().global_position
-	var radius := 2.0 * Combat.area_mult
+	var radius := (2.6 if chain else 2.0) * Combat.area_mult
 	ElementFx.explosion(_world(), pos, radius, Elements.PLASMA, false)
 	Sfx.at(&"efeito/sobrecarga", pos)
 	PixelCamera.shake(2.0, 0.18)
 	_reaction_damage(pos, radius, 35.0, Elements.PLASMA)
+	if chain:
+		StormSpells.scatter_arcs(_world(), pos, radius + 3.0, 4, Combat.in_radius(_target(), pos, radius), Elements.PLASMA,
+				func(t: Node3D) -> void:
+					_hit_reaction(t, 25.0, Elements.PLASMA)
+					Combat.status(t).apply(Elements.FOGO))
 
 
 ## Tormenta: arcos saltam do alvo frio para os vizinhos.
@@ -160,6 +254,7 @@ func _hit_reaction(t: Node3D, damage: float, id: StringName) -> void:
 
 func _process(delta: float) -> void:
 	_reaction_cd = maxf(0.0, _reaction_cd - delta)
+	_nova_cd = maxf(0.0, _nova_cd - delta)
 	shock = maxf(0.0, shock - delta)
 
 	if burn_stacks > 0:
@@ -167,8 +262,11 @@ func _process(delta: float) -> void:
 		_burn_tick -= delta
 		if _burn_tick <= 0.0:
 			_burn_tick += BURN_TICK
-			_target().take_hit(maxi(1, roundi(burn_stacks * Combat.damage_mult)), Vector3.ZERO,
-					_center(), Elements.color(Elements.FOGO), true)
+			_ticks += 1
+			var hot := true_fire > 0.0
+			_target().take_hit(maxi(1, roundi(burn_stacks * Combat.damage_mult * (TRUE_BURN if hot else 1))), Vector3.ZERO,
+					_center(), Elements.color(Elements.VAPOR if hot else Elements.FOGO), true)
+			_spread()
 		if _burn_left <= 0.0:
 			burn_stacks = 0
 
@@ -177,6 +275,7 @@ func _process(delta: float) -> void:
 		if _chill_left <= 0.0:
 			chill = 0
 
+	true_fire = maxf(0.0, true_fire - delta)
 	if frozen > 0.0:
 		frozen -= delta
 		if frozen <= 0.0:
@@ -188,14 +287,15 @@ func _process(delta: float) -> void:
 func _update_looks(delta: float) -> void:
 	var target := _target()
 	var size := 0 if burn_stacks == 0 else (1 if burn_stacks <= 2 else (2 if burn_stacks <= 5 else 3))
-	if size != _flame_size:
+	if size != _flame_size or (true_fire > 0.0) != _flame_true:
 		_flame_size = size
+		_flame_true = true_fire > 0.0
 		_light_up(size)
 
 	var cold := frozen > 0.0 or chill > 0
 	if target.has_method("set_tint"):
 		if cold:
-			target.set_tint(Elements.color(Elements.GELO), 0.75 if frozen > 0.0 else 0.18 * chill)
+			target.set_tint(Elements.color(Elements.GELO), 0.6 if frozen > 0.0 else 0.18 * chill)
 			_tinted = true
 		elif _tinted:
 			target.set_tint(Color.WHITE, 0.0)
@@ -219,41 +319,15 @@ func _light_up(size: int) -> void:
 	_flames.clear()
 	if size == 0:
 		return
+	if _flame_true:
+		# o gelo pega fogo por fora: chamas nos dois lados, no topo e no pé
+		for spot: Array in [[&"vapor_chama_g", Vector3(-0.42, 0.1, 0.2)], [&"vapor_chama_m", Vector3(0.45, 0.2, 0.2)],
+				[&"vapor_chama_m", Vector3(0.02, 1.35, 0.1)], [&"vapor_chama_p", Vector3(0.1, 0.0, 0.4)]]:
+			_flames.append(SheetFx.attach(self, spot[0], spot[1], {bias = 0.75}))
+		return
 	var big: StringName = [&"fogo_chama_p", &"fogo_chama_m", &"fogo_chama_g"][size - 1]
 	_flames.append(SheetFx.attach(self, big, Vector3(-0.08, 0.35, 0.0), {bias = 0.5}))
 	_flames.append(SheetFx.attach(self, &"fogo_chama_p", Vector3(0.2, 0.75, 0.0), {bias = 0.5}))
-
-
-## Bloco de gelo em volta do alvo: miolo furadinho (deixa ver) e pontas.
-func _build_ice() -> void:
-	_ice = Node3D.new()
-	add_child(_ice)
-	var body := ElementFx.flat_material(Color(0.62, 0.86, 1.0), 0.95)
-	body.set_shader_parameter("fade", 0.34)
-	var edge := ElementFx.flat_material(Color(0.82, 0.96, 1.0), 1.25)
-	var box := BoxMesh.new()
-	box.size = Vector3(0.72, 1.15, 0.5)
-	_piece(box, body, Vector3(0, 0.62, 0), Vector3(0, 20, 0))
-	for s: Array in [[Vector3(-0.34, 0.2, 0.2), 0.55, 18.0], [Vector3(0.36, 0.26, 0.14), 0.68, -22.0],
-			[Vector3(-0.3, 1.1, -0.05), 0.4, 34.0], [Vector3(0.26, 1.2, 0.0), 0.3, -30.0],
-			[Vector3(0.05, 0.1, 0.34), 0.3, 6.0]]:
-		var spike := CylinderMesh.new()
-		spike.top_radius = 0.0
-		spike.bottom_radius = 0.11
-		spike.height = s[1]
-		spike.radial_segments = 4
-		spike.rings = 1
-		_piece(spike, edge, s[0], Vector3(0, 0, s[2]))
-
-
-func _piece(mesh: Mesh, mat: Material, pos: Vector3, rot: Vector3) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = pos
-	mi.rotation_degrees = rot
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_ice.add_child(mi)
 
 
 func _target() -> Node3D:

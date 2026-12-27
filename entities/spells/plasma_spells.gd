@@ -90,22 +90,28 @@ static func crown(world: Node, center: Vector3, area: float) -> void:
 		Combat.area(world, pos, radius, 16.0, RAIO))
 
 
+## Quanto o feixe dura (o Feixe Solar dura mais).
+static func beam_time() -> float:
+	return 3.0 if Combat.on(&"plasma/solar") else 2.0
+
+
 ## Os dois cajados juntam um feixe que segue a mira.
 static func beam(world: Node, player: Node3D, area: float) -> void:
 	var b := PlasmaBeam.new()
 	b.player = player
-	b.area = area
+	b.area = area * (1.4 if Combat.on(&"plasma/solar") else 1.0)
+	b.time = beam_time()
 	world.add_child(b)
 	Sfx.play(&"magia/plasma")
 
 
 class PlasmaBeam extends Node3D:
-	const TIME := 2.0
 	const REACH := 9.0
 	const HEIGHT := 0.95
 
 	var player: Node3D
 	var area := 1.0
+	var time := 2.0
 	var _t := 0.0
 	var _tick := 0.0
 	var _boom := 0.0
@@ -139,7 +145,7 @@ class PlasmaBeam extends Node3D:
 	func _process(delta: float) -> void:
 		_t += delta
 		_update(delta)
-		if _t >= TIME:
+		if _t >= time:
 			var pos := ElementFx.on_floor(_end)
 			Sfx.at(&"magia/plasma_fim", pos)
 			ElementFx.explosion(get_parent(), pos, 2.0 * area, E)
@@ -157,7 +163,7 @@ class PlasmaBeam extends Node3D:
 		_end = base + _dir * length
 
 		_beam.stretch_between(from, _end)
-		_beam.set_fade(clampf((TIME - _t) / 0.15, 0.0, 1.0))
+		_beam.set_fade(clampf((time - _t) / 0.15, 0.0, 1.0))
 		_orbs[0].global_position = from
 		_orbs[1].global_position = _end
 		var model: MageModel = player.model

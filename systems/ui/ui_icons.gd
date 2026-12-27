@@ -4,7 +4,7 @@ extends RefCounted
 ## por código. Cada um é pintado uma vez e guardado; a versão cinza é a da recarga.
 ##
 ## Um ícone novo é uma função _<id> que pinta em `_img` com as peças de baixo
-## (_orb, _flame, _bolt, _shard, _puff...). Toda peça já vem com contorno de tinta.
+## (_orb, _flame, _true_flame, _bolt, _shard...). Toda peça já vem com contorno de tinta.
 
 const SIZE := 32
 const FRAME := Vector2i(48, 56)
@@ -412,56 +412,69 @@ func _plasma() -> void:
 	_orb(Vector2(5, 26.5), 6.0, p)
 
 
-# ---------------------------------------------------------------- vapor
+# ---------------------------------------------------------------- fogo verdadeiro
+
+## Chama de casca azul e miolo quente.
+func _true_flame(at: Vector2, high: float, wide: float, lean := 0.0) -> void:
+	_flame(at, high, wide, {m = Color("2f5fe8"), l = Color("5f9dff"), c = Color("5f9dff")}, lean)
+	_flame_core(at, high * 0.66, wide * 0.68, lean)
+
+
+func _flame_core(at: Vector2, high: float, wide: float, lean: float) -> void:
+	for t: Array in [[1.0, Color("ff7a22")], [0.72, Color("ffb43a")], [0.42, Color("fff0b8")]]:
+		var out := PackedVector2Array()
+		for q: Vector2 in [Vector2(0.06, -1.0), Vector2(0.34, -0.5), Vector2(0.46, -0.2), Vector2(0.2, 0.0), Vector2(-0.2, 0.0), Vector2(-0.46, -0.24), Vector2(-0.26, -0.6)]:
+			out.append(at + Vector2(q.x * wide + lean * -q.y * high, q.y * high) * float(t[0]) + Vector2(0, 0.4) * (1.0 - float(t[0])))
+		_poly(out, t[1])
+
 
 func _vapor_ataque() -> void:
-	var p := _pal(&"vapor")
-	for t: Array in [[27, 8, 5.0], [28, 23, 5.0], [27, 15.5, 6.0], [20, 10, 4.6], [20, 21, 4.6], [19, 15.5, 5.0], [12, 13, 3.4], [12, 18, 3.4]]:
-		_puff(Vector2(t[0], t[1]), t[2], p)
-	_line(Vector2(1, 15.5), Vector2(16, 15.5), 4.4, INK)
-	_line(Vector2(1, 15.5), Vector2(16, 15.5), 2.4, p.c)
-	_line(Vector2(2, 11), Vector2(9, 8), 1.2, p.l)
-	_line(Vector2(2, 20), Vector2(9, 23), 1.2, p.l)
+	# jato que sai do canto; as pontas viraram cristal
+	var g := _pal(&"gelo")
+	for t: Array in [[17, 19, 30, 3], [21, 21, 31, 13], [12, 15, 19, 1]]:
+		_shard(Vector2(t[0], t[1]), Vector2(t[2], t[3]), 6.5, g)
+	for t: Array in [[7.5, INK, 24, 9], [5.6, Color("2f5fe8"), 23, 10], [4.0, Color("5f9dff"), 21, 12], [3.2, Color("ff7a22"), 18, 14.5], [1.8, Color("fff0b8"), 13, 19]]:
+		_line(Vector2(2, 29), Vector2(t[2], t[3]), t[0], t[1])
+	for t: Array in [[INK, 4.6], [Color("2f5fe8"), 2.6]]:
+		_line(Vector2(6, 25), Vector2(12, 8), t[1], t[0])
+		_line(Vector2(8, 26), Vector2(25, 21), t[1], t[0])
+	_line(Vector2(5, 26), Vector2(11, 13), 1.4, Color("ff9a2a"))
+	_line(Vector2(6, 27), Vector2(20, 22), 1.4, Color("ff9a2a"))
+	_stars([[25, 26, 1], [6, 5], [28, 29]], g.c)
 
 
 func _vapor_fogo() -> void:
-	var p := _pal(&"vapor")
-	for i in 9:
-		var a := TAU * i / 9.0 - 0.5
-		_puff(Vector2(15.5 + cos(a) * 11.0, 15.5 + sin(a) * 10.5), 4.2, p)
-	_flame(Vector2(15.5, 22), 14.5, 9.5, _pal(&"fogo"))
+	# anel de chamas que congela em volta
+	var g := _pal(&"gelo")
+	for i in 5:
+		var a := PI + PI * (i + 0.5) / 5.0
+		_shard(Vector2(15.5 + cos(a) * 8.0, 18 + sin(a) * 5.0), Vector2(15.5 + cos(a) * 14.5, 15 + sin(a) * 13.0), 5.5, g)
+	_true_flame(Vector2(15.5, 22), 17.0, 11.0)
+	for i in 5:
+		var a := PI * (i + 0.5) / 5.0
+		_true_flame(Vector2(15.5 + cos(a) * 12.0, 25 + sin(a) * 4.5), 8.5, 6.0, cos(a) * 0.3)
 
 
 func _vapor_gelo() -> void:
+	# estacas de gelo com fogo no pé
 	var g := _pal(&"gelo")
-	var p := _pal(&"vapor")
-	_shard(Vector2(25, 29), Vector2(26, 11), 8.0, g)
-	_shard(Vector2(6, 29), Vector2(5, 13), 7.0, g)
-	_shard(Vector2(15.5, 30), Vector2(15.5, 9), 9.0, g)
-	for t: Array in [[26, 9, 4.0], [22, 5, 2.8], [5, 11, 3.6], [9, 7, 2.6], [15.5, 7, 4.4], [18, 2, 2.6]]:
-		_puff(Vector2(t[0], t[1]), t[2], p)
-	for x in 32:
-		_dot(x, 29, INK)
-		_dot(x, 30, p.m)
-		_dot(x, 31, p.d)
+	_shard(Vector2(24, 27), Vector2(28, 2), 9.5, g)
+	_shard(Vector2(15.5, 28), Vector2(16, 7), 8.5, g)
+	_shard(Vector2(7, 29), Vector2(5, 14), 7.0, g)
+	for t: Array in [[28, 30, 11.0], [20, 30, 13.0], [11, 31, 10.0], [3, 31, 7.0]]:
+		_true_flame(Vector2(t[0], t[1]), t[2], 6.5)
 
 
 func _vapor() -> void:
-	var p := _pal(&"vapor")
-	for t: Array in [[5.5, 13, 3.0], [26, 12, 3.0], [15.5, 7, 4.4]]:
-		var x: float = t[0]
-		var wide: float = t[2]
-		_poly(PackedVector2Array([Vector2(x - wide - 1.6, 31), Vector2(x - wide * 0.6 - 1.2, t[1]), Vector2(x + wide * 0.6 + 1.2, t[1]), Vector2(x + wide + 1.6, 31)]), INK)
-		_poly(PackedVector2Array([Vector2(x - wide, 31), Vector2(x - wide * 0.6, t[1]), Vector2(x + wide * 0.6, t[1]), Vector2(x + wide, 31)]), p.m)
-		_line(Vector2(x - 0.6, 29), Vector2(x - 0.3, t[1]), maxf(1.2, wide * 0.5), p.c)
-		_puff(Vector2(x - wide, float(t[1]) + 1), wide * 0.85, p)
-		_puff(Vector2(x + wide, float(t[1]) + 1), wide * 0.85, p)
-		_puff(Vector2(x, float(t[1]) - 1), wide * 1.1, p)
-	for x in 32:  # chão rachado de onde eles saem
-		if absf(x - 5.5) > 3.0 and absf(x - 26) > 3.0 and absf(x - 15.5) > 4.0:
-			_dot(x, 29, INK)
-			_dot(x, 30, Color("5a4a5e"))
-			_dot(x, 31, Color("3a2c40"))
+	# a pira: um pilar de fogo com gelo cercando o pé
+	var g := _pal(&"gelo")
+	_true_flame(Vector2(6, 27), 15.0, 7.0)
+	_true_flame(Vector2(26, 27), 13.0, 7.0)
+	_true_flame(Vector2(15.5, 28), 26.0, 14.0)
+	_shard(Vector2(4, 30), Vector2(1, 20), 5.0, g)
+	_shard(Vector2(27, 30), Vector2(31, 19), 5.0, g)
+	_shard(Vector2(10, 31), Vector2(8, 23), 5.0, g)
+	_shard(Vector2(21, 31), Vector2(23, 24), 5.0, g)
 
 
 # ---------------------------------------------------------------- tormenta
@@ -541,8 +554,10 @@ func _frame(theme: StringName) -> void:
 			for s: float in [-1.0, 1.0]:
 				_bolt([Vector2(24 + 5 * s, 14), Vector2(24 + 8 * s, 8), Vector2(24 + 10 * s, 9), Vector2(24 + 13 * s, 2)], _pal(&"raio"), 1.5)
 		&"vapor":
-			for t: Array in [[8, 11, 4.0], [40, 11, 4.0], [16, 9, 4.6], [32, 9, 4.6], [24, 7, 5.6]]:
-				_puff(Vector2(t[0], t[1]), t[2], p)
+			for t: Array in [[8, 3, 5], [40, 45, 5]]:
+				_shard(Vector2(t[0], 15), Vector2(t[1], t[2]), 6.0, _pal(&"gelo"))
+			for t: Array in [[16, 10.0], [32, 10.0], [24, 14.5]]:
+				_true_flame(Vector2(t[0], 15), t[1], 8.5)
 		&"tormenta":
 			for t: Array in [[8, 3, 5], [40, 45, 5], [24, 24, 1]]:
 				_shard(Vector2(t[0], 15), Vector2(t[1], t[2]), 6.0, _pal(&"gelo"))
