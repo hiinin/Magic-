@@ -47,6 +47,7 @@ func _ready() -> void:
 	basic_tree.name = "BasicTree"
 	basic_tree.player = player
 	basic_tree.hud = element_hud
+	basic_tree.fountain = world.get_node("Fonte")
 	add_child(basic_tree)
 	# o cristal do lobby abre a escolha entre as duas
 	crystal_menu = CrystalMenu.new()
@@ -61,6 +62,7 @@ func _ready() -> void:
 	element_hud.crystal = crystal_menu.crystal
 	element_hud.gate = world.get_node("PortaoPartida")
 	element_hud.goddess = element_tree.goddess
+	element_hud.fountain = basic_tree.fountain
 
 
 ## O som vem antes das telas: elas já nascem com os botões ligados nele.

@@ -98,6 +98,7 @@ func _run() -> void:
 	await _wait(1.5)
 	world = main.get_node("PixelView/WorldViewport/World")
 	player = world.get_node("Player")
+	world.get_node("Fonte").position.x = 200.0  # o meio do salão fica livre para o teste
 	caster = player.caster
 	dummies = get_nodes_in_group(Combat.GROUP)
 	for i in dummies.size():

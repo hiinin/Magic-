@@ -1,25 +1,23 @@
-# Cristal do Mago e árvore básica
+# A fonte e a árvore de passivas
 
-> **Escondido por enquanto.** O cristal saiu da vista no lobby, e com ele a única entrada da
-> árvore básica. Para voltar, ligue `visible` no nó `TreeCrystal` de `systems/map/hub/hub.tscn`.
+No meio do lobby há uma fonte: duas mãos de osso saem da água e seguram um cristal. Perto
+dela, **E** abre a árvore de passivas, que muda **como o mago joga**. O que ele lança se
+escolhe na deusa ([elementos.md](elementos.md)).
 
-No lobby, aos pés da deusa, há um cristal. Perto dele, **F** abre a escolha entre duas árvores:
+![A fonte](imagens/hub_fonte.png)
 
-- **Elementos:** o que o mago lança ([elementos.md](elementos.md)).
-- **Básica:** como o mago joga.
-
-![A escolha](imagens/cristal_escolha.png)
+As quatro pedras que giram em volta do cristal têm as cores da árvore: movimento, tiro,
+destino e corpo. No código, ela ainda se chama "árvore básica".
 
 ## Como testar
 
 | Tecla | O que faz |
 |---|---|
-| **F** (B no controle) | Perto do cristal, abre a escolha. Dentro de uma árvore, volta ao jogo |
-| **Esc** | Volta um passo: árvore, escolha, jogo |
-| **E**, na deusa | Abre direto a árvore de elementos |
+| **E** (B no controle) | Perto da fonte, abre a árvore. De novo, fecha. Ali a E não solta a habilidade |
+| **Esc** | Volta ao jogo |
 | **Clique num nó** | Sobe um nível. No máximo, volta a zero |
 
-A tecla F pode ser trocada em Esc > Configurações > Atalhos.
+A tecla pode ser trocada em Esc > Configurações > Atalhos.
 
 ## A árvore
 
@@ -29,6 +27,8 @@ Regras: **no máximo 2 nós finais** ligados, e só 1 por ramo.
 
 | Ramo | Nó | O que faz | Pronto |
 |---|---|---|---|
+| Corpo, ao lado do mago | Coração Forte (5 níveis) | +10% de vida máxima por nível: 100 vira 150 | sim |
+| | Poço Fundo (5 níveis) | +10% de mana máxima por nível: 100 vira 150 | sim |
 | Movimento | Passos Leves (5 níveis) | +3% de velocidade por nível | sim |
 | | Fôlego (5 níveis) | dash recarrega 5% mais rápido por nível, nunca menos de 0,8 s | sim |
 | | Dash Duplo | guarda 2 dashes, que recarregam um de cada vez | sim |
@@ -47,6 +47,8 @@ Regras: **no máximo 2 nós finais** ligados, e só 1 por ramo.
 
 Os nós que faltam já aparecem na tela como "em breve".
 
+A vida e a mana que o nó aumenta já vêm cheias, mas a que o mago tinha perdido não volta.
+
 Os bônus somam com os dos elementos e valem para todos os ataques, inclusive os das
 fusões. O segundo tiro também deixa marca, então com gelo congela mais rápido e nas
 fusões a reação vem antes.
@@ -63,14 +65,23 @@ O SWORN tem uma base com as melhorias permanentes, separadas em árvores do pers
 e das armas. Uma análise cita nós de reviver, vida, velocidade, ouro e chance de
 bênçãos raras ([Full Cleared](https://fullcleared.com/reviews/sworn-review/)).
 
+## O cristal, guardado
+
+O cristal que ficava aos pés da deusa e abria a escolha entre as duas árvores com **F**
+continua escondido. Para voltar, ligue `visible` no nó `TreeCrystal` de
+`systems/map/hub/hub.tscn`.
+
+![A escolha](imagens/cristal_escolha.png)
+
 ## Onde fica o código
 
 | Arquivo | O que tem |
 |---|---|
 | `systems/talents/mage_talents.gd` | os nós, os textos e **todos os números** |
+| `systems/map/hub/passive_fountain.gd` | a fonte (mude a posição no nó `Fonte` de `systems/map/hub/hub.tscn`) |
 | `systems/map/tree_crystal.gd` | o cristal (mude a posição em `systems/map/hub/hub.tscn`) |
 | `systems/ui/crystal_menu.gd` | a escolha das árvores |
 | `systems/ui/basic_tree.gd` | a tela da árvore básica |
 | `systems/ui/tree_screen.gd` | o que as telas de árvore têm em comum |
 
-Teste: `tools/test_crystal.gd` (partes: `menu regras dash tiro alcance`).
+Teste: `tools/test_crystal.gd` (partes: `menu fonte regras dash tiro alcance`).

@@ -1,7 +1,7 @@
 extends Node
 ## O som de cada lugar do lobby: o fundo da sala em que o mago está (um some
 ## enquanto o outro entra), o eco dela, os barulhinhos soltos e o que soa num
-## lugar certo (tochas, lava, chamas).
+## lugar certo (tochas, lava, fonte, chamas).
 ##
 ## Os fundos continuam na pausa, abafados.
 
@@ -40,6 +40,7 @@ const SPOTS := [
 	[&"mundo/braseiro", [Vector3(-4.6, 1, -7.6), Vector3(4.6, 1, -7.6), Vector3(-10.6, 1, 4), Vector3(-3.4, 1, 6.2),
 			Vector3(2, 1, 6.6), Vector3(11, 1, -2.8), Vector3(-12.4, 1, -13.75)]],
 	[&"mundo/lava", [Vector3(-8.1, 1, -13.1)]],
+	[&"mundo/fonte", [Vector3(0, 1, -2.6)]],
 	[&"mundo/chama_fria", [Vector3(-3.3, 1.5, -12.8), Vector3(3.3, 1.5, -12.8), Vector3(-20.6, 1.5, -0.7),
 			Vector3(-17.1, 1.5, -0.7), Vector3(-15, 1.6, -1.2), Vector3(-15, 1.6, 3.2)]],
 ]

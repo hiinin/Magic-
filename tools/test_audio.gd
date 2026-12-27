@@ -48,6 +48,7 @@ func _run() -> void:
 	current_scene = main
 	world = main.get_node("PixelView/WorldViewport/World")
 	player = world.get_node("Player")
+	world.get_node("Fonte").position.x = 200.0  # o meio do salão fica livre para o teste
 	_recorder = AudioEffectRecord.new()
 	AudioServer.add_bus_effect(0, _recorder)
 	await _wait(1.5)

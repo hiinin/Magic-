@@ -1,13 +1,13 @@
 extends SceneTree
 ## Testa o cristal do meio do mapa, a escolha das árvores e cada nó da árvore
-## básica, com o jogo rodando (precisa de janela):
+## básica, com o jogo rodando (precisa de janela). A parte "fonte" testa a fonte que abre a árvore:
 ##   godot --path . --script res://tools/test_crystal.gd -- <pasta_de_saída> [partes...]
-## Partes (sem nenhuma, roda todas): menu regras dash tiro alcance. Uma não
+## Partes (sem nenhuma, roda todas): menu fonte regras dash tiro alcance. Uma não
 ## depende da outra: dá para rodar várias janelas ao mesmo tempo.
 ## Usa um arquivo de atalhos de teste: não mexe nos atalhos do jogador.
 
 const Talents := preload("res://systems/talents/mage_talents.gd")
-const PARTS: Array[String] = ["menu", "regras", "dash", "tiro", "alcance"]
+const PARTS: Array[String] = ["menu", "fonte", "regras", "dash", "tiro", "alcance"]
 const COMBOS := [[], [Elements.RAIO], [Elements.FOGO], [Elements.GELO], [Elements.RAIO, Elements.FOGO],
 		[Elements.FOGO, Elements.GELO], [Elements.GELO, Elements.RAIO]]
 
@@ -60,6 +60,8 @@ func _run() -> void:
 	talents = player.talents
 	dummies = get_nodes_in_group(Combat.GROUP)
 	# chão aberto, para o teste não depender do mapa
+	if chosen != PackedStringArray(["fonte"]):
+		world.get_node("Fonte").position.x = 200.0  # o meio do salão fica livre para o teste
 	var spots := [Vector3(-1.2, 0, -2.9), Vector3(0.8, 0, -1.6), Vector3(1.9, 0, -3.6), Vector3(0.1, 0, -4.8), Vector3(2.7, 0, -0.6), Vector3(-2.6, 0, -4.5)]
 	for i in dummies.size():
 		dummies[i].global_position = spots[i]
@@ -68,6 +70,7 @@ func _run() -> void:
 		lines.append("== " + part)
 		match part:
 			"menu": await _test_menu(world)
+			"fonte": await _test_fountain(world)
 			"regras": await _test_rules()
 			"dash": await _test_dash()
 			"tiro": await _test_attack()
@@ -146,7 +149,7 @@ func _test_menu(world: Node) -> void:
 		if n.has_meta("talent"):
 			await _click(n)
 	var on := Talents.NODES.keys().filter(talents.has)
-	_check("clicar liga só os nós prontos (%d)" % on.size(), on.size() == 8 and on.all(Talents.is_ready))
+	_check("clicar liga só os nós prontos (%d)" % on.size(), on.size() == 10 and on.all(Talents.is_ready))
 	for i in 2:
 		talents.press(Talents.MAOS)
 	await _shot("06_basica_ligada")
@@ -160,6 +163,57 @@ func _test_menu(world: Node) -> void:
 	await _press_key(KEY_ESCAPE)
 	_check("menu do Esc continua funcionando", not paused)
 	talents.clear()
+
+
+func _test_fountain(world: Node) -> void:
+	var fountain: Node3D = world.get_node("Fonte")
+	fountain.position.x = 0.0
+	for d: Node3D in dummies:
+		d.global_position.x += 100.0
+	var tree: CanvasLayer = main.basic_tree
+	player.caster.set_elements([Elements.GELO])
+	var skill := player.caster.skill_id(&"e")
+	player.global_position = fountain.global_position + Vector3(0, 0, 6.0)
+	await _wait(0.2)
+	_check("longe da fonte ela não avisa", not fountain.near)
+	Input.action_press(&"move_up")
+	await _wait(1.2)
+	Input.action_release(&"move_up")
+	var gap := Combat.flat_distance(player.global_position, fountain.global_position)
+	_check("a fonte é sólida (parou a %.2f)" % gap, gap > 2.9 and gap < 3.5)
+	_check("perto, a fonte avisa", fountain.near)
+	await _shot("08_fonte")
+	await _press_key(KEY_E)
+	_check("na fonte, E abre a árvore de passivas e pausa", tree.is_open() and paused and not main.element_tree.is_open())
+	_check("e não solta a habilidade", player.caster.cooldown_left(skill) == 0.0)
+	for n in tree._nodes:
+		if n.has_meta("talent") and n.get_meta("talent") in [Talents.VIDA, Talents.MANA]:
+			for i in 5:
+				await _click(n)
+	_check("vida e mana até o nível 5: 150 e 150, já cheias", player.max_health == 150 and player.health == 150
+			and is_equal_approx(player.max_mana, 150.0) and is_equal_approx(player.mana, 150.0))
+	await _shot("09_passivas")
+	await _press_key(KEY_E)
+	_check("E de novo fecha e volta ao jogo", not tree.is_open() and not paused and main.element_hud.visible)
+	await _press_key(KEY_E)
+	await _press_key(KEY_ESCAPE)
+	_check("aberta na fonte, o Esc volta direto ao jogo", not tree.is_open() and not main.crystal_menu.is_open()
+			and not paused and not main.pause_menu.is_open())
+	_check("fechar não solta a habilidade", player.caster.cooldown_left(skill) == 0.0)
+	player.health = 40
+	talents.press(Talents.VIDA)
+	_check("tirar a vida extra não mata nem passa do máximo", player.max_health == 100 and player.health == 40)
+	talents.press(Talents.VIDA)
+	_check("a vida nova vem cheia, a perdida não volta", player.max_health == 110 and player.health == 50)
+	talents.clear()
+	_check("limpar volta a 100 de vida e de mana", player.max_health == 100 and is_equal_approx(player.max_mana, 100.0)
+			and player.mana <= player.max_mana)
+	player.global_position = fountain.global_position + Vector3(0, 0, 6.0)
+	await _wait(0.2)
+	await _press_key(KEY_E)
+	_check("longe da fonte, E volta a ser habilidade", not tree.is_open() and player.caster.cooldown_left(skill) > 0.0)
+	player.caster.set_elements([])
+	world.get_node("Fonte").position.x = 200.0  # o meio do salão fica livre para o teste
 
 
 func _test_rules() -> void:

@@ -149,7 +149,7 @@ func _purity() -> StringName:
 	return elements[0] if is_pure() and on(ElementSky.id_of(elements[0], &"pureza")) else &""
 
 
-## Velocidade, dash e ataque: o elemento dá a base e a árvore básica soma.
+## Velocidade, dash, ataque, vida e mana: o elemento dá a base e a árvore básica soma.
 func refresh_stats() -> void:
 	var talents := player.talents
 	var conductor := _purity() == Elements.RAIO
@@ -158,6 +158,7 @@ func refresh_stats() -> void:
 	player.attack_interval = attack_interval() / talents.rate_mult()
 	player.reach_mult = talents.reach_mult()
 	player.attack_range = player.base_attack_range * player.reach_mult
+	player.set_limits(roundi(player.base_max_health * talents.life_mult()), player.base_max_mana * talents.mana_mult())
 
 
 ## Tempo entre ataques: o do golpe que vai sair agora.

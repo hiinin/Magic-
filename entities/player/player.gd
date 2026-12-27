@@ -107,6 +107,8 @@ var base_speed := 0.0
 var base_dash_cooldown := 0.0
 var base_attack_interval := 0.0
 var base_attack_range := 0.0
+var base_max_health := 0
+var base_max_mana := 0.0
 ## Alcance a mais do ataque, para os golpes que não usam attack_range.
 var reach_mult := 1.0
 ## Multiplica a velocidade (conjurando um feixe, anda devagar).
@@ -142,6 +144,8 @@ func _ready() -> void:
 	base_dash_cooldown = dash_cooldown
 	base_attack_interval = attack_interval
 	base_attack_range = attack_range
+	base_max_health = max_health
+	base_max_mana = max_mana
 	caster = ElementCaster.new()
 	caster.name = "Elements"
 	caster.player = self
@@ -300,6 +304,17 @@ func _recharge_dash(delta: float) -> void:
 		if _dashes < most:
 			_cooldown_left = dash_cooldown
 		_on_dash_recharged()
+
+
+## Muda a vida e a mana máximas. O que aumenta já vem cheio; ao diminuir, o que
+## passa do novo máximo se perde.
+func set_limits(life: int, most_mana: float) -> void:
+	var more_life := maxi(0, life - max_health)
+	var more_mana := maxf(0.0, most_mana - max_mana)
+	max_health = life
+	max_mana = most_mana
+	health += more_life
+	mana += more_mana
 
 
 ## Atacou ou usou habilidade: o descanso da mana recomeça.

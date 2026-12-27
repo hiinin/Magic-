@@ -24,12 +24,16 @@ const MAOS := &"maos"
 const OLHO := &"olho"
 const QUINTO := &"quinto"
 const TIRO_DUPLO := &"tiro_duplo"
+const VIDA := &"vida"
+const MANA := &"mana"
 
 ## Bônus por nível dos nós pequenos.
 const SPEED_STEP := 0.03
 const DASH_STEP := 0.05
 const RATE_STEP := 0.04
 const REACH_STEP := 0.04
+const LIFE_STEP := 0.1
+const MANA_STEP := 0.1
 ## A recarga do dash nunca fica menor que isto (ele deixa invulnerável 0,35 s).
 const MIN_DASH_COOLDOWN := 0.8
 ## Quinto Tiro: quanto dano a mais, e quanto a área cresce.
@@ -47,7 +51,14 @@ const BRANCHES := [
 	{id = &"destino", name = "Destino", color = Color("d77bf0")},
 ]
 
+## Vida e mana não são um ramo: ficam ao lado do mago, na base da árvore.
+const BODY := {id = &"corpo", name = "Corpo", color = Color("ff6b7d")}
+
 const NODES := {
+	VIDA: {branch = &"corpo", kind = Kind.SMALL, max = 5, name = "Coração Forte",
+			text = "+10% de vida máxima por nível."},
+	MANA: {branch = &"corpo", kind = Kind.SMALL, max = 5, name = "Poço Fundo",
+			text = "+10% de mana máxima por nível."},
 	PASSOS: {branch = &"movimento", kind = Kind.SMALL, max = 5, name = "Passos Leves",
 			text = "+3% de velocidade por nível."},
 	FOLEGO: {branch = &"movimento", kind = Kind.SMALL, max = 5, name = "Fôlego",
@@ -142,6 +153,14 @@ func clear() -> void:
 
 func speed_mult() -> float:
 	return 1.0 + SPEED_STEP * level(PASSOS)
+
+
+func life_mult() -> float:
+	return 1.0 + LIFE_STEP * level(VIDA)
+
+
+func mana_mult() -> float:
+	return 1.0 + MANA_STEP * level(MANA)
 
 
 func rate_mult() -> float:

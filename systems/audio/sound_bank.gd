@@ -99,6 +99,7 @@ const ONE := {
 	&"mundo/braseiro": {db = -21.0, near = 2.5, far = 13.0, bus = &"Ambiente"},
 	&"mundo/chama_fria": {db = -22.0, near = 2.5, far = 12.0, bus = &"Ambiente"},
 	&"mundo/lava": {db = -16.0, near = 4.0, far = 17.0, bus = &"Ambiente"},
+	&"mundo/fonte": {db = -19.0, near = 3.5, far = 14.0, bus = &"Ambiente"},
 	&"mundo/portal": {db = -13.0, near = 5.0, far = 22.0, bus = &"Ambiente"},
 	&"mundo/portao_abre": {db = -2.0, flat = true},
 	&"mundo/portao_fecha": {db = -7.0},

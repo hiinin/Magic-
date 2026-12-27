@@ -11,7 +11,7 @@ const Vendor := preload("res://entities/vendors/vendor.gd")
 const STOPS := [
 	["hub_spawn", 8.6, 4.9, []], ["hub_portao", 0.6, -9.6, []], ["hub_deusa", 7.9, -16.6, []],
 	["hub_forja", -5.6, -11.2, []], ["hub_mercador", 26.8, -6.2, []], ["hub_tralhas", 25.5, -1.6, []], ["hub_passagem", 16.5, -1.6, []], ["hub_calabouco", -25.6, 3.3, []], ["hub_corredor", -13.0, 1.4, []],
-	["hub_bonecos", -2.6, 1.6, [&"raio", &"fogo"]],
+	["hub_bonecos", -2.6, 1.6, [&"raio", &"fogo"]], ["hub_fonte", 1.2, 1.2, []],
 ]
 
 var _dir := "res://docs/imagens"

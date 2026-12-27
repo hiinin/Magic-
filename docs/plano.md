@@ -140,8 +140,8 @@ magias e os números estão em [elementos.md](elementos.md).
 
 ## Árvore básica
 
-O cristal do lobby (escondido por enquanto) abre a escolha entre a árvore de elementos e a básica
-(movimento, tiro e destino). Os nós, o que já funciona e o que espera vida, almas e
+A fonte no meio do lobby abre a árvore básica, que na tela se chama "Árvore de passivas"
+(vida e mana, movimento, tiro e destino). Os nós, o que já funciona e o que espera vida, almas e
 caça-níquel estão em [arvore-basica.md](arvore-basica.md).
 
 ## Ferramentas para fazer modelos 3D

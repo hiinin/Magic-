@@ -121,6 +121,14 @@ const things = {
     s.add(m.rain(4, 7, () => m.bubble({ f: range(60, 210), time: range(0.08, 0.25), rise: 1 }), 1, true), 0, 0.8);
     s.add(m.crackle(4, 10, 1, true), 0, 0.5);
   }, { rate: 22050 }),
+  // fonte do salão: seis quedas na bacia, bolhas e um sino d'água bem no fundo
+  'mundo/fonte': loop(6, (s) => {
+    s.add(m.seamless(6, (d) => bp(noise(d, 'pink'), 1500, 0.5), 0.8), 0, 0.55);
+    s.add(m.seamless(6, (d) => lp(noise(d, 'brown'), 320), 0.8), 0, 0.5);
+    s.add(m.rain(6, 26, () => m.bubble({ f: range(380, 1300), time: range(0.03, 0.09), rise: 1.3 }), 1, true), 0, 0.55);
+    s.add(m.rain(6, 7, () => m.bubble({ f: range(170, 380), time: range(0.08, 0.18), rise: 0.9 }), 1, true), 0, 0.5);
+    for (const [i, f] of [440, 659.3, 987.8].entries()) s.add(env(osc(6, fit(f, 6)), (t) => 0.5 + 0.5 * Math.sin((TAU * (i + 1) * t) / 6 + i * 2)), 0, 0.022);
+  }, { rate: 22050 }),
   // o outro lado do portão, quando ele abre
   'mundo/portal': loop(4, (s) => {
     const turn = (t) => 0.55 + 0.45 * Math.sin(TAU * t * 0.75);

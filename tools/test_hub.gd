@@ -50,6 +50,14 @@ func _run() -> void:
 	for d: Node3D in get_nodes_in_group(Combat.GROUP):
 		_check(_closest(free, d.global_position) < 1.2, "%s: dá para chegar" % d.name)
 	_check(_closest(free, Vector3(0, 0, -11.6)) < 0.8, "dá para chegar no portão")
+	var fountain: Node3D = world.get_node("Fonte")
+	var around := 0
+	for i in 16:
+		var side := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 16.0)
+		if _closest(free, fountain.global_position + side * 3.8) < 0.5:
+			around += 1
+	_check(around == 16, "dá para andar em volta da fonte inteira (%d de 16 lados)" % around)
+	_check(_closest(free, fountain.global_position) > 2.8, "ninguém entra na fonte (%.2f)" % _closest(free, fountain.global_position))
 	for v in vendors:
 		var best := Vector3.INF
 		for p: Vector3 in free.values():
@@ -77,7 +85,7 @@ func _run() -> void:
 	_check(stuck == 0, "deusa ao mercador: caminho reto livre (%d de 21 pontos presos)" % stuck)
 
 	# 2. corpo a corpo: correr contra o portão e contra a mesa não atravessa
-	for t: Array in [["portão", Vector3(0, 0, -10.6), &"move_up", 2, -12.9], ["mesa da Morte", Vector3(-28, 0, 5.4), &"move_up", 2, 2.7]]:
+	for t: Array in [["portão", Vector3(0, 0, -10.6), &"move_up", 2, -12.9], ["fonte", Vector3(0, 0, 1.6), &"move_up", 2, 0.3], ["mesa da Morte", Vector3(-28, 0, 5.4), &"move_up", 2, 2.7]]:
 		player.global_position = t[1]
 		await _frames(5)
 		Input.action_press(t[2])
@@ -102,7 +110,7 @@ func _run() -> void:
 	await create_timer(0.8).timeout
 	Input.action_release(&"move_up")
 	_check(player.global_position.z > -12.9 and current_scene == main, "portão: aberto, ainda segura o mago e nada começa")
-	player.global_position = Vector3(0, 0, 1.0)
+	player.global_position = Vector3(0, 0, 3.4)
 	await create_timer(1.6).timeout
 	_check(gate.openness() == 0.0 and not gate.near, "portão: fecha quando o mago vai embora")
 	await _press(KEY_E)

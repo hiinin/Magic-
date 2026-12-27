@@ -10,6 +10,7 @@ com cada coisa no canto que você marcou, e o gamble numa sala separada.
 | Ferreiro, em cima à esquerda | Forja com o titã. Atrás dele sobe um paredão de basalto com a fornalha acesa, uma cabeça de pedra que cospe a lava, engrenagens, chaminés e armas gigantes penduradas |
 | Start game, em cima no meio | Portão de pedra com luz na fresta. Perto dele aparece **E: Iniciar o jogo**; a tecla abre as duas folhas e mostra a passagem. **A partida ainda não começa**; ele fecha quando o mago vai embora |
 | NPC da árvore elemental, em cima à direita | A deusa, numa capela recuada com **dois andares de vitrais**, separados por um balcão com lampiões e hera: a ponta das janelas fica um pouco atrás do portão. Perto dela aparece **E: Árvore de elementos** |
+| Meio do salão (pedido depois) | A fonte: duas mãos de osso seguram um cristal que derrama água em seis quedas. Perto dela aparece **E: Árvore de passivas** ([arvore-basica.md](arvore-basica.md)) |
 | Dummy | Os seis bonecos de treino, embaixo à esquerda, perto dos braseiros |
 | Gamble, numa sala separada à esquerda | O calabouço da Morte, no fim de um corredor com porta |
 | Spawn, embaixo à direita | O círculo dos magos, com onze fachos de luz azul, grossos e finos, entrando na diagonal, de baixo à direita |
@@ -33,6 +34,8 @@ A sala tem um filtro amarelado bem leve, que some na passagem. A força dele é
 
 ![A forja](imagens/hub_forja.png)
 
+![A fonte](imagens/hub_fonte.png)
+
 ![O portão aberto](imagens/hub_portao_aberto.png)
 
 ## Os NPCs
@@ -46,7 +49,7 @@ A sala tem um filtro amarelado bem leve, que some na passagem. A força dele é
 | **Penhorista** | Mercador de capuz, chifres e pernas de bode, com uma mochila que tem olho e dentes. **Quando o mago chega perto, abre o casaco** e mostra a mercadoria |
 | **A Morte** | Cuida da aposta. Manto rasgado, foice e uma ampulheta na cintura. Três dados de osso giram na frente dela e, a cada 5 segundos, rolam e param |
 
-- **Quase sem interface por enquanto.** A deusa abre a árvore de elementos com E. Os outros só olham para o mago e reagem; nenhuma loja abre e não aparece placa com nome.
+- **Quase sem interface por enquanto.** A deusa abre a árvore de elementos com E, e a fonte abre a de passivas. Os outros só olham para o mago e reagem; nenhuma loja abre e não aparece placa com nome.
 - **O cristal das árvores está escondido por enquanto.** Não aparece, não segura o mago e não abre com F. Para trazer de volta, ligue `visible` no nó `TreeCrystal` de `hub.tscn`.
 - **As teclas 1, 2 e 3 saíram**, junto com os três quadrados da barra. Os elementos se escolhem só na deusa; o Tab não abre mais a árvore.
 
@@ -66,7 +69,7 @@ A sala tem um filtro amarelado bem leve, que some na passagem. A força dele é
 Não estavam no desenho, então saíram, mas o código está pronto para voltar:
 
 - **Estátuas dos magos:** saíram do círculo; estão no histórico do git, em `mage_circle.gd`.
-- **Fonte:** `systems/map/hub/fonte.gd` e `_fountain` em `hub_props.gd`.
+- **Fonte antiga, com o geodo roxo:** `systems/map/hub/fonte.gd` e `_fountain` em `hub_props.gd`.
 - **Escriba** (Grimório e conquistas): `kind = &"escriba"` em `vendor.gd` e `_library` em `hub_props.gd`.
 - **Placas com nome e fala:** `systems/map/hub/hub_labels.gd`.
 - **A caverna antiga:** `systems/map/world.tscn`, boa base para o primeiro mapa da partida.

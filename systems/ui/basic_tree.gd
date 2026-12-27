@@ -1,5 +1,6 @@
 extends "res://systems/ui/tree_screen.gd"
-## Tela da árvore básica: três ramos (Movimento, Tiro e Destino) que mudam como
+## Tela da árvore básica (na tela, "Árvore de passivas"), que a fonte do lobby abre.
+## Vida e mana ao lado do mago e três ramos (Movimento, Tiro e Destino) que mudam como
 ## o mago joga. Clique sobe um nível; no máximo, volta a zero. No topo de cada
 ## ramo há dois nós finais e só um fica ligado.
 
@@ -11,13 +12,40 @@ const SMALL_Y := 780.0
 const MIDDLE_Y := 570.0
 const FINAL_Y := 368.0
 
+## Vida e mana, um de cada lado do mago.
+const BODY_SIDE := Vector2(215, 14)
+
 var _spots := {}  # nó -> posição
+## A fonte: perto dela, a tecla abre esta tela.
+var fountain: Node3D
 
 
 func _ready() -> void:
 	super()
 	player.talents.changed.connect(_refresh)
 	player.talents.message.connect(func(text: String) -> void: _status.text = text)
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if fountain:
+		player.caster.claim(&"fountain", fountain.near)
+
+
+func _input(event: InputEvent) -> void:
+	if event.is_echo():
+		return
+	# vinda do cristal, quem fecha é a tecla dele
+	if event.is_action_pressed(&"fountain") and _back == null:
+		if visible:
+			get_viewport().set_input_as_handled()
+			close()
+			return
+		if fountain and fountain.near and not get_tree().paused:
+			get_viewport().set_input_as_handled()
+			open()
+			return
+	super(event)
 
 
 func _press(id: StringName) -> void:
@@ -33,14 +61,16 @@ func _clear() -> void:
 
 
 func _build() -> void:
-	_label(Vector2(40, 24), Vector2(520, 50), "Árvore básica", 42, GOLD)
+	_label(Vector2(40, 24), Vector2(520, 50), "Árvore de passivas", 42, GOLD)
 	_label(Vector2(40, 80), Vector2(700, 30), "Clique sobe um nível · no máximo 2 nós finais", 22, MUTED)
 
 	var root := _node(ROOT, 70, Shape.TRIANGLE, Color("8f5cf0"))
 	root.state = 1
 	root.pressed.connect(_clear)
 	_hook_info(root, "O Mago", "Início", "Como ele joga. Clique para desligar tudo.", Color("b59cff"))
-	_label(ROOT + Vector2(50, 0), Vector2(220, 30), "O Mago", 24, Color("b59cff"))
+	_label(ROOT + Vector2(-110, 40), Vector2(220, 30), "O Mago", 22, Color("b59cff"), true)
+	_add(Talents.VIDA, ROOT + BODY_SIDE * Vector2(-1, 1), 68, Shape.CIRCLE, Talents.BODY)
+	_add(Talents.MANA, ROOT + BODY_SIDE, 68, Shape.CIRCLE, Talents.BODY)
 
 	for branch: Dictionary in Talents.BRANCHES:
 		var x: float = BRANCH_X[branch.id]
@@ -98,6 +128,7 @@ func _refresh() -> void:
 	_summary_title.text = "Sem melhorias" if on == 0 else ("1 nó ligado" if on == 1 else "%d nós ligados" % on)
 	var second := "sim, com metade do dano" if talents.has(Talents.TIRO_DUPLO) else "não"
 	_summary.text = "\n".join([
+		"Vida: %d · Mana: %d" % [player.max_health, roundi(player.max_mana)],
 		"Velocidade: %.1f blocos por segundo" % player.speed,
 		"Dash: %d guardado%s, volta em %.2f s" % [talents.max_dashes(), "s" if talents.max_dashes() > 1 else "",
 				player.dash_cooldown],
@@ -110,6 +141,8 @@ func _refresh() -> void:
 
 
 func _draw_lines() -> void:
+	for id: StringName in [Talents.VIDA, Talents.MANA]:
+		_line(ROOT, _spots[id], Talents.BODY.color, player.talents.has(id))
 	for branch: Dictionary in Talents.BRANCHES:
 		var x: float = BRANCH_X[branch.id]
 		var fork := Vector2(x, SMALL_Y)

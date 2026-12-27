@@ -19,7 +19,7 @@ O Meteoro e o Zero Absoluto têm um segundo vácuo, colado no impacto.
 |---|---|
 | `ambiente` | O fundo de cada lugar: salão, nascente, forja, portão, capela, tralhas, corredor e calabouço |
 | `detalhe` | Barulhinhos soltos de cada lugar: gota, corrente, sino, sussurro, moedas |
-| `mundo` | Tochas, lava, portas, portão e a passagem aberta |
+| `mundo` | Tochas, lava, fonte, portas, portão e a passagem aberta |
 | `ataque`, `acerto`, `estouro` | O tiro de cada mago, quando acerta e quando explode |
 | `magia` | Os 18 poderes e as pontas da Ascensão e das fusões, com queda, estouro e fim separados quando precisa |
 | `zona`, `efeito` | O chão que queima, congela ou dá choque; as marcas e as reações |
@@ -59,4 +59,4 @@ Teste (não toca nada na caixa): `godot --path . --audio-driver Dummy --script r
 
 ## O que ainda não tem som
 
-Os inimigos, a Fonte, a Escriba e o mapa antigo da caverna: nenhum deles está no jogo agora.
+Os inimigos, a fonte antiga (a do geodo), a Escriba e o mapa antigo da caverna: nenhum deles está no jogo agora.

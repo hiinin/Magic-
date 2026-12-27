@@ -1,6 +1,7 @@
 shader_type spatial;
 // Superfície viva do lobby: 0 = água da Fonte (redemoinho de traços azuis),
-// 1 = lava da Forja (crosta roxa com rachaduras em brasa), 2 = lava caindo.
+// 1 = lava da Forja (crosta roxa com rachaduras em brasa), 2 = lava ou água caindo,
+// 3 = água da fonte das passivas (ondas que se abrem, com espuma onde as quedas batem).
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 
 #include "res://shaders/pixel_common.gdshaderinc"
@@ -12,6 +13,10 @@ uniform vec4 deep : source_color = vec4(0.02, 0.03, 0.13, 1.0);
 uniform vec4 mid : source_color = vec4(0.05, 0.1, 0.42, 1.0);
 uniform vec4 bright : source_color = vec4(0.12, 0.35, 1.0, 1.0);
 uniform float energy = 1.5;
+// modo 3: onde as quedas batem (raio, quantas e o ângulo da primeira)
+uniform float splash_radius = 0.0;
+uniform int splashes = 6;
+uniform float splash_turn = 0.0;
 
 vec2 cell_edge(vec2 p, float time) {
 	// distância até a borda da célula mais perto (crosta) e número da célula
@@ -59,6 +64,26 @@ void fragment() {
 		float fall = world.y * 1.1 + TIME * 0.8;
 		float n = value_noise(vec2(x * 7.0, fall)) * 0.65 + value_noise(vec2(x * 15.0, fall * 1.7)) * 0.35;
 		col = n > 0.6 ? bright.rgb * energy : (n > 0.36 ? mid.rgb * energy : deep.rgb * energy);
+	} else if (mode == 3) {
+		vec2 q = p - center.xz;
+		float r = length(q);
+		float wob = value_noise(q * 2.2 + TIME * 0.25) - 0.5;
+		// ondas grandes, do meio para a borda
+		float wave = fract(r * 1.5 - TIME * 0.4 + wob * 0.9);
+		col = value_noise(q * 1.4 + 9.0) > 0.52 ? mix(deep.rgb, mid.rgb, 0.5) : deep.rgb;
+		if (wave < 0.3) col = mid.rgb;
+		if (wave < 0.09 && value_noise(q * 3.0 - TIME * 0.2) > 0.42) col = bright.rgb * energy * 0.8;
+		if (splash_radius > 0.0) {
+			// a queda mais perto deste ponto
+			float part = 6.28318 / float(splashes);
+			float a = splash_turn + part * round((atan(q.y, q.x) - splash_turn) / part);
+			float d = distance(q, vec2(cos(a), sin(a)) * splash_radius) + wob * 0.12;
+			float ring = fract(d * 3.2 - TIME * 1.3);
+			if (d < 0.62 && ring < 0.24) col = bright.rgb * energy * (d < 0.42 ? 1.0 : 0.75);
+			if (d < 0.24 + 0.05 * sin(TIME * 9.0 + a * 3.0)) col = vec3(0.77, 0.98, 1.0) * energy * 0.9;
+		}
+		if (r > radius - 0.12 + wob * 0.12) col = bright.rgb * energy * 0.75;
+		if (hash_texel(t, floor(TIME * 3.0 + hash_texel(t, 1.0) * 7.0)) > 0.996) col = vec3(0.8, 0.97, 1.0) * energy;
 	} else {
 		vec2 q = p - center.xz;
 		float melt = value_noise(q * 0.55 + vec2(TIME * 0.06, -TIME * 0.04));

@@ -27,6 +27,7 @@ func _run() -> void:
 	current_scene = main
 	var world := main.get_node("PixelView/WorldViewport/World")
 	var player: Player = world.get_node("Player")
+	world.get_node("Fonte").position.x = 200.0  # o meio do salão fica livre para o teste
 	var dummy: TrainingDummy = world.get_node("TrainingDummy")
 	await _wait(1.0)
 	# chão aberto: onde ele nasce, as estátuas param o tiro

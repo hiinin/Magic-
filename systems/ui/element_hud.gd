@@ -29,6 +29,7 @@ var crystal: Node3D
 var gate: Node3D
 ## Deusa: perto dela aparece a tecla da árvore de elementos.
 var goddess: Node3D
+var fountain: Node3D
 
 var _canvas: Control
 var _face: MageView
@@ -148,6 +149,8 @@ func _draw_hud() -> void:
 		_prompt(font, _key(&"start_game"), "Iniciar o jogo", _on_screen(gate.global_position + Vector3(0, 0, 0.7)))
 	if goddess and goddess.near and PixelView.current:
 		_prompt(font, _key(&"goddess"), "Árvore de elementos", _on_screen(goddess.global_position + Vector3(0, 0, 1.3)))
+	if fountain and fountain.near and PixelView.current:
+		_prompt(font, _key(&"fountain"), "Árvore de passivas", _on_screen(fountain.global_position + Vector3(0, 0, 1.2)))
 	if _toast_left > 0.0:
 		var wide := get_viewport().get_visible_rect().size.x / _canvas.scale.x
 		_label(font, _toast, Vector2(0, 960), wide, 34, Color(TEXT, minf(1.0, _toast_left * 2.0)))
