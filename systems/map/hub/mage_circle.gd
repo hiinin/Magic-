@@ -14,6 +14,9 @@ const TO_CAMERA := Vector3(0, 0.766, 0.643)
 ## Fachos de luz: [x e z onde cai, meia largura na origem, no chão, cor].
 const RAYS := [
 	[0.5, -3.3, 0.6, 0.85, "4a78ff"], [-1.4, -1.8, 0.8, 1.2, "a8c8ff"], [-2.4, 0.3, 0.75, 1.15, "8fb4ff"], [-4.7, 0.3, 0.45, 0.7, "4a78ff"],
+	# os finos, entre os grandes e por fora deles
+	[1.9, -4.5, 0.25, 0.4, "6f9dff"], [0.2, -2.3, 0.22, 0.34, "dcecff"], [-1.9, -0.7, 0.24, 0.38, "dcecff"], [-3.0, 0.9, 0.22, 0.36, "a8c8ff"],
+	[-3.9, 2.1, 0.5, 0.75, "6f9dff"], [-6.3, 0.9, 0.24, 0.4, "4a78ff"], [3.0, -5.6, 0.4, 0.6, "3a62e0"],
 ]
 
 var _t := 0.0

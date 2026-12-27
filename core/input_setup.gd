@@ -32,6 +32,8 @@ const ACTIONS := [
 	{id = &"skill_e", name = "Habilidade 2", keys = [KEY_E], button = JOY_BUTTON_RIGHT_SHOULDER},
 	{id = &"ultimate", name = "Suprema / Fusão", keys = [KEY_R], button = JOY_BUTTON_Y},
 	{id = &"interact", name = "Interagir (cristal)", keys = [KEY_F], button = JOY_BUTTON_B},
+	# só vale perto do portão, no lugar da habilidade: por isso pode repetir a tecla
+	{id = &"start_game", name = "Iniciar o jogo (portão)", keys = [KEY_E], button = JOY_BUTTON_B, shared = true},
 	{id = &"elements_menu", name = "Árvore de elementos", keys = [KEY_TAB], button = JOY_BUTTON_BACK},
 	{id = &"toggle_fullscreen", name = "Tela cheia", keys = [KEY_F11]},
 ]
@@ -74,14 +76,20 @@ static func get_binding(action: StringName, slot: int) -> InputEvent:
 	return _slots[action][slot]
 
 
-## Põe `event` no slot. Se outra ação já usava essa tecla, ela perde a tecla.
+## Põe `event` no slot. Se outra ação já usava essa tecla, ela perde a tecla,
+## a não ser que uma das duas seja `shared` (só vale num lugar do mapa).
 ## Devolve os nomes das ações que perderam (para avisar o jogador).
 static func set_binding(action: StringName, slot: int, event: InputEvent) -> PackedStringArray:
 	var lost := PackedStringArray()
 	var clean := _clean(event)
 	if clean == null:
 		return lost
+	var shared := {}
 	for a: Dictionary in ACTIONS:
+		shared[a.id] = a.get("shared", false)
+	for a: Dictionary in ACTIONS:
+		if a.id != action and (shared[a.id] or shared[action]):
+			continue
 		var list: Array = _slots[a.id]
 		for i in SLOTS:
 			if (a.id != action or i != slot) and same(list[i], clean):

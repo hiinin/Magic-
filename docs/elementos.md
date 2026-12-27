@@ -32,6 +32,19 @@ bonecos de treino na caverna para ver o dano em área.
 O puro dá os maiores golpes. A fusão dá mais dano contínuo em área, porque as
 reações estouram sozinhas.
 
+## A barra de poderes
+
+Fica sempre no meio, embaixo. Cada poder tem ícone próprio e uma moldura do
+elemento (chamas, cristais, raios, nuvens). **Pronto, ele fica erguido e
+colorido; em recarga, desce, fica cinza e mostra os segundos.** Quando volta, sobe
+com um clarão.
+
+![A barra com um poder em recarga](imagens/barra_poderes.png)
+
+![Todos os ícones](imagens/icones_poderes.png)
+
+Os ícones e as molduras são pintados por código em `systems/ui/ui_icons.gd`.
+
 ## Os três elementos
 
 | | **Raio** | **Fogo** | **Gelo** |

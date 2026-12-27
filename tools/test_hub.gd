@@ -76,6 +76,42 @@ func _run() -> void:
 		Input.action_release(t[2])
 		_check(player.global_position.z > float(t[4]), "%s segura o mago (z %.2f)" % [t[0], player.global_position.z])
 
+	# o portão: E abre as folhas e não solta a habilidade; longe dele, E volta a ser magia
+	var gate: Node3D = world.get_node("PortaoPartida")
+	var caster: ElementCaster = player.caster
+	caster.set_elements([&"gelo"])
+	var skill := caster.skill_id(&"e")
+	player.global_position = Vector3(0, 0, -10.6)
+	await _frames(5)
+	_check(gate.near and gate.openness() == 0.0, "portão: fechado, com o aviso da tecla")
+	await _press(KEY_E)
+	_check(not gate.near and gate.openness() > 0.0, "portão: E começa a abrir e o aviso some")
+	_check(caster.cooldown_left(skill) == 0.0, "portão: E não solta a habilidade ali")
+	await create_timer(1.5).timeout
+	_check(gate.openness() == 1.0, "portão: abre inteiro")
+	Input.action_press(&"move_up")
+	await create_timer(0.8).timeout
+	Input.action_release(&"move_up")
+	_check(player.global_position.z > -12.9 and current_scene == main, "portão: aberto, ainda segura o mago e nada começa")
+	player.global_position = Vector3(0, 0, 1.0)
+	await create_timer(1.6).timeout
+	_check(gate.openness() == 0.0 and not gate.near, "portão: fecha quando o mago vai embora")
+	await _press(KEY_E)
+	_check(caster.cooldown_left(skill) > 0.0, "longe do portão, E solta a habilidade")
+
+	# a barra: a de recarga desce, as prontas ficam erguidas, e há ícone para tudo
+	await create_timer(0.3).timeout
+	_check(main.element_hud._lift[&"e"] == 0.0 and main.element_hud._lift[&"q"] == 1.0, "barra: E em recarga embaixo, Q pronta em cima")
+	for id: StringName in Elements.COOLDOWNS.keys() + [&"mana", &"fogo", &"raio", &"gelo", &"plasma_ataque", &"vapor_ataque", &"tormenta_ataque"]:
+		_check(UiIcons.new().has_method("_" + id), "ícone de %s" % id)
+	# trocar uma das duas teclas não tira a outra, porque o portão divide a E
+	var old := InputSetup.save_path
+	InputSetup.save_path = "user://teste_portao.cfg"
+	var lost := InputSetup.set_binding(&"skill_e", 0, InputSetup.get_binding(&"skill_e", 0))
+	_check(lost.is_empty() and InputSetup.event_text(InputSetup.get_binding(&"start_game", 0)) == "E", "atalhos: portão e habilidade dividem a E")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(InputSetup.save_path))
+	InputSetup.save_path = old
+
 	# 3. o Cristal do Mago está escondido: não segura, não avisa, não abre
 	var crystal: Node3D = world.get_node("TreeCrystal")
 	_check(_closest(free, crystal.global_position) < 0.4, "nada invisível no lugar do cristal")
@@ -152,6 +188,16 @@ func _closest(free: Dictionary, at: Vector3) -> float:
 	for p: Vector3 in free.values():
 		best = minf(best, p.distance_to(at))
 	return best
+
+
+func _press(key: Key) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = down
+		Input.parse_input_event(event)
+		await _frames(3)
 
 
 func _check(ok: bool, what: String) -> void:

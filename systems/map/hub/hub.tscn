@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://entities/vendors/vendor.gd" id="6_vendor"]
 [ext_resource type="Script" path="res://systems/map/hub/mage_circle.gd" id="7_circle"]
 [ext_resource type="Script" path="res://systems/map/hub/dungeon_door.gd" id="8_door"]
+[ext_resource type="Script" path="res://systems/map/hub/start_gate.gd" id="9_gate"]
 
 [sub_resource type="Environment" id="Environment_hub"]
 background_mode = 1
@@ -86,6 +87,11 @@ player = NodePath("../Player")
 [node name="PortaCalabouco" type="Node3D" parent="." node_paths=PackedStringArray("player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 1)
 script = ExtResource("8_door")
+player = NodePath("../Player")
+
+[node name="PortaoPartida" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -13.3)
+script = ExtResource("9_gate")
 player = NodePath("../Player")
 
 [node name="TrainingDummy" type="StaticBody3D" parent="."]

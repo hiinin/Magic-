@@ -54,6 +54,7 @@ func _ready() -> void:
 	crystal_menu.basic_tree = basic_tree
 	add_child(crystal_menu)
 	element_hud.crystal = crystal_menu.crystal
+	element_hud.gate = world.get_node("PortaoPartida")
 
 
 func _unhandled_input(event: InputEvent) -> void:

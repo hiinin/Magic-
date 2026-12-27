@@ -263,36 +263,11 @@ func _pawn_corner(r: Node3D) -> void:
 
 
 # ---------------------------------------------------------------- portão
-# Onde a partida vai começar. Por enquanto só a porta: fechada, com luz na fresta.
+# Onde a partida vai começar. As folhas, que abrem, são do start_gate.gd.
 
 func _gate(r: Node3D) -> void:
 	var wide := 1.75
 	var spring := 2.1  # altura em que o arco começa
-	# folhas da porta, em madeira preta com ferragens
-	var door := PackedVector2Array([Vector2(-wide, 0), Vector2(-wide, spring)])
-	for i in 13:
-		var a := PI - PI * i / 12.0
-		door.append(Vector2(cos(a) * wide, spring + sin(a) * wide * 1.15))
-	door.append(Vector2(wide, 0))
-	_slab(r, Array(door), 0.2, Color("2a2030"), Vector3(0, 0, -0.1))
-	for i in 9:
-		var x := -1.56 + i * 0.39
-		if absf(x) < 0.1:
-			continue
-		var top := spring + sqrt(maxf(0.0, 1.0 - pow(x / wide, 2.0))) * wide * 1.15
-		_crate(r, Vector3(0.05, top - 0.1, 0.06), Vector3(x, top * 0.5, 0.03), INK)
-	for y: float in [0.55, 1.6, 2.65]:
-		for s: float in [-1.0, 1.0]:
-			_crate(r, Vector3(1.42, 0.16, 0.08), Vector3(0.88 * s, y, 0.05), IRON_LIGHT)
-			_spike(r, Vector3(0.3 * s, y, 0.09), Vector3(0.08 * s, y, 0.09), 0.09, IRON_LIGHT)
-			for k in 4:
-				_ball(r, Vector3((0.42 + k * 0.33) * s, y, 0.1), 0.05, BRASS)
-	# a fresta: o que está do outro lado
-	_crate(r, Vector3(0.1, spring + wide * 1.1, 0.06), Vector3(0, (spring + wide * 1.1) * 0.5, 0.06), Color("6a3cf0"), Vector3.ZERO, 1.4)
-	_crate(r, Vector3(0.045, spring + wide, 0.07), Vector3(0, (spring + wide) * 0.5, 0.07), Color("b89cff"), Vector3.ZERO, 1.3)
-	for s: float in [-1.0, 1.0]:  # argolas
-		_tube(r, [Vector3(0.34 * s, 1.36, 0.12), Vector3(0.22 * s, 1.2, 0.16), Vector3(0.34 * s, 1.04, 0.14), Vector3(0.46 * s, 1.2, 0.16), Vector3(0.34 * s, 1.36, 0.12)],
-				[0.035, 0.035, 0.035, 0.035, 0.035], BRASS, 5)
 	# dois arcos de pedra, um dentro do outro
 	for t: Array in [[wide + 0.2, 0.4, 0.5, 11, 0.1], [wide + 0.68, 0.56, 0.85, 13, -0.08]]:
 		var radius: float = t[0]
@@ -321,7 +296,6 @@ func _gate(r: Node3D) -> void:
 	for i in 3:
 		_crate(r, Vector3(4.2 + i * 0.7, 0.06, 0.6), Vector3(0, 0.15 - i * 0.05, 0.75 + i * 0.5), [STONE_LIGHT.darkened(0.1), STONE, STONE_DARK][i])
 	_block(r, Vector3(0, 0, -0.1), Vector3(6.0, 0, 1.0))
-	glow_light(r, Vector3(0, 1.5, 1.6), Color("a47cff"), 2.4, 5.5)
 	sparkles(r, Vector3(0, 1.2, 0.7), Vector3(1.0, 1.0, 0.3), [Color("b48cff"), Color("e8d8ff")], 18, 0.055, 3.0, 0.4)
 
 

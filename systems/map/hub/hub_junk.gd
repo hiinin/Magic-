@@ -81,8 +81,20 @@ func fill(room: Node3D) -> Array:
 	glow_light(room, Vector3(3.3, 2.4, -2.9), Color("ffc05a"), 1.8, 4.8)
 	glow_light(room, Vector3(3.2, 2.0, 3.0), Color("ffc870"), 1.5, 4.6)
 	glow_light(room, Vector3(-6.6, 2.3, 0.8), Color("ffc890"), 1.9, 5.5)
-	sparkles(room, Vector3(0, 1.3, 0.5), Vector3(3.6, 0.9, 3.6), [Color("ffd890"), Color("e0a850")], 26, 0.05, 5.0, 0.08)
+	_pollen(room)
 	return solid
+
+
+## Pólen que cai devagar do alto, na sala inteira, balançando um pouco.
+func _pollen(room: Node3D) -> void:
+	for t: Array in [[150, 0.07, 0.42], [70, 0.11, 0.6]]:  # o miúdo e o graúdo, que cai mais rápido
+		var p := sparkles(room, Vector3(0, 4.3, 0.6), Vector3(4.6, 1.2, 4.8), [Color("ffe27a"), Color("f2c04a")], t[0], t[1], 8.0, 0.0)
+		p.direction = Vector3.DOWN
+		p.spread = 16.0
+		p.initial_velocity_min = float(t[2]) * 0.7
+		p.initial_velocity_max = t[2]
+		p.tangential_accel_min = -0.03
+		p.tangential_accel_max = 0.03
 
 
 ## Ponto a `inset` blocos da parede, no ângulo dado (graus).

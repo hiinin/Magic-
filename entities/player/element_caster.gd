@@ -38,6 +38,9 @@ var elements: Array[StringName] = []
 ## Área a mais de um golpe só: 0.3 = 30% maior, por cima da área geral.
 var area_bonus := {}
 
+## Ação que manda na tecla agora (o portão): se ela foi apertada, nada de magia.
+var busy_action := &""
+
 var _cooldowns := {}
 var _shot := 0         # ataques já feitos com estes elementos
 var _orbit: OrbitShards
@@ -382,6 +385,8 @@ func _process(delta: float) -> void:
 		_slow_left -= delta
 		if _slow_left <= 0.0:
 			player.move_mult = 1.0
+	if busy_action != &"" and Input.is_action_just_pressed(busy_action):
+		return
 	for slot: StringName in SLOTS:
 		if Input.is_action_just_pressed(ACTIONS[slot]):
 			try_cast(slot)

@@ -8,20 +8,23 @@ com cada coisa no canto que você marcou, e o gamble numa sala separada.
 | No desenho | No jogo |
 |---|---|
 | Ferreiro, em cima à esquerda | Forja com a queda de lava e o titã |
-| Start game, em cima no meio | Portão de pedra com luz na fresta. **Ainda não abre** |
+| Start game, em cima no meio | Portão de pedra com luz na fresta. Perto dele aparece **E: Iniciar o jogo**; a tecla abre as duas folhas e mostra a passagem. **A partida ainda não começa**; ele fecha quando o mago vai embora |
 | NPC da árvore elemental, em cima à direita | A deusa, numa capela recuada: a ponta das janelas fica um pouco atrás do portão |
 | Dummy | Os seis bonecos de treino, embaixo à esquerda, perto dos braseiros |
 | Gamble, numa sala separada à esquerda | O calabouço da Morte, no fim de um corredor com porta |
-| Spawn, embaixo à direita | O círculo dos magos, com fachos de luz azul entrando na diagonal, de baixo à direita |
+| Spawn, embaixo à direita | O círculo dos magos, com onze fachos de luz azul, grossos e finos, entrando na diagonal, de baixo à direita |
 
 O **mercador** não estava no desenho: fica na **sala de tralhas**, no fim da
 passagem à direita, na frente das estantes. A sala é redonda, com parede curva.
 Os montes de coisas (baús, relógio, roda, livros, frascos) acompanham a parede
-inteira, e o meio fica livre para o mago.
+inteira, e o meio fica livre para o mago. Cai pólen amarelo do alto, devagar, na
+sala toda.
 A sala tem um filtro amarelado bem leve, que some na passagem. A força dele é
 `warm_amount` no nó `PixelCamera` de `hub.tscn` (0 desliga).
 
 ![A sala de tralhas](imagens/hub_tralhas.png)
+
+![O portão aberto](imagens/hub_portao_aberto.png)
 
 ## Os NPCs
 
