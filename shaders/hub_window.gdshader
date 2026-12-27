@@ -11,6 +11,8 @@ uniform vec4 core : source_color = vec4(0.72, 0.84, 1.0, 1.0);
 uniform vec2 panes = vec2(5.0, 12.0);
 uniform float energy = 1.2;
 uniform float seed = 0.0;
+uniform float fade = 0.0;        // facho: quanto do começo some aos poucos
+uniform float ray_energy = 1.0;
 
 void fragment() {
 	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -31,8 +33,9 @@ void fragment() {
 	} else {
 		float streak = value_noise(vec2(UV.x * 7.0 + seed, TIME * 0.12 + seed));
 		float a = (1.0 - abs(x)) * smoothstep(0.0, 0.25, y) * (0.35 + 0.65 * streak);
+		if (fade > 0.0) a *= smoothstep(0.0, fade, UV.y);
 		if (bayer4(t) > a * 0.62) discard;
-		ALBEDO = color.rgb;
+		ALBEDO = color.rgb * ray_energy;
 		ALPHA = 0.34;
 	}
 }

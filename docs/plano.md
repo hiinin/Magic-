@@ -140,7 +140,7 @@ magias e os números estão em [elementos.md](elementos.md).
 
 ## Árvore básica
 
-O cristal do lobby abre a escolha entre a árvore de elementos e a básica
+O cristal do lobby (escondido por enquanto) abre a escolha entre a árvore de elementos e a básica
 (movimento, tiro e destino). Os nós, o que já funciona e o que espera vida, almas e
 caça-níquel estão em [arvore-basica.md](arvore-basica.md).
 

@@ -33,9 +33,6 @@ const ACTIONS := [
 	{id = &"ultimate", name = "Suprema / Fusão", keys = [KEY_R], button = JOY_BUTTON_Y},
 	{id = &"interact", name = "Interagir (cristal)", keys = [KEY_F], button = JOY_BUTTON_B},
 	{id = &"elements_menu", name = "Árvore de elementos", keys = [KEY_TAB], button = JOY_BUTTON_BACK},
-	{id = &"element_1", name = "Ligar/desligar Raio", keys = [KEY_1]},
-	{id = &"element_2", name = "Ligar/desligar Fogo", keys = [KEY_2]},
-	{id = &"element_3", name = "Ligar/desligar Gelo", keys = [KEY_3]},
 	{id = &"toggle_fullscreen", name = "Tela cheia", keys = [KEY_F11]},
 ]
 

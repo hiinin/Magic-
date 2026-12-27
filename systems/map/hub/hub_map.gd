@@ -3,6 +3,7 @@ extends CaveMap
 ## Lobby em pedra escura, um salão só: forja, portão e deusa na parede do
 ## fundo, bonecos de treino no meio e o círculo onde os magos nascem embaixo à direita.
 ## À esquerda, um corredor com porta leva ao calabouço da Morte (a aposta).
+## À direita do mercador abre a sala de tralhas dele.
 ## Usa a grade, a colisão e as malhas da caverna; muda o desenho do mapa, os
 ## shaders e o que fica dentro.
 
@@ -21,6 +22,8 @@ const ROOMS := [
 ]
 ## Corredor até o calabouço: x, z, largura, profundidade.
 const CORRIDOR := Rect2(-23.0, -1.0, 10.0, 4.0)
+## Passagem à direita do mercador e a sala de tralhas no fim dela.
+const JUNK := [Rect2(15.0, -5.8, 13.0, 7.0), Rect2(21.0, -7.7, 7.6, 9.4)]
 ## A parede do fundo do calabouço é reta.
 const CELLS_Z := -3.0
 
@@ -38,12 +41,14 @@ func _generate() -> void:
 			var open := CORRIDOR.has_point(at)
 			for r: Array in ROOMS:
 				open = open or Vector2((p.x - r[0]) / r[2], (p.z - r[1]) / r[3]).length() < 1.0
+			for r: Rect2 in JUNK:
+				open = open or r.has_point(at)
 			if p.x < -20.0 and p.z < CELLS_Z:
 				open = false
 			# a capela da deusa: aberta por dentro, rocha encostada nos vitrais
 			if Geometry2D.is_point_in_polygon(at, inside):
 				open = true
-			elif p.z < -9.0 and Geometry2D.is_point_in_polygon(at, around):
+			elif p.z < HubProps.SANCTUARY.z + 0.2 and Geometry2D.is_point_in_polygon(at, around):
 				open = false
 			_grid[z * map_size.x + x] = 0 if open else 1
 	_keep_connected()

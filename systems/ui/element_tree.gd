@@ -31,10 +31,6 @@ func _input(event: InputEvent) -> void:
 			open()
 		return
 	super(event)
-	for action: StringName in ElementCaster.TOGGLES:
-		if event.is_action_pressed(action):
-			get_viewport().set_input_as_handled()
-			_toggle(ElementCaster.TOGGLES[action])
 
 
 func _toggle(element: StringName) -> void:
@@ -113,8 +109,7 @@ func _build() -> void:
 	for element: StringName in Elements.ORDER:
 		var x: float = COLUMN_X[element]
 		var color := Elements.color(element)
-		var index := Elements.ORDER.find(element) + 1
-		var column := _label(Vector2(x - 210, 842), Vector2(160, 36), "%s  [%d]" % [Elements.NAMES[element], index], 28, color)
+		var column := _label(Vector2(x - 210, 842), Vector2(160, 36), Elements.NAMES[element], 28, color)
 		column.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		for i in 8:
 			var data: Dictionary = Elements.NODES[element][i]

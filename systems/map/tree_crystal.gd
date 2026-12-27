@@ -4,6 +4,9 @@ extends StaticBody3D
 ## escolha das árvores (CrystalMenu). Aberto, a casca se separa em lascas e o
 ## núcleo aparece, com três gemas girando em volta.
 ##
+## Escondido (`visible` desligado na cena), ele some de vez: não segura o mago,
+## não avisa e não abre. Está assim por enquanto; ligar `visible` traz tudo de volta.
+##
 ## Roda mesmo com o jogo pausado: é assim que ele se abre atrás do menu.
 
 const TOON := preload("res://shaders/toon_char.gdshader")
@@ -36,6 +39,7 @@ var _shard_mats: Array[ShaderMaterial] = []
 var _core: MeshInstance3D
 var _gems: Array[MeshInstance3D] = []
 var _light: OmniLight3D
+var _col: CollisionShape3D
 
 
 func _ready() -> void:
@@ -48,6 +52,13 @@ func _ready() -> void:
 	_gems.clear()
 	_build()
 	_animate()
+	if not visibility_changed.is_connected(_block):
+		visibility_changed.connect(_block)
+	_block()
+
+
+func _block() -> void:
+	_col.set_deferred(&"disabled", not visible)
 
 
 func _process(delta: float) -> void:
@@ -88,13 +99,13 @@ func _animate() -> void:
 # ---------------------------------------------------------------- montagem
 
 func _build() -> void:
-	var col := CollisionShape3D.new()
+	_col = CollisionShape3D.new()
 	var shape := CylinderShape3D.new()
 	shape.radius = 0.48
 	shape.height = 1.8
-	col.shape = shape
-	col.position.y = 0.9
-	add_child(col)
+	_col.shape = shape
+	_col.position.y = 0.9
+	add_child(_col)
 
 	_ground_rune()
 	_base()

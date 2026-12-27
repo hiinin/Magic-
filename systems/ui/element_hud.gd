@@ -1,7 +1,6 @@
 class_name ElementHud
 extends CanvasLayer
-## Barra de baixo: os três elementos (1, 2, 3), o ataque, as habilidades
-## (Q, E, R) com a recarga e avisos curtos.
+## Barra de baixo: o ataque, as habilidades (Q, E, R) com a recarga e avisos curtos.
 
 const DESIGN := Vector2(1920, 1080)
 const SLOT := 92.0
@@ -62,16 +61,6 @@ func _draw_hud() -> void:
 	var caster := player.caster
 	var font := ThemeDB.fallback_font
 	var y := DESIGN.y - SLOT - 62.0
-
-	# elementos ligados
-	for i in Elements.ORDER.size():
-		var element := Elements.ORDER[i]
-		var rect := Rect2(560.0 + i * 74.0, y + 24.0, 64, 64)
-		var on := element in caster.elements
-		_box(rect, Elements.color(element) if on else FRAME, 0.95 if on else 0.6)
-		UiIcons.draw(_canvas, element, rect.position + Vector2(8, 8), 4.0, element, 1.0 if on else 0.4)
-		_label(font, _key(StringName("element_%d" % (i + 1))), Vector2(rect.position.x, rect.end.y + 24), 64, 20,
-				TEXT if on else MUTED)
 
 	# ataque + habilidades
 	var x := 830.0

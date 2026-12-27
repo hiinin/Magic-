@@ -140,17 +140,20 @@ func _test_hitches() -> void:
 
 func _test_base() -> void:
 	_check("há 6 bonecos para testar", dummies.size() == 6)
-	_check("teclas: Q, E, R, Tab e 1-3 padrão", _key(&"skill_q") == "Q" and _key(&"skill_e") == "E"
-			and _key(&"ultimate") == "R" and _key(&"elements_menu") == "Tab" and _key(&"element_3") == "3")
+	_check("teclas: Q, E, R e Tab padrão", _key(&"skill_q") == "Q" and _key(&"skill_e") == "E"
+			and _key(&"ultimate") == "R" and _key(&"elements_menu") == "Tab")
 	_check("começa sem elemento, com um cajado", caster.elements.is_empty() and player.model.staff_count() == 1)
 
-	# ---------------- selecionar e desselecionar pelas teclas
-	await _tap(&"element_2")
-	_check("tecla 2 liga o fogo", caster.elements == [Elements.FOGO])
-	await _tap(&"element_2")
-	_check("tecla 2 desliga o fogo", caster.elements.is_empty())
-	await _tap(&"element_1")
-	await _tap(&"element_3")
+	# ---------------- 1, 2 e 3 não escolhem mais nada
+	for key: Key in [KEY_1, KEY_2, KEY_3]:
+		await _press_key(key)
+	_check("1, 2 e 3 não ligam elemento", caster.elements.is_empty() and not InputMap.has_action(&"element_1"))
+	caster.toggle(Elements.FOGO)
+	_check("ligar o fogo", caster.elements == [Elements.FOGO])
+	caster.toggle(Elements.FOGO)
+	_check("desligar o fogo", caster.elements.is_empty())
+	caster.toggle(Elements.RAIO)
+	caster.toggle(Elements.GELO)
 	_check("dois elementos = dois cajados", caster.elements.size() == 2 and player.model.staff_count() == 2)
 	_check("terceiro elemento é recusado", not caster.toggle(Elements.FOGO) and caster.elements.size() == 2)
 	caster.set_elements([])
@@ -187,8 +190,7 @@ func _test_base() -> void:
 
 	# ---------------- teclado e mouse de verdade
 	await _reset([])
-	await _press_key(KEY_2)
-	_check("apertar a tecla 2 de verdade liga o fogo", caster.elements == [Elements.FOGO])
+	caster.set_elements([Elements.FOGO])
 	await _press_key(KEY_Q)
 	_check("apertar Q de verdade solta a Nova", caster.cooldown_left(&"fogo_q") > 0.0)
 	await _press_key(KEY_TAB)

@@ -53,7 +53,7 @@ func _init() -> void:
 
 func _process(_delta: float) -> void:
 	# mesmo pausado: com o jogo parado ninguém está "perto"
-	crystal.near = not get_tree().paused \
+	crystal.near = crystal.visible and not get_tree().paused \
 			and Combat.flat_distance(player.global_position, crystal.global_position) <= TreeCrystal.REACH
 
 

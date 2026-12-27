@@ -17,7 +17,6 @@ const ACTIONS := {&"q": &"skill_q", &"e": &"skill_e", &"r": &"ultimate"}
 ## Ids do ataque e do dash em area_of / area_bonus.
 const ATTACK := &"ataque"
 const DASH := &"dash"
-const TOGGLES := {&"element_1": Elements.RAIO, &"element_2": Elements.FOGO, &"element_3": Elements.GELO}
 
 ## O gesto de cada habilidade: crava o cajado (SLAM), empurra (THRUST) ou
 ## ergue os braços (CALL), e por quanto tempo segura a pose.
@@ -383,9 +382,6 @@ func _process(delta: float) -> void:
 		_slow_left -= delta
 		if _slow_left <= 0.0:
 			player.move_mult = 1.0
-	for action: StringName in TOGGLES:
-		if Input.is_action_just_pressed(action):
-			toggle(TOGGLES[action])
 	for slot: StringName in SLOTS:
 		if Input.is_action_just_pressed(ACTIONS[slot]):
 			try_cast(slot)

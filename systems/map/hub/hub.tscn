@@ -46,13 +46,13 @@ light_color = Color(0.86, 0.86, 1, 1)
 light_energy = 1.7
 omni_range = 7.0
 
-[node name="MageCircle" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+[node name="MageCircle" type="Node3D" parent="."]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 8.6, 0, 4.9)
 script = ExtResource("7_circle")
-player = NodePath("../Player")
 
 [node name="TreeCrystal" type="StaticBody3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 10.4, 0, -5.3)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 10.4, 0, -10.3)
+visible = false
 script = ExtResource("5_crystal")
 
 [node name="Ferreiro" type="StaticBody3D" parent="." node_paths=PackedStringArray("player")]
@@ -63,7 +63,7 @@ reach = 6.5
 player = NodePath("../Player")
 
 [node name="Deusa" type="StaticBody3D" parent="." node_paths=PackedStringArray("player")]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 10.4, 0, -9.8)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 10.4, 0, -14.8)
 script = ExtResource("6_vendor")
 kind = &"deusa"
 reach = 5.0
@@ -89,27 +89,27 @@ script = ExtResource("8_door")
 player = NodePath("../Player")
 
 [node name="TrainingDummy" type="StaticBody3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -1.2, 0, -2.9)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -7.2, 0, 3.3)
 script = ExtResource("4_dummy")
 
 [node name="TrainingDummy2" type="StaticBody3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 0.8, 0, -1.6)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -5.4, 0, 2.3)
 script = ExtResource("4_dummy")
 
 [node name="TrainingDummy3" type="StaticBody3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 1.9, 0, -3.6)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -3.4, 0, 3.1)
 script = ExtResource("4_dummy")
 
 [node name="TrainingDummy4" type="StaticBody3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 0.1, 0, -4.8)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -6.3, 0, 4.9)
 script = ExtResource("4_dummy")
 
 [node name="TrainingDummy5" type="StaticBody3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 2.7, 0, -0.6)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -4.7, 0, 4.2)
 script = ExtResource("4_dummy")
 
 [node name="TrainingDummy6" type="StaticBody3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -2.6, 0, -4.5)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -4.9, 0, 5.9)
 script = ExtResource("4_dummy")
 
 [node name="PixelCamera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]

@@ -10,9 +10,7 @@ efeitos, para testar. Ainda não há XP nem desbloqueio de nós.
 
 | Tecla | O que faz |
 |---|---|
-| **F** perto do cristal | Escolhe entre esta árvore e a [básica](arvore-basica.md) |
 | **Tab** | Abre esta árvore direto (pausa o jogo) |
-| **1 / 2 / 3** | Liga e desliga Raio / Fogo / Gelo |
 | **Clique** | Ataque (com 2 elementos, é outro) |
 | **Q / E** | Habilidades (com 2 elementos, são outras) |
 | **R** | Suprema (1 elemento) ou fusão (2 elementos) |

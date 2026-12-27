@@ -1,5 +1,8 @@
 # Cristal do Mago e árvore básica
 
+> **Escondido por enquanto.** O cristal saiu da vista no lobby, e com ele a única entrada da
+> árvore básica. Para voltar, ligue `visible` no nó `TreeCrystal` de `systems/map/hub/hub.tscn`.
+
 No lobby, aos pés da deusa, há um cristal. Perto dele, **F** abre a escolha entre duas árvores:
 
 - **Elementos:** o que o mago lança ([elementos.md](elementos.md)).

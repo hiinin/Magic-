@@ -9,13 +9,16 @@ com cada coisa no canto que você marcou, e o gamble numa sala separada.
 |---|---|
 | Ferreiro, em cima à esquerda | Forja com a queda de lava e o titã |
 | Start game, em cima no meio | Portão de pedra com luz na fresta. **Ainda não abre** |
-| NPC da árvore elemental, em cima à direita | A deusa, numa capela de cinco paredes altas, cada uma com um vitral jogando sol nela |
-| Dummy, no meio | Os seis bonecos de treino |
+| NPC da árvore elemental, em cima à direita | A deusa, numa capela recuada: a ponta das janelas fica um pouco atrás do portão |
+| Dummy | Os seis bonecos de treino, embaixo à esquerda, perto dos braseiros |
 | Gamble, numa sala separada à esquerda | O calabouço da Morte, no fim de um corredor com porta |
-| Spawn, embaixo à direita | O círculo dos magos: a estátua do mago em uso acende |
+| Spawn, embaixo à direita | O círculo dos magos, com uma claridade azul entrando pelo alto |
 
 O **mercador** não estava no desenho: ficou na parede da direita, entre a deusa
-e o spawn.
+e o spawn. À direita dele abre a **sala de tralhas**: um monte de coisas no meio
+(baú, relógio, roda, livros, frascos) e mais coisas encostadas nas paredes.
+
+![A sala de tralhas](imagens/hub_tralhas.png)
 
 ## Os NPCs
 
@@ -29,7 +32,8 @@ e o spawn.
 | **A Morte** | Cuida da aposta. Manto rasgado, foice e uma ampulheta na cintura. Três dados de osso giram na frente dela e, a cada 5 segundos, rolam e param |
 
 - **Sem interface por enquanto.** Eles só olham para o mago e reagem; nenhuma loja abre e não aparece placa com nome.
-- **O cristal das árvores continua funcionando** (F). Ele foi para os pés da deusa.
+- **O cristal das árvores está escondido por enquanto.** Não aparece, não segura o mago e não abre com F. Para trazer de volta, ligue `visible` no nó `TreeCrystal` de `hub.tscn`.
+- **As teclas 1, 2 e 3 saíram**, junto com os três quadrados da barra. Os elementos se escolhem só pela árvore (Tab).
 
 ## O calabouço
 
@@ -46,6 +50,7 @@ e o spawn.
 
 Não estavam no desenho, então saíram, mas o código está pronto para voltar:
 
+- **Estátuas dos magos:** saíram do círculo; estão no histórico do git, em `mage_circle.gd`.
 - **Fonte:** `systems/map/hub/fonte.gd` e `_fountain` em `hub_props.gd`.
 - **Escriba** (Grimório e conquistas): `kind = &"escriba"` em `vendor.gd` e `_library` em `hub_props.gd`.
 - **Placas com nome e fala:** `systems/map/hub/hub_labels.gd`.
@@ -67,6 +72,7 @@ Peguei o clima das referências, não os desenhos: nenhum modelo ou textura foi 
 |---|---|
 | NPCs | `entities/vendors/` |
 | Mapa, móveis, porta e círculo | `systems/map/hub/` |
+| Sala de tralhas | `systems/map/hub/hub_junk.gd` |
 | Posição de cada coisa | `systems/map/hub/hub.tscn` |
 | Refazer as fotos | `godot --path . --script res://tools/hub_sheet.gd` |
 | Teste | `godot --path . --script res://tools/test_hub.gd` |

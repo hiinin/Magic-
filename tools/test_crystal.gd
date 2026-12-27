@@ -59,6 +59,10 @@ func _run() -> void:
 	player = world.get_node("Player")
 	talents = player.talents
 	dummies = get_nodes_in_group(Combat.GROUP)
+	# chão aberto, para o teste não depender do mapa
+	var spots := [Vector3(-1.2, 0, -2.9), Vector3(0.8, 0, -1.6), Vector3(1.9, 0, -3.6), Vector3(0.1, 0, -4.8), Vector3(2.7, 0, -0.6), Vector3(-2.6, 0, -4.5)]
+	for i in dummies.size():
+		dummies[i].global_position = spots[i]
 
 	for part in (chosen if not chosen.is_empty() else PARTS):
 		lines.append("== " + part)
@@ -85,6 +89,8 @@ func _test_menu(crystal: Node3D) -> void:
 	await _shot("01_inicio")
 	await _press_key(KEY_F)
 	_check("longe do cristal, F não abre nada", not menu.is_open() and not paused)
+	_check("escondido no lobby, o cristal não avisa", not crystal.visible and not crystal.near)
+	crystal.visible = true  # o resto do teste é com ele ligado
 	# anda até ele e tromba: não atravessa
 	player.global_position = crystal.global_position + Vector3(0, 0, 2.6)
 	await _wait(0.2)

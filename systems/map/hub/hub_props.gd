@@ -14,11 +14,15 @@ const LEAF := Color("25493a")
 const LEAF_LIGHT := Color("3f7a58")
 const LILAC_GEM := Color("7a3fc4")
 
+const Junk := preload("res://systems/map/hub/hub_junk.gd")
+
 const FOUNTAIN_R := 2.95
-const SANCTUARY := Vector3(10.4, 0, -9.2)
+## Recuada: a frente da capela fica um pouco atrás do portão (z -13,3).
+const SANCTUARY := Vector3(10.4, 0, -14.2)
+const JUNK_ROOM := Vector3(24.6, 0, -2.2)
 ## Contorno da capela da deusa; as cinco primeiras arestas têm um vitral.
 const APSE := [Vector2(-6.0, 0.2), Vector2(-4.35, -2.66), Vector2(-1.65, -4.55), Vector2(1.65, -4.55), Vector2(4.35, -2.66), Vector2(6.0, 0.2),
-		Vector2(6.0, 3.0), Vector2(-6.0, 3.0)]
+		Vector2(6.0, 7.0), Vector2(-6.0, 7.0)]
 
 var _body: StaticBody3D
 var _rng := RandomNumberGenerator.new()
@@ -38,6 +42,9 @@ static func furnish() -> Node3D:
 	b._pawn_corner(b._spot(root, "CantoMercador", Vector3(14.4, 0, -2.4)))
 	b._corridor(b._spot(root, "Corredor", Vector3(-18.0, 0, 1.0)))
 	b._dungeon(b._spot(root, "Calabouco", Vector3(-28.0, 0, 1.0)))
+	var room := b._spot(root, "Bagunca", JUNK_ROOM)
+	for t: Array in Junk.new().fill(room):
+		b._round_block(room, t[0], t[1])
 	b._braziers(root)
 	merge(root)
 	return root
@@ -426,8 +433,8 @@ func _window(w: Node3D, high: float, seed_: float) -> void:
 
 
 ## Facho de luz de `from` até `to`, virado para a câmera; `a` e `b` são as meias
-## larguras no começo e no fim.
-func _ray(parent: Node3D, from: Vector3, to: Vector3, a: float, b: float, color: Color, seed_: float) -> void:
+## larguras no começo e no fim. `fade` apaga o começo aos poucos (0 = corte seco).
+func _ray(parent: Node3D, from: Vector3, to: Vector3, a: float, b: float, color: Color, seed_: float, fade := 0.0, energy := 1.0) -> void:
 	var side := (to - from).cross(Vector3(0, -0.766, -0.643)).normalized()
 	if side.x < 0.0:
 		side = -side
@@ -441,6 +448,8 @@ func _ray(parent: Node3D, from: Vector3, to: Vector3, a: float, b: float, color:
 	mat.shader = WINDOW
 	mat.set_shader_parameter("mode", 1)
 	mat.set_shader_parameter("color", color)
+	mat.set_shader_parameter("fade", fade)
+	mat.set_shader_parameter("ray_energy", energy)
 	mat.set_shader_parameter("seed", seed_)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -733,8 +742,9 @@ func _library(r: Node3D) -> void:
 
 func _braziers(root: Node3D) -> void:
 	var r := _spot(root, "Braseiros", Vector3.ZERO)
-	# luar sobre os bonecos, no meio do salão
+	# luar no meio do salão e sobre os bonecos
 	glow_light(r, Vector3(0.3, 4.2, -2.2), Color("a9b4f0"), 3.0, 8.5)
+	glow_light(r, Vector3(-5.3, 3.8, 3.6), Color("a9b4f0"), 1.8, 5.5)
 	for t: Array in [[-4.6, -7.6, 1.0], [4.6, -7.6, 1.0], [-10.6, 4.0, 1.0], [-3.4, 6.2, 1.0], [2.0, 6.6, 1.0], [11.0, -2.8, 0.8]]:
 		_brazier(r, Vector3(t[0], 0, t[1]), t[2])
 		_round_block(r, Vector3(t[0], 0, t[1]), 0.36)

@@ -30,6 +30,7 @@ func _run() -> void:
 	var dummy: TrainingDummy = world.get_node("TrainingDummy")
 	await _wait(1.0)
 	# chão aberto: onde ele nasce, as estátuas param o tiro
+	dummy.global_position = Vector3(-1.2, 0, -2.9)
 	player.global_position = dummy.global_position + Vector3(-2.5, 0, 2.5)
 	await _wait(0.2)
 

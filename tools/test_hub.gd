@@ -2,10 +2,11 @@ extends SceneTree
 ## Teste do lobby, no jogo de verdade (precisa de janela):
 ##   godot --path . --script res://tools/test_hub.gd
 ## Confere: dá para chegar em cada NPC e ele percebe o mago, o mercador abre o
-## casaco, a porta do calabouço abre e fecha, nada é atravessado, não há interface de loja, o cristal abre, a
-## estátua certa acende e o desempenho.
+## casaco, a porta do calabouço abre e fecha, nada é atravessado, não há interface de loja, o cristal está escondido, a
+## sala de tralhas é alcançável, a capela fica atrás do portão e o desempenho.
 
 const Vendor := preload("res://entities/vendors/vendor.gd")
+const HubProps := preload("res://systems/map/hub/hub_props.gd")
 const STEP := 0.4
 
 var _fails := 0
@@ -75,28 +76,26 @@ func _run() -> void:
 		Input.action_release(t[2])
 		_check(player.global_position.z > float(t[4]), "%s segura o mago (z %.2f)" % [t[0], player.global_position.z])
 
-	# 3. o Cristal do Mago abre no lobby novo
-	player.global_position = (world.get_node("TreeCrystal") as Node3D).global_position + Vector3(1.0, 0, 1.0)
+	# 3. o Cristal do Mago está escondido: não segura, não avisa, não abre
+	var crystal: Node3D = world.get_node("TreeCrystal")
+	_check(_closest(free, crystal.global_position) < 0.4, "nada invisível no lugar do cristal")
+	player.global_position = crystal.global_position
 	await _frames(10)
-	var menu: CanvasLayer = main.crystal_menu
-	_check(menu.crystal.near, "o cristal percebe o mago")
 	var press := InputEventAction.new()
 	press.action = &"interact"
 	press.pressed = true
 	Input.parse_input_event(press)
 	await _frames(5)
-	_check(menu.visible, "a tecla Interagir abre a escolha das árvores")
-	menu.close()
-	await _frames(5)
-	_check(not paused, "fechar devolve o jogo")
+	_check(not crystal.visible and not crystal.near and not main.crystal_menu.visible and not paused, "cristal escondido e F não abre nada")
 
-	# 4. a estátua do mago em uso acende
-	var circle: Node = world.get_node("MageCircle")
-	_check(circle.lit_kind() == &"velho", "sem elemento: Velho Errante aceso")
-	for t: Array in [[[&"fogo"], &"fogo"], [[&"gelo", &"raio"], &"tormenta"], [[&"raio", &"fogo"], &"plasma"], [[], &"velho"]]:
-		player.model.set_elements(t[0])
-		await _frames(3)
-		_check(circle.lit_kind() == t[1], "estátua acesa: %s" % t[1])
+	# 4. a sala de tralhas, os bonecos e a capela
+	for at: Vector3 in [Vector3(20.5, 0, -1.5), Vector3(24.6, 0, 0.6), Vector3(24.6, 0, -5.4), Vector3(27.2, 0, -5.0)]:
+		_check(_closest(free, at) < 0.9, "sala de tralhas: dá para andar em %s" % at)
+	_check(_closest(free, Vector3(24.6, 0, -2.2)) > 1.2, "o monte de tralhas é sólido")
+	for d: Node3D in get_nodes_in_group(Combat.GROUP):
+		_check(Vector2((d.global_position.x + 5.2) / 2.9, (d.global_position.z - 3.8) / 2.3).length() < 1.0, "%s: no lugar marcado" % d.name)
+	var front: float = HubProps.SANCTUARY.z + HubProps.APSE[0].y
+	_check(front < -13.3, "ponta das janelas (z %.1f) atrás do portão (z -13.3)" % front)
 
 	# 5. desempenho no meio do mapa
 	player.global_position = Vector3(0, 0, 1.0)
