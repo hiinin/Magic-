@@ -3,7 +3,7 @@ extends CaveMap
 ## Lobby em pedra escura, um salão só: forja, portão e deusa na parede do
 ## fundo, bonecos de treino no meio e o círculo onde os magos nascem embaixo à direita.
 ## À esquerda, um corredor com porta leva ao calabouço da Morte (a aposta).
-## À direita do mercador abre a sala de tralhas dele.
+## À direita, uma passagem leva à sala de tralhas, onde fica o mercador.
 ## Usa a grade, a colisão e as malhas da caverna; muda o desenho do mapa, os
 ## shaders e o que fica dentro.
 
@@ -16,14 +16,14 @@ const ROOMS := [
 	[0.0, -2.0, 15.0, 10.0],   # salão, com os bonecos no meio
 	[-10.4, -9.4, 5.9, 5.0],   # forja
 	[0.0, -11.4, 4.8, 3.6],    # portão
-	[14.6, -1.8, 4.5, 4.0],    # mercador
+	[14.6, -1.8, 4.5, 4.0],    # entrada da passagem do mercador
 	[-28.0, 1.0, 6.8, 6.2],    # calabouço
 	[8.6, 4.9, 6.2, 5.4],      # onde os magos nascem
 ]
 ## Corredor até o calabouço: x, z, largura, profundidade.
 const CORRIDOR := Rect2(-23.0, -1.0, 10.0, 4.0)
-## Passagem à direita do mercador e a sala de tralhas no fim dela.
-const JUNK := [Rect2(15.0, -5.8, 13.0, 7.0), Rect2(21.0, -7.7, 7.6, 9.4)]
+## Passagem até a sala de tralhas, e a sala: x 21 a 30, z -9 a 2.
+const JUNK := [Rect2(15.0, -5.8, 13.0, 7.0), Rect2(21.0, -8.8, 9.0, 10.6)]
 ## A parede do fundo do calabouço é reta.
 const CELLS_Z := -3.0
 

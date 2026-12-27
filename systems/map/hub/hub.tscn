@@ -70,10 +70,10 @@ reach = 5.0
 player = NodePath("../Player")
 
 [node name="Penhorista" type="StaticBody3D" parent="." node_paths=PackedStringArray("player")]
-transform = Transform3D(0.9703, 0, -0.2419, 0, 1, 0, 0.2419, 0, 0.9703, 14.4, 0, -2.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 0, -5.7)
 script = ExtResource("6_vendor")
 kind = &"penhorista"
-reach = 4.2
+reach = 5.2
 player = NodePath("../Player")
 
 [node name="Morte" type="StaticBody3D" parent="." node_paths=PackedStringArray("player")]
@@ -119,6 +119,8 @@ current = true
 size = 13.5
 far = 100.0
 script = ExtResource("3_cam")
+warm_zone = Rect2(20.5, -9.5, 10, 12)
+warm_amount = 1.0
 target = NodePath("../Player")
 
 [editable path="Player"]

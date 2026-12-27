@@ -10,7 +10,7 @@ const Vendor := preload("res://entities/vendors/vendor.gd")
 ## Onde o mago fica em cada foto: [arquivo, x, z, elementos].
 const STOPS := [
 	["hub_spawn", 8.6, 4.9, []], ["hub_portao", 0.6, -9.6, []], ["hub_deusa", 8.6, -12.0, []],
-	["hub_forja", -9.4, -5.9, []], ["hub_mercador", 15.6, 0.2, []], ["hub_tralhas", 23.4, 0.6, []], ["hub_calabouco", -25.6, 3.3, []], ["hub_corredor", -13.0, 1.4, []],
+	["hub_forja", -9.4, -5.9, []], ["hub_mercador", 25.0, -2.6, []], ["hub_tralhas", 25.5, -1.6, []], ["hub_passagem", 16.5, -1.6, []], ["hub_calabouco", -25.6, 3.3, []], ["hub_corredor", -13.0, 1.4, []],
 	["hub_bonecos", -2.6, 1.6, [&"raio", &"fogo"]],
 ]
 

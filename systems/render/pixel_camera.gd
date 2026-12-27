@@ -17,6 +17,9 @@ extends Camera3D
 ## Quanto maior, mais grudada no jogador.
 @export var follow_sharpness := 9.0
 @export var distance := 30.0
+## Pedaço do mapa (x, z) com um filtro amarelado de leve, e a força dele (0 desliga).
+@export var warm_zone := Rect2()
+@export var warm_amount := 0.0
 
 ## Resto da posição, em pixels do jogo (x para a direita, y para cima).
 var subpixel := Vector2.ZERO
@@ -109,6 +112,9 @@ func _add_outline() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/outline_post.gdshader")
 	mat.render_priority = Material.RENDER_PRIORITY_MIN
+	var middle := warm_zone.get_center()
+	mat.set_shader_parameter("warm_zone", Vector4(middle.x, middle.y, warm_zone.size.x * 0.5, warm_zone.size.y * 0.5))
+	mat.set_shader_parameter("warm_amount", warm_amount)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2.0, 2.0)
 	quad.material = mat

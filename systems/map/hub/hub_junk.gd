@@ -1,12 +1,46 @@
 extends "res://entities/vendors/sculpt.gd"
-## A sala de tralhas do mercador: um monte de coisas no meio e mais coisas
-## encostadas nas paredes. fill() monta tudo dentro de `room` e devolve o que é
-## sólido: [posição, raio].
+## A sala de tralhas do mercador: montes de coisas encostados em todas as
+## paredes e o meio livre, onde o mago anda. fill() monta tudo dentro de `room`
+## (x -4,5 a 4,5 e z -5,5 a 5,5; a passagem chega pela esquerda) e devolve o que
+## é sólido: [posição, raio].
 
 const CLOTH := [Color("6b2430"), Color("2f3f6e"), Color("4a2a5e"), Color("2c5a48"), Color("7a5a2a")]
 const GLOWS := [Color("59c0ff"), Color("ff6a4a"), Color("8affa0"), Color("c890ff"), Color("ffd04a")]
-## O monte: metade da largura, metade da profundidade e altura.
-const HEAP := Vector3(2.4, 1.25, 1.75)
+const SMALL := ["frasco", "livro", "cranio", "vaso", "moedas", "elmo", "lanterna", "livro", "frasco", "cristal", "pano", "moedas"]
+## Até onde uma peça pode ir sem entrar na parede.
+const INSIDE := Vector2(4.2, 5.1)
+## Os montes: [centro, metade do tamanho (x, altura, z), miudezas, peças grandes].
+## Peça grande: [o quê, x e z a partir do centro, giro, inclinação, tombo, tamanho].
+const MOUNDS := [
+	# canto do fundo à esquerda
+	[Vector3(-3.7, 0, -4.3), Vector3(1.35, 1.35, 1.35), 30, [
+		["relogio", -0.2, -0.5, 14.0, -4.0, 9.0, 1.15], ["bau", 0.35, 0.5, 20.0, 12.0, 0.0, 1.05], ["tapete", 0.0, 0.1, 0.0, 8.0, 12.0, 1.1],
+		["escudo", 0.8, 0.1, 18.0, -24.0, 0.0, 1.0], ["espada", 0.5, -0.2, 20.0, -10.0, -18.0, 1.2]]],
+	# canto do fundo à direita
+	[Vector3(3.6, 0, -4.2), Vector3(1.4, 1.5, 1.5), 32, [
+		["roda", 0.1, -0.5, -20.0, -12.0, 0.0, 1.25], ["globo", -0.5, 0.45, 0.0, 0.0, -12.0, 1.1], ["cadeira", 0.5, 0.3, -50.0, 26.0, 24.0, 1.0],
+		["quadro", -0.7, -0.4, 10.0, -14.0, 6.0, 1.0], ["bau", 0.3, 0.9, -28.0, 14.0, 0.0, 1.0]]],
+	# parede da direita, de ponta a ponta
+	[Vector3(4.0, 0, -0.6), Vector3(0.95, 1.05, 2.1), 34, [
+		["barril", 0.1, -1.1, 0.0, 0.0, 6.0, 1.15], ["quadro", -0.1, -0.2, -58.0, -12.0, 0.0, 1.0], ["caixa", -0.15, 0.7, 24.0, 6.0, -8.0, 1.05],
+		["espada", -0.3, 0.2, 40.0, 12.0, 16.0, 1.1], ["escudo", -0.3, 1.3, -40.0, -22.0, 0.0, 0.95]]],
+	# canto da frente à direita
+	[Vector3(3.7, 0, 3.5), Vector3(1.3, 0.95, 1.4), 28, [
+		["bau", -0.2, -0.2, -30.0, 10.0, 0.0, 1.15], ["barril", 0.45, -0.8, 0.0, 70.0, 20.0, 1.0], ["globo", 0.4, 0.5, 0.0, 0.0, 14.0, 0.9]]],
+	# parede da frente: baixo, para não tapar o mago
+	[Vector3(0.0, 0, 4.4), Vector3(2.7, 0.6, 0.75), 34, [
+		["caixa", -1.5, -0.1, 14.0, 0.0, 0.0, 0.8], ["tapete", 0.4, -0.1, 84.0, 88.0, 0.0, 0.95], ["caixa", 1.6, 0.0, -20.0, 8.0, 0.0, 0.75]]],
+	# dos dois lados da entrada
+	[Vector3(-3.7, 0, 3.8), Vector3(1.25, 0.85, 1.0), 24, [
+		["barril", -0.4, 0.0, 0.0, 0.0, -6.0, 1.0], ["cadeira", 0.4, -0.1, 40.0, 30.0, 34.0, 0.9], ["livros", 0.6, 0.5, 0.0, 0.0, 0.0, 1.0]]],
+	[Vector3(-4.3, 0, -2.2), Vector3(0.9, 0.95, 0.8), 18, [
+		["gaiola", 0.3, 0.1, 0.0, 0.0, 4.0, 1.05], ["caixa", -0.4, -0.1, 18.0, 0.0, 6.0, 0.95]]],
+	# a passagem, encostado nas duas paredes
+	[Vector3(-7.0, 0, -1.9), Vector3(1.6, 0.8, 0.65), 18, [
+		["caixa", -0.8, 0.0, -10.0, 0.0, 0.0, 1.1], ["barril", 0.2, 0.0, 0.0, 0.0, 0.0, 1.05], ["quadro", 1.0, 0.0, 6.0, -12.0, 0.0, 1.05]]],
+	[Vector3(-6.4, 0, 3.7), Vector3(1.5, 0.5, 0.6), 18, [
+		["tapete", -0.5, 0.0, 84.0, 88.0, 0.0, 0.95], ["escudo", 0.9, 0.0, 30.0, -60.0, 0.0, 0.95]]],
+]
 
 var _rng := RandomNumberGenerator.new()
 
@@ -14,68 +48,67 @@ var _rng := RandomNumberGenerator.new()
 func fill(room: Node3D) -> Array:
 	_rng.seed = 23
 	var solid := []
-	_heap(room)
-	for x: float in [-1.0, 0.0, 1.0]:
-		solid.append([Vector3(x, 0, 0), 1.35])
+	for m: Array in MOUNDS:
+		solid.append_array(_mound(room, m[0], m[1], m[2], m[3]))
 
-	# estante torta na parede do fundo
-	_shelf(room, Vector3(0.6, 0, -4.85))
-	for x: float in [-0.4, 0.6, 1.6]:
-		solid.append([Vector3(x, 0, -4.9), 0.5])
-	# pilhas encostadas: [o quê, x, z, giro, inclinação, tamanho, raio sólido]
+	# estantes tortas na parede do fundo, uma de cada lado do mercador
+	for x: float in [-1.35, 1.45]:
+		_shelf(room, Vector3(x, 0, -5.0))
+		for k: float in [-0.9, 0.0, 0.9]:
+			solid.append([Vector3(x + k, 0, -5.05), 0.5])
+	# em cima delas
+	for t: Array in [["bau", -2.0, 9.0, 0.8], ["vaso", -1.2, 0.0, 1.0], ["livros", -0.6, 0.0, 0.9], ["gaiola", 0.6, 0.0, 0.75], ["caixa", 1.5, -12.0, 0.75], ["elmo", 2.3, 16.0, 1.1]]:
+		_drop(room, t[0], Vector3(t[1], 1.9, -5.0), Vector3(0, t[2], 0), t[3])
+	# aos lados do mercador
+	for t: Array in [["barril", -2.0, -3.6, 0.0, 1.05, 0.36], ["caixa", 2.0, -3.7, 16.0, 0.95, 0.45], ["vaso", -1.45, -4.1, 0.0, 1.1, 0.0], ["livros", 1.4, -4.2, 0.0, 1.2, 0.0]]:
+		_drop(room, t[0], Vector3(t[1], 0, t[2]), Vector3(0, t[3], 0), t[4])
+		if t[5] > 0.0:
+			solid.append([Vector3(t[1], 0, t[2]), t[5]])
+	# o que escorregou dos montes: só na beira, o meio fica limpo
 	for t: Array in [
-		["caixa", -2.4, -4.5, 8.0, 0.0, 1.25, 0.55], ["caixa", -1.55, -4.7, -14.0, 0.0, 0.95, 0.45], ["bau", 3.0, -4.3, -24.0, 0.0, 1.1, 0.55],
-		["barril", 3.35, -2.9, 0.0, 0.0, 1.2, 0.4], ["barril", 3.45, -2.1, 0.0, 0.0, 1.0, 0.36], ["roda", 3.55, -0.9, -70.0, -14.0, 1.1, 0.4],
-		["vaso", 3.35, 0.7, 0.0, 0.0, 1.25, 0.34], ["vaso", 2.75, 1.6, 0.0, 0.0, 0.95, 0.3], ["caixa", 3.4, 2.2, 20.0, 0.0, 1.0, 0.5],
-		["gaiola", -2.7, -2.9, 0.0, 0.0, 1.1, 0.42], ["livros", -2.1, 2.6, 0.0, 0.0, 1.3, 0.34], ["elmo", 1.4, 2.9, 24.0, 0.0, 1.1, 0.0],
-		# a passagem até a sala, só pelos cantos
-		["caixa", -4.2, -2.6, -10.0, 0.0, 1.15, 0.52], ["barril", -5.1, -2.8, 0.0, 0.0, 1.1, 0.38], ["quadro", -6.3, -3.05, 0.0, -12.0, 1.2, 0.4],
-		["tapete", -5.2, 1.55, 84.0, 90.0, 1.0, 0.0], ["livros", -5.8, 1.35, 0.0, 0.0, 1.1, 0.3], ["escudo", -3.2, 1.9, 30.0, -70.0, 1.0, 0.0],
+		["moedas", -2.6, -2.5], ["livro", -2.9, -1.3], ["frasco", 2.7, -2.2], ["moedas", 2.75, 0.2], ["cranio", 2.6, 1.7], ["livro", 2.2, 2.7],
+		["moedas", 0.9, 3.3], ["frasco", -0.7, 3.4], ["cranio", -2.2, 3.2], ["frasco", -5.2, 2.9], ["livro", -5.3, -1.0], ["moedas", -7.7, 2.9],
 	]:
-		_drop(room, t[0], Vector3(t[1], 0, t[2]), Vector3(t[4], t[3], 0), t[5])
-		if t[6] > 0.0:
-			solid.append([Vector3(t[1], 0, t[2]), t[6]])
-	# miudezas soltas no chão
-	for t: Array in [
-		["cranio", -6.5, 1.6], ["frasco", -4.0, 0.6], ["moedas", -2.9, 1.2], ["espada", -5.8, -1.9], ["frasco", -3.4, -1.7], ["elmo", -2.6, -0.6],
-		["moedas", 1.8, 2.2], ["frasco", 0.2, 2.5], ["cranio", 2.6, -1.6], ["espada", 0.2, -2.7], ["moedas", -1.2, -2.6], ["frasco", 1.9, -3.6],
-		["livro", -0.9, 2.3], ["livro", 2.5, -3.5], ["cristal", -1.9, -3.5], ["cristal", 2.9, 0.0],
-	]:
-		var flat := 90.0 if t[0] == "espada" else 0.0
-		_drop(room, t[0], Vector3(t[1], 0.03, t[2]), Vector3(flat, _rng.randf_range(-180, 180), 0), 1.0)
+		_drop(room, t[0], Vector3(t[1], 0.03, t[2]), Vector3(0, _rng.randf_range(-180, 180), 0), 1.0)
 
-	for t: Array in [[-1.9, 0.74, -4.6, 0.2], [3.4, 0.78, -2.9, 0.18], [-4.2, 0.72, -2.6, 0.22], [3.4, 0.66, 2.2, 0.16]]:
+	for t: Array in [[-2.0, 0.72, -3.6, 0.2], [2.0, 0.58, -3.7, 0.22], [-1.3, 0.5, 4.2, 0.14], [-7.8, 0.68, -1.9, 0.2], [4.1, 1.7, -1.7, 0.16]]:
 		_candle(room, Vector3(t[0], t[1], t[2]), t[3])
-	glow_light(room, Vector3(0.0, 2.9, 1.9), Color("ffc890"), 2.6, 6.5)
-	glow_light(room, Vector3(0.8, 2.2, -3.3), Color("ffb070"), 1.9, 4.8)
-	glow_light(room, Vector3(-5.0, 2.2, 0.0), Color("c8a0ff"), 1.9, 5.5)
-	sparkles(room, Vector3(0, 1.4, 0), Vector3(2.4, 0.8, 1.8), [Color("ffd890"), Color("c890ff")], 18, 0.05, 4.0, 0.1)
+	glow_light(room, Vector3(0.0, 3.2, 1.2), Color("ffd684"), 2.6, 7.5)
+	glow_light(room, Vector3(-3.0, 2.4, -3.0), Color("ffc05a"), 1.8, 4.6)
+	glow_light(room, Vector3(3.0, 2.4, -2.6), Color("ffc05a"), 1.8, 4.6)
+	glow_light(room, Vector3(2.8, 2.0, 3.0), Color("ffc870"), 1.5, 4.2)
+	glow_light(room, Vector3(-6.4, 2.3, 0.8), Color("ffc890"), 1.9, 5.5)
+	sparkles(room, Vector3(0, 1.3, 0.5), Vector3(3.6, 0.9, 3.6), [Color("ffd890"), Color("e0a850")], 26, 0.05, 5.0, 0.08)
 	return solid
 
 
-## O monte: um miolo escuro coberto de coisas, das grandes para as pequenas.
-func _heap(room: Node3D) -> void:
-	_ball(room, Vector3(0, 0.0, 0), 1.0, INK.lightened(0.06), Vector3(HEAP.x * 0.86, HEAP.y * 0.82, HEAP.z * 0.86))
-	for t: Array in [
-		["relogio", -0.75, -0.55, 12.0, -6.0, -13.0, 1.15], ["roda", 1.25, -0.6, -24.0, -16.0, 0.0, 1.15], ["bau", 0.35, 0.85, -12.0, 14.0, 0.0, 1.15],
-		["tapete", 0.2, -0.3, 40.0, 58.0, 0.0, 1.15], ["cadeira", -1.45, 0.45, 60.0, 34.0, 38.0, 1.0], ["quadro", 0.55, -0.15, 8.0, -18.0, 7.0, 1.0],
-		["globo", -0.3, 0.35, 0.0, 0.0, -16.0, 1.1], ["escudo", 1.3, 0.55, 22.0, -28.0, 0.0, 1.15], ["barril", -1.75, -0.35, 0.0, 74.0, 20.0, 1.0],
-		["caixa", 1.85, 0.0, 30.0, 12.0, -14.0, 0.85], ["espada", -0.25, -0.1, 30.0, 14.0, 12.0, 1.25], ["espada", 0.95, 0.1, -20.0, -10.0, -24.0, 1.1],
-	]:
-		var at := _on_heap(Vector2(t[1], t[2]))
-		_drop(room, t[0], at, Vector3(t[4], t[3], t[5]), t[6])
-	var small := ["frasco", "livro", "cranio", "vaso", "moedas", "elmo", "lanterna", "livro", "frasco", "cristal", "pano", "moedas"]
-	for i in 60:
+## Um monte: miolo escuro coberto de coisas, das grandes para as pequenas.
+func _mound(room: Node3D, at: Vector3, half: Vector3, count: int, big: Array) -> Array:
+	_ball(room, at, 1.0, INK.lightened(0.06), Vector3(half.x * 0.86, half.y * 0.82, half.z * 0.86))
+	for t: Array in big:
+		_drop(room, t[0], _on_mound(at, half, Vector2(t[1], t[2])), Vector3(t[4], t[3], t[5]), t[6])
+	for i in count:
 		var a := i * 2.4
-		var k := sqrt((i + 0.5) / 60.0)
-		var at := _on_heap(Vector2(cos(a) * HEAP.x, sin(a) * HEAP.z) * k * 0.98)
+		var k := sqrt((i + 0.5) / count)
 		var lean := Vector3(sin(a) * 26.0 * k, _rng.randf_range(-180, 180), -cos(a) * 26.0 * k)
-		_drop(room, small[i % small.size()], at, lean, _rng.randf_range(0.85, 1.2))
+		_drop(room, SMALL[_rng.randi() % SMALL.size()], _on_mound(at, half, Vector2(cos(a) * half.x, sin(a) * half.z) * k * 0.98), lean, _rng.randf_range(0.85, 1.2))
+	# uma fila de círculos cobre o comprimento dele
+	var out := []
+	var thin := minf(half.x, half.z) * 0.88
+	var spare := Vector3(half.x - thin, 0, half.z - thin) * 0.92
+	var steps := ceili(spare.length() / thin) + 1
+	for i in steps:
+		out.append([at + spare * (0.0 if steps == 1 else lerpf(-1.0, 1.0, float(i) / (steps - 1))), thin])
+	return out
 
 
-func _on_heap(p: Vector2) -> Vector3:
-	var r := Vector2(p.x / HEAP.x, p.y / HEAP.z).length()
-	return Vector3(p.x, HEAP.y * 0.8 * sqrt(maxf(0.0, 1.0 - r * r)), p.y)
+## Ponto na superfície do monte, sem entrar na parede.
+func _on_mound(at: Vector3, half: Vector3, p: Vector2) -> Vector3:
+	var r := Vector2(p.x / half.x, p.y / half.z).length()
+	var x := at.x + p.x
+	if at.x > -4.5:
+		x = clampf(x, -INSIDE.x - 0.6, INSIDE.x)
+	return Vector3(x, half.y * 0.8 * sqrt(maxf(0.0, 1.0 - r * r)), clampf(at.z + p.y, -INSIDE.y, INSIDE.y))
 
 
 ## Monta uma peça e a passa para a sala já no lugar: sem junta sobrando, tudo da
@@ -197,15 +230,15 @@ func _globo(r: Node3D) -> void:
 
 ## Estante com o que coube nela.
 func _shelf(r: Node3D, at: Vector3) -> void:
-	for x: float in [-1.4, 0.0, 1.4]:
+	for x: float in [-1.3, 0.0, 1.3]:
 		_crate(r, Vector3(0.1, 1.9, 0.5), at + Vector3(x, 0.95, 0), WOOD_DARK)
-	_crate(r, Vector3(2.9, 1.8, 0.06), at + Vector3(0, 0.92, -0.24), INK)
+	_crate(r, Vector3(2.7, 1.8, 0.06), at + Vector3(0, 0.92, -0.24), INK)
 	for i in 3:
 		var y := 0.22 + i * 0.66
-		_crate(r, Vector3(2.96, 0.08, 0.56), at + Vector3(0, y, 0), WOOD, Vector3(0, 0, [0.0, 1.6, -1.2][i]))
+		_crate(r, Vector3(2.74, 0.08, 0.56), at + Vector3(0, y, 0), WOOD, Vector3(0, 0, [0.0, 1.6, -1.2][i]))
 		for k in 7:
 			var what: String = ["livro", "frasco", "vaso", "cranio", "livros", "frasco", "lanterna"][(k * 3 + i * 2) % 7]
-			_drop(r, what, at + Vector3(-1.2 + k * 0.4, y + 0.05, 0.06), Vector3(0, _rng.randf_range(-40, 40), 0), 0.72)
+			_drop(r, what, at + Vector3(-1.11 + k * 0.37, y + 0.05, 0.06), Vector3(0, _rng.randf_range(-40, 40), 0), 0.72)
 
 
 # ---------------------------------------------------------------- coisas pequenas

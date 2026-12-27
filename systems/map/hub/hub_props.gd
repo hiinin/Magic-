@@ -19,7 +19,8 @@ const Junk := preload("res://systems/map/hub/hub_junk.gd")
 const FOUNTAIN_R := 2.95
 ## Recuada: a frente da capela fica um pouco atrás do portão (z -13,3).
 const SANCTUARY := Vector3(10.4, 0, -14.2)
-const JUNK_ROOM := Vector3(24.6, 0, -2.2)
+## Meio da sala de tralhas; o mercador fica ao fundo dela, em (0, -2.2).
+const JUNK_ROOM := Vector3(25.5, 0, -3.5)
 ## Contorno da capela da deusa; as cinco primeiras arestas têm um vitral.
 const APSE := [Vector2(-6.0, 0.2), Vector2(-4.35, -2.66), Vector2(-1.65, -4.55), Vector2(1.65, -4.55), Vector2(4.35, -2.66), Vector2(6.0, 0.2),
 		Vector2(6.0, 7.0), Vector2(-6.0, 7.0)]
@@ -39,7 +40,7 @@ static func furnish() -> Node3D:
 	b._gate(b._spot(root, "Portao", Vector3(0, 0, -13.3)))
 	b._forge(b._spot(root, "Forja", Vector3(-10.4, 0, -10.2)))
 	b._sanctuary(b._spot(root, "Santuario", SANCTUARY))
-	b._pawn_corner(b._spot(root, "CantoMercador", Vector3(14.4, 0, -2.4)))
+	b._pawn_corner(b._spot(root, "CantoMercador", JUNK_ROOM + Vector3(0, 0, -2.0)))
 	b._corridor(b._spot(root, "Corredor", Vector3(-18.0, 0, 1.0)))
 	b._dungeon(b._spot(root, "Calabouco", Vector3(-28.0, 0, 1.0)))
 	var room := b._spot(root, "Bagunca", JUNK_ROOM)
@@ -235,8 +236,8 @@ func _fountain(r: Node3D) -> void:
 
 func _pawn_corner(r: Node3D) -> void:
 	# pano no chão com o que ele penhorou
-	decal(r, r.position, Vector3(0, 0, 1.35), Vector2(2.1, 0.95), 1, {base = Color("9a6ad8"), shade = Color("3a1c4e"),
-			glow = Color("6a3a8c")})
+	decal(r, r.position, Vector3(0, 0, 1.35), Vector2(2.1, 0.95), 1, {base = Color("a8743e"), shade = Color("4a1e3a"),
+			glow = Color("8a4a5c")})
 	var wares := [[-1.45, 1.3], [-0.95, 1.75], [-0.35, 1.5], [0.35, 1.8], [0.95, 1.45], [1.45, 1.6]]
 	for i in wares.size():
 		var at := Vector3(wares[i][0], 0.02, wares[i][1])
@@ -258,16 +259,7 @@ func _pawn_corner(r: Node3D) -> void:
 			5:
 				_ball(r, at + Vector3(0, 0.13, 0), 0.12, Color("59c0ff"), Vector3.ONE, 0.7)
 				_tube(r, [at, at + Vector3(0, 0.06, 0)], [0.12, 0.08], BRASS_DARK, 8)
-	for t: Array in [[-2.5, -0.9, 1.15], [-2.1, -1.6, 1.0], [2.6, -0.8, 1.1]]:
-		_barrel(r, Vector3(t[0], 0, t[1]), t[2])
-		_round_block(r, Vector3(t[0], 0, t[1]), 0.34)
-	_crate(r, Vector3(0.8, 0.7, 0.7), Vector3(2.0, 0.35, -1.6), WOOD, Vector3(0, 12, 0))
-	_crate(r, Vector3(0.84, 0.08, 0.74), Vector3(2.0, 0.6, -1.6), WOOD_DARK, Vector3(0, 12, 0))
-	_crate(r, Vector3(0.55, 0.45, 0.5), Vector3(1.95, 0.95, -1.6), Color("6e4a2c"), Vector3(0, -18, 0))
-	_block(r, Vector3(2.0, 0, -1.6), Vector3(0.9, 0, 0.8))
-	_candle(r, Vector3(-2.5, 0.74, -0.9), 0.2)
-	_candle(r, Vector3(2.6, 0.7, -0.75), 0.16)
-	glow_light(r, Vector3(0.2, 1.7, 1.7), Color("d8b0ff"), 1.7, 4.5)
+	glow_light(r, Vector3(0.2, 1.7, 1.7), Color("ffd48a"), 1.7, 4.5)
 
 
 # ---------------------------------------------------------------- portão

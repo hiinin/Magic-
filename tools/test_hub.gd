@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --path . --script res://tools/test_hub.gd
 ## Confere: dá para chegar em cada NPC e ele percebe o mago, o mercador abre o
 ## casaco, a porta do calabouço abre e fecha, nada é atravessado, não há interface de loja, o cristal está escondido, a
-## sala de tralhas é alcançável, a capela fica atrás do portão e o desempenho.
+## sala de tralhas tem o meio livre e montes sólidos nas paredes, a capela fica atrás do portão e o desempenho.
 
 const Vendor := preload("res://entities/vendors/vendor.gd")
 const HubProps := preload("res://systems/map/hub/hub_props.gd")
@@ -89,9 +89,13 @@ func _run() -> void:
 	_check(not crystal.visible and not crystal.near and not main.crystal_menu.visible and not paused, "cristal escondido e F não abre nada")
 
 	# 4. a sala de tralhas, os bonecos e a capela
-	for at: Vector3 in [Vector3(20.5, 0, -1.5), Vector3(24.6, 0, 0.6), Vector3(24.6, 0, -5.4), Vector3(27.2, 0, -5.0)]:
-		_check(_closest(free, at) < 0.9, "sala de tralhas: dá para andar em %s" % at)
-	_check(_closest(free, Vector3(24.6, 0, -2.2)) > 1.2, "o monte de tralhas é sólido")
+	for x: float in [18.5, 21.0, 23.5, 25.5, 27.5]:
+		for z: float in [-3.6, -2.2, -0.8]:
+			_check(_closest(free, Vector3(x, 0, z)) < 0.4, "sala de tralhas: meio livre em (%.1f, %.1f)" % [x, z])
+	for at: Vector3 in [Vector3(21.8, 0, -7.8), Vector3(29.2, 0, -7.6), Vector3(29.6, 0, -4.0), Vector3(29.2, 0, 0.2), Vector3(25.5, 0, 1.2), Vector3(21.8, 0, 0.5)]:
+		_check(_closest(free, at) > 0.6, "sala de tralhas: monte sólido na parede em %s" % at)
+	var seller: Vector3 = (world.get_node("Penhorista") as Node3D).global_position
+	_check(absf(seller.x - HubProps.JUNK_ROOM.x) < 0.5 and seller.z < HubProps.JUNK_ROOM.z, "o mercador fica na sala, de frente para o meio dela")
 	for d: Node3D in get_nodes_in_group(Combat.GROUP):
 		_check(Vector2((d.global_position.x + 5.2) / 2.9, (d.global_position.z - 3.8) / 2.3).length() < 1.0, "%s: no lugar marcado" % d.name)
 	var front: float = HubProps.SANCTUARY.z + HubProps.APSE[0].y

@@ -12,11 +12,13 @@ com cada coisa no canto que você marcou, e o gamble numa sala separada.
 | NPC da árvore elemental, em cima à direita | A deusa, numa capela recuada: a ponta das janelas fica um pouco atrás do portão |
 | Dummy | Os seis bonecos de treino, embaixo à esquerda, perto dos braseiros |
 | Gamble, numa sala separada à esquerda | O calabouço da Morte, no fim de um corredor com porta |
-| Spawn, embaixo à direita | O círculo dos magos, com uma claridade azul entrando pelo alto |
+| Spawn, embaixo à direita | O círculo dos magos, com fachos de luz azul entrando na diagonal, de baixo à direita |
 
-O **mercador** não estava no desenho: ficou na parede da direita, entre a deusa
-e o spawn. À direita dele abre a **sala de tralhas**: um monte de coisas no meio
-(baú, relógio, roda, livros, frascos) e mais coisas encostadas nas paredes.
+O **mercador** não estava no desenho: fica na **sala de tralhas**, no fim da
+passagem à direita, na frente das estantes. Os montes de coisas (baús, relógio,
+roda, livros, frascos) ocupam todas as paredes, e o meio fica livre para o mago.
+A sala tem um filtro amarelado bem leve, que some na passagem. A força dele é
+`warm_amount` no nó `PixelCamera` de `hub.tscn` (0 desliga).
 
 ![A sala de tralhas](imagens/hub_tralhas.png)
 
