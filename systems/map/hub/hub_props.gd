@@ -15,6 +15,7 @@ const LEAF_LIGHT := Color("3f7a58")
 const LILAC_GEM := Color("7a3fc4")
 
 const Junk := preload("res://systems/map/hub/hub_junk.gd")
+const ForgeWall := preload("res://systems/map/hub/hub_forge_wall.gd")
 
 const FOUNTAIN_R := 2.95
 ## Recuada: a frente da capela fica um pouco atrás do portão (z -13,3).
@@ -24,6 +25,8 @@ const JUNK_ROOM := Vector3(25.5, 0, -3.5)
 ## Contorno da capela da deusa; as cinco primeiras arestas têm um vitral.
 const APSE := [Vector2(-6.0, 0.2), Vector2(-4.35, -2.66), Vector2(-1.65, -4.55), Vector2(1.65, -4.55), Vector2(4.35, -2.66), Vector2(6.0, 0.2),
 		Vector2(6.0, 7.0), Vector2(-6.0, 7.0)]
+## A capela tem dois andares de vitrais: altura do vitral e da parede em cada um.
+const STOREYS := [[3.5, 4.45], [3.9, 5.0]]
 
 var _body: StaticBody3D
 var _rng := RandomNumberGenerator.new()
@@ -300,8 +303,8 @@ func _gate(r: Node3D) -> void:
 
 
 # ---------------------------------------------------------------- deusa
-# Uma capela funda na rocha: cinco paredes altas em volta dela, cada uma com um
-# vitral, todos jogando sol no mesmo ponto.
+# Uma capela funda na rocha: cinco paredes altas em volta dela, com dois andares
+# de vitrais, todos jogando sol no mesmo ponto.
 
 func _sanctuary(r: Node3D) -> void:
 	var her := Vector3(0, 0, -0.6)
@@ -312,28 +315,38 @@ func _sanctuary(r: Node3D) -> void:
 		var mid := (a + b) * 0.5
 		var w := _joint(r, Vector3(mid.x, 0, mid.y))
 		w.rotation.y = -(b - a).angle()
-		var high := [2.9, 3.4, 4.0, 3.4, 2.9][i] as float
 		var wide := a.distance_to(b)
-		_masonry(w, wide + 0.1, high + 1.0, [Rect2(-0.9, 0.4, 1.8, high - 0.3)])
-		_window(w, high, i * 7.0)
 		var cs := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
 		shape.size = Vector3(wide, 3.0, 1.2)
 		cs.shape = shape
 		cs.transform = Transform3D(w.basis, r.position + w.position + Vector3(0, 1.5, 0) - w.basis.z * 0.45)
 		_body.add_child(cs)
-		# o facho sai do vitral e cai sobre ela
-		_ray(r, w.position + w.basis * Vector3(0, high * 0.68, 0.2), her + Vector3(signf(mid.x) * 0.5, 0.05, 0.5), 0.62, 1.05, Color("ffd98a"), i * 3.0)
-	# pilares nas quinas, mais altos que a parede
+		var foot := 0.0
+		for k in STOREYS.size():
+			var glass: float = STOREYS[k][0]
+			var tall: float = STOREYS[k][1]
+			var storey := _joint(w, Vector3(0, foot, 0))
+			_masonry(storey, wide + 0.1, tall, [Rect2(-0.9, 0.4, 1.8, glass - 0.3)])
+			_window(storey, glass, i * 7.0 + k * 3.0)
+			if k > 0:
+				_ledge(storey, wide)
+			# os fachos saem dos vitrais e caem sobre ela; os do alto são mais finos
+			_ray(r, w.position + w.basis * Vector3(0, foot + glass * 0.68, 0.2), her + Vector3(signf(mid.x) * (0.5 - k * 0.3), 0.05 + k * 1.2, 0.5),
+					0.62 - k * 0.12, 1.05 - k * 0.45, Color("ffd98a"), i * 3.0 + k, 0.0, 1.0 - k * 0.25)
+			foot += tall
+	# pilares nas quinas, dos pés ao alto da parede, com um anel em cada andar
+	var top: float = STOREYS[0][1] + STOREYS[1][1] + 0.3
 	for i in 6:
 		var at := Vector3(APSE[i].x, 0, APSE[i].y)
-		var tall := [3.6, 4.4, 5.0, 5.0, 4.4, 3.6][i] as float
 		_tube(r, [at, at + Vector3(0, 0.3, 0)], [0.46, 0.4], STONE_DARK, 8)
-		_tube(r, [at + Vector3(0, 0.3, 0), at + Vector3(0, tall, 0)], [0.34, 0.3], STONE_LIGHT.darkened(0.1), 8)
-		_tube(r, [at + Vector3(0, tall, 0), at + Vector3(0, tall + 0.18, 0)], [0.34, 0.44], BRASS, 8)
-		_spike(r, at + Vector3(0, tall + 0.18, 0), at + Vector3(0, tall + 0.9, 0), 0.26, STONE_LIGHT)
+		_tube(r, [at + Vector3(0, 0.3, 0), at + Vector3(0, top, 0)], [0.34, 0.28], STONE_LIGHT.darkened(0.1), 8)
+		for y: float in [STOREYS[0][1] - 0.1, top]:
+			_tube(r, [at + Vector3(0, y, 0), at + Vector3(0, y + 0.18, 0)], [0.34, 0.44], BRASS, 8)
+		_spike(r, at + Vector3(0, top + 0.18, 0), at + Vector3(0, top + 0.9, 0), 0.26, STONE_LIGHT)
 		_round_block(r, at, 0.42)
-		_ivy(r, at + Vector3(0, 0.1, 0.25), at + Vector3(0, tall * 0.75, 0.25), 26, 0.22)
+		_ivy(r, at + Vector3(0, 0.1, 0.25), at + Vector3(0, 3.6, 0.25), 26, 0.22)
+		_ivy(r, at + Vector3(0, STOREYS[0][1] + 0.2, 0.25), at + Vector3(0, top - 1.0, 0.25), 16, 0.2)
 	# altar baixo atrás dela
 	for i in 3:
 		_tube(r, [her + Vector3(0, 0.05 * i, -0.1), her + Vector3(0, 0.05 * i + 0.06, -0.1)], [1.75 - i * 0.25, 1.7 - i * 0.25],
@@ -349,6 +362,8 @@ func _sanctuary(r: Node3D) -> void:
 		_candle(r, Vector3(t[0], 0, t[1]), t[2], 0.06)
 	glow_light(r, her + Vector3(0, 3.4, 0.9), Color("ffd890"), 1.7, 6.0, true)
 	glow_light(r, Vector3(0, 2.2, -2.6), Color("ffc870"), 2.4, 6.0)
+	for x: float in [-3.0, 3.0]:  # o andar de cima
+		glow_light(r, Vector3(x, 6.9, -1.4), Color("ffc870"), 2.6, 6.0)
 	sparkles(r, her + Vector3(0, 1.5, 0.3), Vector3(2.2, 1.3, 1.2), [Color("ffe9b0"), Color("ffc85a")], 34, 0.055, 4.5, 0.12)
 
 
@@ -371,6 +386,23 @@ func _masonry(w: Node3D, wide: float, high: float, holes: Array) -> void:
 					tones[_rng.randi() % 4])
 	_crate(w, Vector3(wide + 0.06, 0.16, 1.16), Vector3(0, high + 0.06, -0.5), STONE_LIGHT.darkened(0.1))
 	_crate(w, Vector3(wide, 0.06, 0.8), Vector3(0, high + 0.15, -0.6), STONE_DARK)
+
+
+## Beiral entre os andares: um balcão de pedra com friso de latão, hera caindo e
+## um lampião em cada ponta.
+func _ledge(w: Node3D, wide: float) -> void:
+	_crate(w, Vector3(wide, 0.26, 0.62), Vector3(0, 0.02, 0.16), STONE)
+	_crate(w, Vector3(wide, 0.09, 0.74), Vector3(0, 0.18, 0.18), STONE_LIGHT)
+	_crate(w, Vector3(wide - 0.5, 0.08, 0.05), Vector3(0, 0.0, 0.49), BRASS)
+	for i in 5:  # mãos-francesas
+		_crate(w, Vector3(0.14, 0.3, 0.34), Vector3((i - 2) * wide * 0.2, -0.22, 0.12), STONE_DARK.lightened(0.05))
+	for s: float in [-1.0, 1.0]:
+		var at := Vector3((wide * 0.5 - 0.42) * s, -0.1, 0.42)
+		_chain(w, at, at + Vector3(0, -0.42, 0), BRASS_DARK)
+		_crate(w, Vector3(0.17, 0.24, 0.17), at + Vector3(0, -0.56, 0), Color("ffb84a"), Vector3.ZERO, 1.2)
+		for y: float in [-0.42, -0.7]:
+			_crate(w, Vector3(0.23, 0.05, 0.23), at + Vector3(0, y, 0), BRASS_DARK)
+		_ivy(w, Vector3(0.5 * s, 0.2, 0.5), Vector3((wide * 0.5 - 0.1) * s, -0.1, 0.5), 9, 0.2)
 
 
 ## Vitral ogival com moldura de pedra, de frente para +Z.
@@ -448,18 +480,19 @@ func _forge(r: Node3D) -> void:
 	for i in 40:
 		var x := -5.2 + i * 0.27
 		var back := -3.5 + 0.16 * absf(x)
-		if absf(x - 2.3) < 1.0:
+		if absf(x - ForgeWall.FALL_X) < 1.0 or absf(x - ForgeWall.FURNACE.x) < 1.35:  # a queda e a fornalha
 			continue
 		var h := 1.7 + 1.2 * absf(sin(i * 2.7)) + (0.5 if absf(x) > 3.6 else 0.0)
 		_tube(r, [Vector3(x, 0, back - 0.2 * (i % 2)), Vector3(x + 0.04, h, back - 0.2 * (i % 2))], [0.22, 0.2], [Color("2a2530"), Color("382f3a"), INK][i % 3], 6)
-	# a queda de lava, de uma boca de pedra no alto
+	for t: Array in ForgeWall.new().raise(r):
+		_round_block(r, t[0], t[1])
+	# a queda de lava, da boca da cabeça de pedra até a poça
 	var fall := QuadMesh.new()
-	fall.size = Vector2(1.7, 4.0)
+	fall.size = Vector2(1.5, ForgeWall.MOUTH_Y)
 	var mi := _liquid(r, fall, 2, 3.0, [Color("b82c0a"), Color("ff6414"), Color("ffc040")], 1.35)
-	mi.position = Vector3(2.3, 2.0, -2.95)
+	mi.position = Vector3(ForgeWall.FALL_X, ForgeWall.MOUTH_Y * 0.5, -2.95)
 	for s: float in [-1.0, 1.0]:
-		_tube(r, [Vector3(2.3 + 1.0 * s, 0, -3.1), Vector3(2.3 + 0.95 * s, 3.7, -3.1)], [0.3, 0.24], INK.lightened(0.08), 7)
-	_tube(r, [Vector3(1.1, 4.0, -3.0), Vector3(2.3, 4.25, -2.95), Vector3(3.5, 4.0, -3.0)], [0.22, 0.34, 0.22], Color("382f3a"), 7)
+		_tube(r, [Vector3(2.3 + 1.0 * s, 0, -3.1), Vector3(2.3 + 0.95 * s, ForgeWall.MOUTH_Y, -3.1)], [0.32, 0.24], INK.lightened(0.08), 7)
 	for t: Array in [[1.35, 0.62, 0.2, "e8480e"], [1.05, 0.46, 0.26, "ff9a2a"]]:  # onde ela bate, a lava se junta
 		_ball(r, Vector3(2.3, 0.0, -2.75), 1.0, Color(t[3]), Vector3(t[0], t[2], t[1]), 1.1)
 	glow_light(r, Vector3(2.3, 1.6, -1.7), Color("ff7a2a"), 3.4, 6.5)

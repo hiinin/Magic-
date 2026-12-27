@@ -39,6 +39,13 @@ const MOUNDS := [
 	[129.0, 1.05, Vector3(1.4, 0.85, 0.95), 38, [
 		["barril", 0.4, 0.0, 0.0, 0.0, -6.0, 1.0], ["cadeira", -0.4, 0.2, 40.0, 30.0, 34.0, 0.9], ["livros", -0.6, 0.6, 0.0, 0.0, 0.0, 1.0]]],
 ]
+## Estantes altas em volta do fundo, coladas na parede: ângulo de cada quina e a
+## altura do vão entre uma quina e a seguinte. Cada andar tem ROW de altura.
+const CASES := [[-161.0, 5.6], [-138.0, 6.4], [-114.0, 7.2], [-90.0, 7.2], [-66.0, 6.4], [-42.0, 5.6], [-19.0, 0.0]]
+const ROW := 0.8
+## O que cabe numa prateleira: [o quê, largura, tamanho].
+const WARES := [["fileira", 0.86, 1.0], ["frasco", 0.3, 1.0], ["vaso", 0.46, 0.95], ["cranio", 0.36, 1.0], ["livros", 0.48, 0.85], ["fileira", 0.86, 1.0], ["lanterna", 0.32, 1.0],
+		["elmo", 0.5, 0.95], ["frasco", 0.28, 0.85], ["moedas", 0.5, 1.2], ["gaiola", 0.5, 0.66], ["cristal", 0.38, 1.1], ["globo", 0.5, 0.62], ["cofre", 0.56, 1.0], ["rolos", 0.6, 1.0], ["frasco", 0.3, 1.1]]
 
 var _rng := RandomNumberGenerator.new()
 
@@ -49,18 +56,7 @@ func fill(room: Node3D) -> Array:
 	for m: Array in MOUNDS:
 		solid.append_array(_mound(room, m[0], m[1], m[2], m[3], m[4]))
 
-	# estantes tortas no fundo, uma de cada lado do mercador, viradas para o meio
-	var tops := [["bau", -0.7, 9.0, 0.8], ["vaso", 0.1, 0.0, 1.0], ["livros", 0.8, 0.0, 0.9], ["gaiola", -0.8, 0.0, 0.75], ["caixa", 0.1, -12.0, 0.75], ["elmo", 0.9, 16.0, 1.1]]
-	for i in 2:
-		var side := -1.0 if i == 0 else 1.0
-		var spot := Node3D.new()
-		_shelf(spot, Vector3.ZERO)
-		for t: Array in tops.slice(i * 3, i * 3 + 3):
-			_drop(spot, t[0], Vector3(t[1], 1.9, 0), Vector3(0, t[2], 0), t[3])
-		var place := Transform3D(Basis(Vector3.UP, deg_to_rad(-13.0 * side)), Vector3(1.46 * side, 0, -5.4))
-		_move_in(room, spot, place)
-		for k: float in [-0.9, 0.0, 0.9]:
-			solid.append([place * Vector3(k, 0, 0), 0.5])
+	solid.append_array(_cases(room))
 	# aos lados do mercador
 	for t: Array in [["barril", -2.0, -3.6, 0.0, 1.05, 0.36], ["caixa", 2.0, -3.7, 16.0, 0.95, 0.45], ["vaso", -1.45, -4.3, 0.0, 1.1, 0.0], ["livros", 1.4, -4.4, 0.0, 1.2, 0.0],
 			# na passagem, só de um lado e do outro
@@ -81,6 +77,9 @@ func fill(room: Node3D) -> Array:
 	glow_light(room, Vector3(3.3, 2.4, -2.9), Color("ffc05a"), 1.8, 4.8)
 	glow_light(room, Vector3(3.2, 2.0, 3.0), Color("ffc870"), 1.5, 4.6)
 	glow_light(room, Vector3(-6.6, 2.3, 0.8), Color("ffc890"), 1.9, 5.5)
+	# as estantes, do meio para cima
+	for t: Array in [[-3.6, 4.4, -2.6], [0.0, 5.0, -3.4], [3.6, 4.4, -2.6]]:
+		glow_light(room, Vector3(t[0], t[1], t[2]), Color("ffc468"), 2.3, 5.2)
 	_pollen(room)
 	return solid
 
@@ -256,17 +255,62 @@ func _globo(r: Node3D) -> void:
 	_tube(r, [Vector3(0, 0.22, 0), Vector3(-0.35, 0.56, 0), Vector3(0, 0.9, 0)], [0.03, 0.03, 0.03], BRASS, 5)
 
 
-## Estante com o que coube nela.
-func _shelf(r: Node3D, at: Vector3) -> void:
-	for x: float in [-1.3, 0.0, 1.3]:
-		_crate(r, Vector3(0.1, 1.9, 0.5), at + Vector3(x, 0.95, 0), WOOD_DARK)
-	_crate(r, Vector3(2.7, 1.8, 0.06), at + Vector3(0, 0.92, -0.24), INK)
-	for i in 3:
-		var y := 0.22 + i * 0.66
-		_crate(r, Vector3(2.74, 0.08, 0.56), at + Vector3(0, y, 0), WOOD, Vector3(0, 0, [0.0, 1.6, -1.2][i]))
-		for k in 7:
-			var what: String = ["livro", "frasco", "vaso", "cranio", "livros", "frasco", "lanterna"][(k * 3 + i * 2) % 7]
-			_drop(r, what, at + Vector3(-1.11 + k * 0.37, y + 0.05, 0.06), Vector3(0, _rng.randf_range(-40, 40), 0), 0.72)
+## As estantes altas: um vão entre cada duas quinas, virado para o meio da sala.
+func _cases(room: Node3D) -> Array:
+	var solid := []
+	var tops := [["bau", 0.95], ["globo", 1.1], ["caixa", 0.9], ["gaiola", 1.0], ["elmo", 1.3], ["vaso", 1.3], ["livros", 1.2], ["caixa", 0.75]]
+	var n := 0
+	for i in CASES.size() - 1:
+		var a := rim(CASES[i][0], 0.12)
+		var b := rim(CASES[i + 1][0], 0.12)
+		var wide := a.distance_to(b)
+		var place := Transform3D(Basis(Vector3.UP, -Vector2(b.x - a.x, b.z - a.z).angle()), (a + b) * 0.5)
+		var high: float = CASES[i][1]
+		var spot := Node3D.new()
+		_case(spot, wide, high, 0 if i in [2, 3] else 2)
+		for k in 2:  # em cima, o que não coube
+			_drop(spot, tops[n][0], Vector3((k - 0.5) * wide * 0.46, high + 0.12, 0), Vector3(0, _rng.randf_range(-22, 22), 0), tops[n][1])
+			n = (n + 1) % tops.size()
+		_move_in(room, spot, place)
+		for k: float in [-0.33, 0.0, 0.33]:
+			solid.append([place * Vector3(k * wide, 0, 0), 0.42])
+	# escada encostada, para alcançar o alto
+	var ladder := Node3D.new()
+	for s: float in [-1.0, 1.0]:
+		_tube(ladder, [Vector3(0.26 * s, 0, 0), Vector3(0.22 * s, 6.3, 0)], [0.05, 0.045], WOOD.lightened(0.12), 5)
+	for k in 15:
+		_crate(ladder, Vector3(0.5, 0.06, 0.08), Vector3(0, 0.3 + k * 0.41, 0), WOOD.lightened(0.05))
+	_move_in(room, ladder, Transform3D(Basis.from_euler(Vector3(-0.1, 0.42, 0.03)), rim(-122.0, 1.0)))
+	return solid
+
+
+## Um vão de estante, com a frente em +Z. As fileiras abaixo de `first` ficam
+## vazias: os montes de tralha tapam.
+func _case(r: Node3D, wide: float, high: float, first: int) -> void:
+	_crate(r, Vector3(wide, high, 0.06), Vector3(0, high * 0.5, -0.24), Color("1d1216"))
+	for s: float in [-1.0, 1.0]:
+		_crate(r, Vector3(0.13, high + 0.1, 0.62), Vector3((wide * 0.5 - 0.03) * s, high * 0.5, 0), WOOD_DARK)
+		_crate(r, Vector3(0.17, high + 0.1, 0.05), Vector3((wide * 0.5 - 0.03) * s, high * 0.5, 0.32), WOOD)
+	_crate(r, Vector3(wide + 0.16, 0.14, 0.74), Vector3(0, high + 0.04, 0.02), WOOD)
+	_crate(r, Vector3(wide + 0.1, 0.05, 0.05), Vector3(0, high - 0.05, 0.38), BRASS_DARK)
+	for row in int(high / ROW):
+		var y := row * ROW + 0.08
+		var tilt := _rng.randf_range(-1.3, 1.3)
+		_crate(r, Vector3(wide - 0.08, 0.08, 0.58), Vector3(0, y, 0.01), WOOD, Vector3(0, 0, tilt))
+		_crate(r, Vector3(wide - 0.12, 0.03, 0.03), Vector3(0, y + 0.03, 0.31), WOOD.lightened(0.2), Vector3(0, 0, tilt))
+		if row < first:
+			continue
+		var x := -wide * 0.5 + 0.12
+		var i := _rng.randi() % WARES.size()
+		while true:
+			var ware: Array = WARES[i % WARES.size()]
+			i += 1 + _rng.randi() % 4
+			if x + float(ware[1]) > wide * 0.5 - 0.08:
+				break
+			var at := Vector3(x + float(ware[1]) * 0.5, y + 0.05, 0.08)
+			at.y += tan(deg_to_rad(tilt)) * at.x
+			_drop(r, ware[0], at, Vector3(0, _rng.randf_range(-9, 9) if ware[0] in ["fileira", "rolos"] else _rng.randf_range(-35, 35), 0), ware[2])
+			x += float(ware[1]) + _rng.randf_range(0.0, 0.07)
 
 
 # ---------------------------------------------------------------- coisas pequenas
@@ -281,6 +325,38 @@ func _livros(r: Node3D) -> void:
 		var turn := Vector3(0, _rng.randf_range(-35, 35), 0)
 		_crate(r, Vector3(0.42, 0.11, 0.3), Vector3(0, 0.055 + i * 0.115, 0), CLOTH[(i * 2) % 5], turn)
 		_crate(r, Vector3(0.39, 0.07, 0.315), Vector3(0, 0.055 + i * 0.115, 0), Color("cdbf98"), turn)
+
+
+## Livros em pé, lado a lado, com um tombado no fim.
+func _fileira(r: Node3D) -> void:
+	var x := -0.4
+	while x < 0.24:
+		var w := _rng.randf_range(0.08, 0.14)
+		var h := _rng.randf_range(0.38, 0.56)
+		var col := _pick(CLOTH).lightened(0.08)
+		_crate(r, Vector3(w - 0.012, h, 0.32), Vector3(x + w * 0.5, h * 0.5, 0), col)
+		if h > 0.44:
+			_crate(r, Vector3(w, 0.04, 0.325), Vector3(x + w * 0.5, h * 0.75, 0), BRASS)
+		x += w
+	_crate(r, Vector3(0.1, 0.46, 0.3), Vector3(x + 0.12, 0.23, 0), _pick(CLOTH), Vector3(0, 0, 20))
+
+
+## Cofrinho de ferro com fecho de latão.
+func _cofre(r: Node3D) -> void:
+	_crate(r, Vector3(0.48, 0.26, 0.34), Vector3(0, 0.13, 0), WOOD.lightened(0.06))
+	_crate(r, Vector3(0.5, 0.14, 0.36), Vector3(0, 0.32, 0), WOOD_DARK)
+	for x: float in [-0.17, 0.17]:
+		_crate(r, Vector3(0.06, 0.4, 0.38), Vector3(x, 0.2, 0), BRASS)
+	_crate(r, Vector3(0.1, 0.12, 0.05), Vector3(0, 0.24, 0.19), Color("e0a83a"), Vector3.ZERO, 0.25)
+
+
+## Mapas enrolados, empilhados de ponta para fora.
+func _rolos(r: Node3D) -> void:
+	for t: Array in [[-0.18, 0.08], [0.0, 0.08], [0.18, 0.08], [-0.09, 0.23], [0.09, 0.23], [0.0, 0.38]]:
+		var at := Vector3(t[0], t[1], 0)
+		_tube(r, [at + Vector3(0, 0, -0.15), at + Vector3(0, 0, 0.2)], [0.085, 0.085], Color("cdbf98"), 7)
+		_tube(r, [at + Vector3(0, 0, 0.0), at + Vector3(0, 0, 0.07)], [0.092, 0.092], _pick(CLOTH), 7)
+		_ball(r, at + Vector3(0, 0, 0.2), 0.045, INK, Vector3(1, 1, 0.3))
 
 
 func _frasco(r: Node3D) -> void:

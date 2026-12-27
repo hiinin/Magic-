@@ -7,22 +7,30 @@ com cada coisa no canto que você marcou, e o gamble numa sala separada.
 
 | No desenho | No jogo |
 |---|---|
-| Ferreiro, em cima à esquerda | Forja com a queda de lava e o titã |
+| Ferreiro, em cima à esquerda | Forja com o titã. Atrás dele sobe um paredão de basalto com a fornalha acesa, uma cabeça de pedra que cospe a lava, engrenagens, chaminés e armas gigantes penduradas |
 | Start game, em cima no meio | Portão de pedra com luz na fresta. Perto dele aparece **E: Iniciar o jogo**; a tecla abre as duas folhas e mostra a passagem. **A partida ainda não começa**; ele fecha quando o mago vai embora |
-| NPC da árvore elemental, em cima à direita | A deusa, numa capela recuada: a ponta das janelas fica um pouco atrás do portão |
+| NPC da árvore elemental, em cima à direita | A deusa, numa capela recuada com **dois andares de vitrais**, separados por um balcão com lampiões e hera: a ponta das janelas fica um pouco atrás do portão |
 | Dummy | Os seis bonecos de treino, embaixo à esquerda, perto dos braseiros |
 | Gamble, numa sala separada à esquerda | O calabouço da Morte, no fim de um corredor com porta |
 | Spawn, embaixo à direita | O círculo dos magos, com onze fachos de luz azul, grossos e finos, entrando na diagonal, de baixo à direita |
 
 O **mercador** não estava no desenho: fica na **sala de tralhas**, no fim da
 passagem à direita, na frente das estantes. A sala é redonda, com parede curva.
+As estantes acompanham o fundo da sala, da entrada até a direita, com até nove
+prateleiras cheias e uma escada encostada.
 Os montes de coisas (baús, relógio, roda, livros, frascos) acompanham a parede
 inteira, e o meio fica livre para o mago. Cai pólen amarelo do alto, devagar, na
 sala toda.
 A sala tem um filtro amarelado bem leve, que some na passagem. A força dele é
 `warm_amount` no nó `PixelCamera` de `hub.tscn` (0 desliga).
 
+![As estantes do mercador](imagens/hub_mercador.png)
+
 ![A sala de tralhas](imagens/hub_tralhas.png)
+
+![A capela da deusa](imagens/hub_deusa.png)
+
+![A forja](imagens/hub_forja.png)
 
 ![O portão aberto](imagens/hub_portao_aberto.png)
 
@@ -78,7 +86,9 @@ Peguei o clima das referências, não os desenhos: nenhum modelo ou textura foi 
 |---|---|
 | NPCs | `entities/vendors/` |
 | Mapa, móveis, porta e círculo | `systems/map/hub/` |
-| Sala de tralhas | `systems/map/hub/hub_junk.gd` |
+| Sala de tralhas e estantes | `systems/map/hub/hub_junk.gd` |
+| O alto da forja | `systems/map/hub/hub_forge_wall.gd` |
+| Andares da capela | `STOREYS` em `systems/map/hub/hub_props.gd` |
 | Posição de cada coisa | `systems/map/hub/hub.tscn` |
 | Refazer as fotos | `godot --path . --script res://tools/hub_sheet.gd` |
 | Teste | `godot --path . --script res://tools/test_hub.gd` |

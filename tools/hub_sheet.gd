@@ -9,8 +9,8 @@ const VendorModels := preload("res://entities/vendors/vendor_models.gd")
 const Vendor := preload("res://entities/vendors/vendor.gd")
 ## Onde o mago fica em cada foto: [arquivo, x, z, elementos].
 const STOPS := [
-	["hub_spawn", 8.6, 4.9, []], ["hub_portao", 0.6, -9.6, []], ["hub_deusa", 8.6, -12.0, []],
-	["hub_forja", -9.4, -5.9, []], ["hub_mercador", 25.0, -2.6, []], ["hub_tralhas", 25.5, -1.6, []], ["hub_passagem", 16.5, -1.6, []], ["hub_calabouco", -25.6, 3.3, []], ["hub_corredor", -13.0, 1.4, []],
+	["hub_spawn", 8.6, 4.9, []], ["hub_portao", 0.6, -9.6, []], ["hub_deusa", 7.9, -16.6, []],
+	["hub_forja", -5.6, -11.2, []], ["hub_mercador", 26.8, -6.2, []], ["hub_tralhas", 25.5, -1.6, []], ["hub_passagem", 16.5, -1.6, []], ["hub_calabouco", -25.6, 3.3, []], ["hub_corredor", -13.0, 1.4, []],
 	["hub_bonecos", -2.6, 1.6, [&"raio", &"fogo"]],
 ]
 
@@ -58,10 +58,10 @@ func _stops(main: Node, world: Node3D) -> void:
 func _overview(view: PixelView, world: Node3D) -> void:
 	var cam := view.camera
 	cam.process_mode = Node.PROCESS_MODE_DISABLED
-	view.viewport.size = Vector2i(1640, 740)
-	cam.set_view_height(740)
+	view.viewport.size = Vector2i(1640, 880)
+	cam.set_view_height(880)
 	cam.target = null
-	cam._focus = Vector3(-2.3, 0, -5.0)
+	cam._focus = Vector3(-2.3, 0, -7.6)
 	cam._place()
 	await _frames(20)
 	await _save(view.viewport.get_texture().get_image(), "hub_mapa", 2)
