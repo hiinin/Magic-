@@ -68,7 +68,19 @@ com um clarão.
 
 ![Todos os ícones](imagens/icones_poderes.png)
 
-Os ícones e as molduras são pintados por código em `systems/ui/ui_icons.gd`.
+Os ícones e as molduras são pintados por `tools/icones/` em 384x384 (a moldura, em 576x672) e
+reduzidos pela metade em `art/icones/`. Na tela eles têm 96x96. Para mudar um, mexa no desenho dele em
+`tools/icones/icones.mjs` (ou `molduras.mjs`) e rode:
+
+    node tools/icones/pintar.mjs fogo_r
+
+Sem nome, refaz todos (uns 2 segundos). Um poder novo precisa de um desenho com o id dele.
+
+O jeito de pintar segue as referências: assunto enchendo o quadro, fundo escuro com riscos,
+miolo quase branco, brilho em volta, e pintar grande para depois reduzir com nitidez
+([ícones do Battle Brothers](https://www.indiedb.com/news/infographic-how-skillicons-are-made),
+[Painterly Spell Icons](https://opengameart.org/content/painterly-spell-icons-part-2)). Nenhuma
+imagem deles foi usada.
 
 ## Os três elementos
 

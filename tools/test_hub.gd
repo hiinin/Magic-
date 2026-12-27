@@ -103,7 +103,7 @@ func _run() -> void:
 	await create_timer(0.3).timeout
 	_check(main.element_hud._lift[&"e"] == 0.0 and main.element_hud._lift[&"q"] == 1.0, "barra: E em recarga embaixo, Q pronta em cima")
 	for id: StringName in Elements.COOLDOWNS.keys() + [&"mana", &"fogo", &"raio", &"gelo", &"plasma_ataque", &"vapor_ataque", &"tormenta_ataque"]:
-		_check(UiIcons.new().has_method("_" + id), "ícone de %s" % id)
+		_check(UiIcons.has_icon(id) and UiIcons.icon(id, true) != null, "ícone de %s" % id)
 	# trocar uma das duas teclas não tira a outra, porque o portão divide a E
 	var old := InputSetup.save_path
 	InputSetup.save_path = "user://teste_portao.cfg"

@@ -6,9 +6,8 @@ extends CanvasLayer
 
 const Sfx := preload("res://systems/audio/sfx.gd")
 const DESIGN := Vector2(1920, 1080)
-const ZOOM := 3.0            # pixels de tela por pixel de ícone
 const SLOT := 144.0
-const TOP := 846.0           # alto da moldura com a habilidade pronta
+const TOP := 832.0           # alto da moldura com a habilidade pronta
 const DOWN := 34.0           # quanto ela desce na recarga
 const BG := Color("140b1c")
 const TEXT := Color("f3e9d2")
@@ -34,7 +33,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_canvas = Control.new()
 	_canvas.size = DESIGN
-	_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # os ícones são pintados, não em pixel
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.draw.connect(_draw_hud)
 	add_child(_canvas)
@@ -147,10 +146,10 @@ func _slot(font: Font, x: float, action: StringName, icon: StringName, theme: St
 	var k := lift + 0.35 * sin(lift * PI) * lift
 	var pos := Vector2(x, TOP + DOWN * (1.0 - k)).round()
 	var grey := left > 0.0 or empty
+	var inside := Rect2(pos + UiIcons.ICON_AT, Vector2.ONE * UiIcons.SIZE)
 	if not empty:
-		_canvas.draw_texture_rect(UiIcons.icon(icon, grey), Rect2(pos + UiIcons.ICON_AT * ZOOM, Vector2.ONE * UiIcons.SIZE * ZOOM), false)
-	_canvas.draw_texture_rect(UiIcons.frame(theme, grey), Rect2(pos, Vector2(UiIcons.FRAME) * ZOOM), false)
-	var inside := Rect2(pos + UiIcons.ICON_AT * ZOOM, Vector2.ONE * UiIcons.SIZE * ZOOM)
+		_canvas.draw_texture_rect(UiIcons.icon(icon, grey), inside, false)
+	_canvas.draw_texture_rect(UiIcons.frame(theme, grey), Rect2(pos, UiIcons.FRAME), false)
 	if left > 0.0:
 		_label(font, str(ceili(left)), Vector2(inside.position.x, inside.get_center().y + 15), inside.size.x, 44, TEXT)
 	elif flash > 0.0:
