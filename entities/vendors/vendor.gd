@@ -4,6 +4,7 @@ extends StaticBody3D
 ## chega perto (`near`). Por enquanto é só o personagem, sem interface nenhuma.
 
 const VendorModels := preload("res://entities/vendors/vendor_models.gd")
+const Sfx := preload("res://systems/audio/sfx.gd")
 
 ## Nome, o que vai oferecer e uma fala, para quando houver interface.
 const INFO := {
@@ -16,6 +17,11 @@ const INFO := {
 ## Raio do corpo, para o mago não atravessar.
 const BODY := {&"penhorista": 0.7, &"deusa": 0.75, &"ferreiro": 1.3, &"morte": 0.55, &"escriba": 0.7}
 const SIZE := {&"penhorista": 1.15, &"deusa": 1.25, &"ferreiro": 1.5, &"morte": 1.3, &"escriba": 1.0}
+
+## O que se ouve quando o mago chega. O mercador abre o casaco, e fecha quando ele sai.
+const HELLO := {&"penhorista": &"npc/casaco_abre", &"deusa": &"npc/deusa", &"ferreiro": &"npc/ferreiro", &"morte": &"npc/morte"}
+## Espera antes de cumprimentar de novo, em segundos.
+const HELLO_AGAIN := 9.0
 
 ## Giro que põe cada face do dado (1 a 6) de frente.
 const FACES := [Vector3.ZERO, Vector3(90, 0, 0), Vector3(0, -90, 0), Vector3(0, 90, 0), Vector3(-90, 0, 0), Vector3(0, 180, 0)]
@@ -37,6 +43,8 @@ var _rest := {}        # rotação e posição de descanso de cada junta
 var _t := 0.0
 var _look := 0.0       # quanto a cabeça virou para o mago, em graus
 var _hits := 0
+var _throws := 0
+var _hello := 0.0
 var _open := 0.0       # casaco do mercador: 0 fechado, 1 aberto
 var _sparks: CPUParticles3D
 
@@ -86,15 +94,28 @@ func _build() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	var want := 0.0
+	var was := near
 	near = false
 	if is_instance_valid(player):
 		var to := to_local(player.global_position)
 		near = Vector2(to.x, to.z).length() <= reach
 		if near and to.z > -0.3:
 			want = clampf(rad_to_deg(atan2(to.x, to.z)), -42.0, 42.0)
+	_hello = maxf(0.0, _hello - delta)
+	if near != was:
+		_greet()
 	_look = lerpf(_look, want, 1.0 - exp(-5.0 * delta))
 	_open = move_toward(_open, 1.0 if near else 0.0, delta * 2.4)
 	_animate(delta)
+
+
+func _greet() -> void:
+	var at := global_position + Vector3.UP * 1.5
+	if kind == &"penhorista":  # o pano sempre acompanha o casaco
+		Sfx.at(HELLO[kind] if near else &"npc/casaco_fecha", at)
+	elif near and _hello <= 0.0 and HELLO.has(kind):
+		_hello = HELLO_AGAIN
+		Sfx.at(HELLO[kind], at)
 
 
 ## Gira a junta a partir da posição de descanso (graus).
@@ -142,6 +163,7 @@ func _animate(delta: float) -> void:
 				_hits = hits
 				if _sparks and delta > 0.0:
 					_sparks.restart()
+					Sfx.at(&"npc/martelo", _sparks.global_position)
 		&"morte":
 			_shift("body", Vector3(0, 0.1 + 0.07 * sin(_t * 1.0), 0))
 			_turn("body", Vector3(2.0 * sin(_t * 0.6), 0, 1.5 * sin(_t * 0.8)))
@@ -152,6 +174,10 @@ func _animate(delta: float) -> void:
 			var beat := fmod(_t, 5.0)
 			var row := smoothstep(0.0, 0.3, beat) * (1.0 - smoothstep(3.6, 4.2, beat))
 			var throw := int(_t / 5.0)
+			if throw != _throws:
+				_throws = throw
+				if delta > 0.0:
+					Sfx.at(&"npc/dados", global_position + Vector3.UP)
 			for i in 3:
 				var fall := clampf((beat - 0.12 * i) / 1.3, 0.0, 1.0)
 				var a := _t * 1.5 + TAU * i / 3.0

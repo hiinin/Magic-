@@ -8,6 +8,8 @@ extends Node
 ## mesmo número no dano e no desenho. Uma melhoria futura só precisa mexer em
 ## Player.spell_area (tudo) ou em area_bonus[id] (um golpe só).
 
+const Sfx := preload("res://systems/audio/sfx.gd")
+
 signal changed
 signal message(text: String)
 signal casted(id: StringName)
@@ -168,6 +170,8 @@ func _transform_fx() -> void:
 		SheetFx.play(world, StringName(String(last) + "_explosao_p"), pos,
 				{delay = 0.14, bias = -0.3}.merged(ElementFx.STEAM if last == Elements.VAPOR else {}))
 	ElementFx.shockwave(world, pos, 1.6, last, 0.4)
+	# espera a árvore fechar, junto com o desenho
+	ElementFx.after(world, 0.01, func() -> void: Sfx.play(StringName("transforma/" + last)))
 	ElementFx.light(world, pos + Vector3.UP * 1.2, Elements.color(last), 6.0, 6.0, 0.6)
 	PixelCamera.shake(2.0, 0.2)
 
@@ -195,6 +199,7 @@ func basic_attack(dir: Vector3, power := 1.0, gesture := true) -> ManaBolt:
 	_shot += 1
 	if gesture:
 		player.model.cast(-1 if pure else 0)  # na fusão os dois cajados batem juntos
+	Sfx.play(StringName("ataque/" + (elements[0] if pure else fusion())), 0.0 if gesture else -5.0, 1.0 if gesture else 1.12)
 
 	match fusion():
 		Elements.PLASMA:
@@ -277,6 +282,7 @@ func reset_cooldowns() -> void:
 func try_cast(slot: StringName) -> bool:
 	var id := skill_id(slot)
 	if id == &"" or cooldown_left(id) > 0.0:
+		Sfx.play(&"ui/negado", -6.0)
 		return false
 	_cooldowns[id] = Elements.COOLDOWNS[id]
 	var windup := WINDUP_ULTIMATE if slot == &"r" else WINDUP
@@ -284,6 +290,10 @@ func try_cast(slot: StringName) -> bool:
 	player.face_aim(player.aim_direction())
 	player.plant(windup + 0.12)
 	player.model.skill(GESTURES[id][0], windup, GESTURES[id][1])
+	# o ar é sugado para o cajado; na suprema o resto do mundo se cala
+	Sfx.play(&"corpo/succao_suprema" if slot == &"r" else &"corpo/succao")
+	if slot == &"r":
+		Sfx.hush(windup + 0.05)
 	ElementFx.after(self, windup, func() -> void:
 		if elements == used:  # trocou de elemento no meio: a magia se perde
 			_cast(id))
@@ -336,14 +346,17 @@ func _impact(world: Node3D, center: Vector3, dir: Vector3, id: StringName) -> vo
 	ElementFx.light(world, center + Vector3.UP * 0.9, Elements.color(element), 5.0 * power, 4.5, 0.25)
 	match GESTURES[id][0]:
 		MageModel.Gesture.SLAM:
+			Sfx.play(&"corpo/crava")
 			PixelCamera.push(Vector3.DOWN, 5.0 * power)
 			ElementFx.shockwave(world, center, 1.5 * power, element, 0.28, 0.24)
 			_debris(world, center, Vector3.UP, 16)
 		MageModel.Gesture.THRUST:
+			Sfx.play(&"corpo/empurra")
 			PixelCamera.push(dir, 5.0 * power)
 			ElementFx.shockwave(world, center, 1.0, element, 0.25)
 			_debris(world, center, Vector3.UP * 0.5 - dir, 12)
 		_:
+			Sfx.play(&"corpo/ergue")
 			PixelCamera.push(Vector3.UP, 4.0 * power)
 			ElementFx.shockwave(world, center, 1.2 * power, element, 0.3)
 			_debris(world, center, Vector3.UP, 10)

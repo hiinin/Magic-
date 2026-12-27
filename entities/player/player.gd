@@ -55,6 +55,7 @@ signal attacked(bolt: ManaBolt)
 
 const GHOST_SHADER := preload("res://shaders/dash_ghost.gdshader")
 const MageTalents := preload("res://systems/talents/mage_talents.gd")
+const Sfx := preload("res://systems/audio/sfx.gd")
 ## Grupo das silhuetas do rastro (para achar todas, por exemplo nos testes).
 const TRAIL_GROUP := &"dash_trail"
 ## Velocidade enquanto finca o pé (parte da normal).
@@ -295,6 +296,7 @@ func _fire() -> void:
 			var look: StringName = &"mana" if caster.elements.is_empty() else (
 					caster.elements[0] if caster.is_pure() else caster.fusion())
 			ElementFx.shockwave(get_parent(), global_position, 1.0, look, 0.25)
+			Sfx.play(&"ataque/forte")
 	_shoot(dir, power)
 	if talents.has(MageTalents.TIRO_DUPLO):
 		var second := -dir if steam else dir
@@ -309,6 +311,7 @@ func _shoot(dir: Vector3, power := 1.0, gesture := true) -> void:
 		return
 	if gesture:
 		model.cast()
+	Sfx.play(&"ataque/mana", 0.0 if gesture else -5.0, 1.0 if gesture else 1.12)
 
 	var bolt := ManaBolt.new()
 	bolt.direction = dir
@@ -410,6 +413,7 @@ func _start_dash(input: Vector2) -> void:
 	_puff.global_position = global_position + Vector3.UP * 0.08
 	_puff.direction = -_dash_dir + Vector3.UP * 0.4
 	_puff.restart()
+	Sfx.play(StringName("dash/" + model.kind))
 
 
 ## Passo Fantasma: fere, uma vez por dash, quem o mago atravessa.
@@ -439,6 +443,7 @@ func _release_passed() -> void:
 func _on_dash_recharged() -> void:
 	model.flash_ready()
 	_sparkle.restart()
+	Sfx.play(&"dash/pronto")
 	dash_recharged.emit()
 
 

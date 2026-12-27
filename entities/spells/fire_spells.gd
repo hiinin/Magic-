@@ -4,6 +4,7 @@ extends RefCounted
 ## dash. `area` multiplica o tamanho de tudo, dano e desenho (1 = normal).
 
 const E := Elements.FOGO
+const Sfx := preload("res://systems/audio/sfx.gd")
 
 
 ## Chão em chamas: fere quem pisa e mostra o fogo até onde ele alcança.
@@ -24,6 +25,7 @@ static func nova(world: Node, center: Vector3, area: float) -> void:
 	ElementFx.light(world, pos + Vector3.UP, Elements.color(E), 7.0, 4.0 + radius * 1.2, 0.5)
 	ElementFx.scar(world, pos, radius, E)
 	PixelCamera.shake(3.0, 0.25)
+	Sfx.at(&"magia/fogo_q", pos)
 	Combat.wave(world, pos, radius, TIME, func(t: Node3D) -> void:
 		Combat.hit(t, 25.0, E, Combat.away(pos, t))
 		Combat.status(t).apply(E))
@@ -56,6 +58,7 @@ static func wall(world: Node, center: Vector3, dir: Vector3, area: float) -> voi
 		ElementFx.light(world, points[int(k * (count - 1))] + Vector3.UP, Elements.color(E), 4.0, 5.0 * area, TIME)
 	SpellZone.line(world, Array(points), width, TIME, 0.35, 6.0, E)
 	PixelCamera.shake(1.5, 0.2)
+	Sfx.at(&"magia/fogo_e", pos)
 
 
 ## Marca o chão e derruba um meteoro.
@@ -64,11 +67,15 @@ static func meteor(world: Node, center: Vector3, area: float) -> void:
 	var radius := 3.5 * area
 	var pos := ElementFx.on_floor(center)
 	_rock(world, &"fogo_meteoro_g", pos, FALL, 0.0)
+	Sfx.at(&"magia/fogo_r_queda", pos)
+	# um instante de silêncio logo antes de bater: o estouro parece maior
+	ElementFx.after(world, FALL - 0.14, Sfx.hush.bind(0.14))
 	# área maior: pedras menores caem junto, no resto do círculo
 	for i in roundi((area - 1.0) * 5.0):
 		var a := TAU * i * 0.382 + 0.6
 		_rock(world, &"fogo_meteoro_p", pos + Vector3(cos(a), 0.0, sin(a)) * radius * 0.65, FALL - 0.12, randf() * 0.12)
 	ElementFx.telegraph(world, pos, radius, E, FALL, func() -> void:
+		Sfx.at(&"magia/fogo_r", pos)
 		ElementFx.explosion(world, pos, radius, E)
 		ElementFx.shards(world, pos + Vector3.UP * 0.4, Color(0.5, 0.2, 0.12), 30, 9.0)
 		SheetFx.many(world, &"fogo_labareda", SheetFx.ring(pos, radius * 0.8, 1.2), {delay = 0.08})

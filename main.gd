@@ -7,6 +7,9 @@ extends Node
 
 const BasicTree := preload("res://systems/ui/basic_tree.gd")
 const CrystalMenu := preload("res://systems/ui/crystal_menu.gd")
+const Sfx := preload("res://systems/audio/sfx.gd")
+const HubAudio := preload("res://systems/audio/hub_audio.gd")
+const MageAudio := preload("res://systems/audio/mage_audio.gd")
 
 @onready var world: Node = $PixelView/WorldViewport/World
 
@@ -21,10 +24,11 @@ func _ready() -> void:
 	InputSetup.setup()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
+	var player: Player = world.get_node("Player")
+	_setup_audio(player)
 	pause_menu = PauseMenu.new()
 	pause_menu.name = "PauseMenu"
 	add_child(pause_menu)
-	var player: Player = world.get_node("Player")
 	var screen_fx := ScreenFx.new()
 	screen_fx.name = "ScreenFx"
 	world.add_child(screen_fx)
@@ -55,6 +59,20 @@ func _ready() -> void:
 	add_child(crystal_menu)
 	element_hud.crystal = crystal_menu.crystal
 	element_hud.gate = world.get_node("PortaoPartida")
+
+
+## O som vem antes das telas: elas já nascem com os botões ligados nele.
+func _setup_audio(player: Player) -> void:
+	var sfx := Sfx.new()
+	add_child(sfx)
+	sfx.setup(world, player)
+	var hub := HubAudio.new()
+	hub.world = world
+	hub.player = player
+	add_child(hub)
+	var mage := MageAudio.new()
+	mage.player = player
+	world.add_child(mage)
 
 
 func _unhandled_input(event: InputEvent) -> void:

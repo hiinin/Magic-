@@ -6,6 +6,7 @@ extends Node3D
 
 const Sculpt := preload("res://entities/vendors/sculpt.gd")
 const VendorModels := preload("res://entities/vendors/vendor_models.gd")
+const Sfx := preload("res://systems/audio/sfx.gd")
 
 const STONE := Color("4b4a58")
 const STONE_LIGHT := Color("6d6b7c")
@@ -60,7 +61,10 @@ func openness() -> float:
 func _process(delta: float) -> void:
 	if is_instance_valid(player) and not Engine.is_editor_hint():
 		var d := Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z).length()
-		_want = d < (LET_GO if _want else REACH)
+		var want := d < (LET_GO if _want else REACH)
+		if want != _want:
+			_want = want
+			Sfx.at(&"mundo/porta_abre" if want else &"mundo/porta_fecha", global_position + Vector3.UP)
 	var before := _open
 	_open = move_toward(_open, 1.0 if _want else 0.0, delta * 1.7)
 	if _open != before:

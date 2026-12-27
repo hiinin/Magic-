@@ -8,6 +8,7 @@ extends RefCounted
 const E := Elements.TORMENTA
 const GELO := Elements.GELO
 const RAIO := Elements.RAIO
+const Sfx := preload("res://systems/audio/sfx.gd")
 
 
 ## Ataque: um disco que atravessa tudo, vai até o fim e volta para o mago.
@@ -21,6 +22,7 @@ static func attack(world: Node3D, player: Player, dir: Vector3, area: float, pow
 	world.add_child(disc)
 	disc.global_position = ElementFx.on_floor(player.global_position) + Vector3.UP * player.attack_height + dir * 0.5
 	MagicFx.muzzle(world, disc.global_position + dir * 0.2, E)
+	Sfx.loop(&"ataque/tormenta_voo", disc, 3.0)
 
 
 class FrostDisc extends Node3D:
@@ -77,6 +79,7 @@ class FrostDisc extends Node3D:
 			global_position = global_position.move_toward(home, maxf(speed, 4.0) * delta)
 			if global_position.distance_to(home) < 0.45:
 				MagicFx.muzzle(get_parent(), home, E)
+				Sfx.play(&"ataque/tormenta_volta")
 				queue_free()
 				return
 		_frost -= delta
@@ -112,6 +115,7 @@ static func cage(world: Node, center: Vector3, area: float) -> void:
 	ElementFx.scar(world, pos, radius, E, TIME)
 	ElementFx.light(world, pos + Vector3.UP * 1.2, Elements.color(E), 4.0, 3.0 + radius, TIME)
 	PixelCamera.shake(2.5, 0.2)
+	Sfx.at(&"magia/tormenta_gelo", pos)
 	Combat.area(world, pos, radius, 22.0, GELO)
 	ElementFx.after(world, 0.25, func() -> void:
 		ArcField.fence(world, corners, E, TIME - 0.35, 0.9)
@@ -132,6 +136,7 @@ static func frozen_thunder(world: Node, center: Vector3, area: float) -> void:
 	var pos := ElementFx.on_floor(center)
 	ElementFx.telegraph(world, pos, radius, E, 0.16, func() -> void:
 		SheetFx.play(world, &"tormenta_queda", pos, {bias = 0.3})
+		Sfx.at(&"magia/tormenta_raio", pos)
 		ElementFx.explosion(world, pos, radius, E, false)
 		ScreenFx.flash(Color(0.75, 1.0, 0.95), 0.35, 0.2)
 		PixelCamera.shake(4.0, 0.25)
@@ -155,6 +160,8 @@ static func vortex(world: Node, center: Vector3, dir: Vector3, area: float) -> v
 	world.add_child(v)
 	v.global_position = ElementFx.on_floor(center) + dir * 1.6
 	ElementFx.shockwave(world, v.global_position, 1.8 * area, E, 0.3)
+	Sfx.at(&"magia/tormenta", v.global_position)
+	Sfx.loop(&"magia/tormenta_giro", v, Vortex.TIME + 0.2)
 
 
 class Vortex extends Node3D:
@@ -214,6 +221,7 @@ class Vortex extends Node3D:
 		PixelCamera.shake(1.0, 0.05)
 		if _t >= TIME:
 			ElementFx.explosion(get_parent(), global_position, 2.2 * area, E, false)
+			Sfx.at(&"magia/tormenta_fim", global_position)
 			PixelCamera.shake(4.0, 0.3)
 			Combat.area(self, global_position, 2.2 * area, 35.0, GELO)
 			queue_free()

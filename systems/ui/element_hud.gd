@@ -4,6 +4,7 @@ extends CanvasLayer
 ## do elemento. Pronta, a habilidade fica erguida e colorida; em recarga, desce e
 ## fica cinza. Também mostra avisos curtos e as teclas do cristal e do portão.
 
+const Sfx := preload("res://systems/audio/sfx.gd")
 const DESIGN := Vector2(1920, 1080)
 const ZOOM := 3.0            # pixels de tela por pixel de ícone
 const SLOT := 144.0
@@ -24,6 +25,7 @@ var _toast := ""
 var _toast_left := 0.0
 var _lift := {}    # espaço -> 0 embaixo, 1 erguido
 var _flash := {}   # espaço -> clarão de quando ela volta
+var _waiting := {} # espaço -> habilidade que está recarregando
 
 
 func _ready() -> void:
@@ -71,6 +73,13 @@ func _process(delta: float) -> void:
 		_lift[slot] = move_toward(before, 1.0 if ready else 0.0, delta * (4.0 if ready else 8.0))
 		if ready and before == 0.0:
 			_flash[slot] = 1.0
+		# avisa quem recarregou, não quem acabou de ser escolhida na árvore
+		if not ready:
+			_waiting[slot] = id
+		elif _waiting.get(slot, &"") != &"":
+			if _waiting[slot] == id and visible:
+				Sfx.play(&"ui/suprema_pronta" if slot == &"r" else &"ui/pronta")
+			_waiting[slot] = &""
 		_flash[slot] = maxf(0.0, _flash.get(slot, 0.0) - delta * 2.8)
 	_canvas.queue_redraw()
 

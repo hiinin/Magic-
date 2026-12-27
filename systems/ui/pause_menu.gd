@@ -2,14 +2,22 @@ class_name PauseMenu
 extends CanvasLayer
 ## Menu do Esc: pausa o jogo e abre Continuar / Configurações / Sair.
 ##
-## Configurações tem, por enquanto, só a aba Atalhos. A lista de atalhos é
-## montada a partir de InputSetup.ACTIONS: ação nova entra lá e aparece aqui
-## sozinha. Clique num atalho e aperte a nova tecla (ou botão do mouse);
-## botão direito apaga; Esc cancela.
+## Configurações tem as abas Atalhos e Som. A lista de atalhos é montada a
+## partir de InputSetup.ACTIONS: ação nova entra lá e aparece aqui sozinha.
+## Clique num atalho e aperte a nova tecla (ou botão do mouse); botão direito
+## apaga; Esc cancela. O volume de cada canal fica salvo em Sfx.save_path.
 ##
 ## A tela é desenhada em 1920x1080 e escalada para caber na janela.
 
+const Sfx := preload("res://systems/audio/sfx.gd")
 const DESIGN := Vector2(1920, 1080)
+## Canais da aba Som: [canal, nome, o que entra nele].
+const VOLUMES := [
+	[&"Master", "Geral", "Tudo"],
+	[&"Efeitos", "Efeitos", "Magias, tiros, passos, dash e golpes"],
+	[&"Ambiente", "Ambiente", "O fundo de cada sala, tochas, lava e o mago parado"],
+	[&"Interface", "Interface", "Menus, árvores e avisos"],
+]
 
 const C_BG := Color("140b1c")
 const C_PANEL := Color("1d1430")
@@ -26,6 +34,9 @@ var _grid: GridContainer
 var _status: Label
 var _continue_btn: Button
 var _slot_buttons := {}       # "acao:slot" -> Button
+var _sliders := {}            # canal -> HSlider
+var _tabs: TabContainer
+var _filling := false         # pondo os valores nos controles, sem tocar nada
 var _capture := {}            # {action, slot} enquanto espera a tecla
 var _capture_frame := -1
 
@@ -45,6 +56,7 @@ func is_open() -> bool:
 
 func open() -> void:
 	visible = true
+	Sfx.play(&"ui/abre")
 	get_tree().paused = true
 	_show_main()
 
@@ -52,6 +64,7 @@ func open() -> void:
 func close() -> void:
 	_cancel_capture()
 	visible = false
+	Sfx.play(&"ui/fecha")
 	get_tree().paused = false
 
 
@@ -82,9 +95,39 @@ func _show_settings() -> void:
 	_main_panel.visible = false
 	_settings_panel.visible = true
 	_refresh_bindings()
+	_refresh_volumes()
 	_set_status("")
-	var first: Button = _slot_buttons.values()[0]
-	first.grab_focus.call_deferred()
+	_focus_tab.call_deferred()
+
+
+## O foco (teclado e controle) vai para o primeiro item da aba aberta.
+func _focus_tab() -> void:
+	var first: Control = _slot_buttons.values()[0] if _tabs.current_tab == 0 else _sliders.values()[0]
+	first.grab_focus()
+
+
+func _on_tab_changed(_tab: int) -> void:
+	_cancel_capture()
+	_set_status("")
+	Sfx.play(&"ui/clica")
+
+
+# ---------------------------------------------------------------- volume
+
+func _refresh_volumes() -> void:
+	_filling = true
+	for bus: StringName in _sliders:
+		_sliders[bus].value = roundf(Sfx.levels[bus] * 100.0)
+	_filling = false
+
+
+func _on_volume(value: float, bus: StringName, number: Label) -> void:
+	number.text = "%d%%" % roundi(value)
+	if _filling:
+		return
+	Sfx.set_level(bus, value / 100.0)
+	Sfx.save_levels()
+	Sfx.sample(bus)
 
 
 # ---------------------------------------------------------------- atalhos
@@ -137,6 +180,7 @@ func _assign(event: InputEvent) -> void:
 	var slot: int = _capture.slot
 	_capture = {}
 	var lost := InputSetup.set_binding(action, slot, event)
+	Sfx.play(&"ui/tecla")
 	_refresh_bindings()
 	var text := InputSetup.event_text(InputSetup.get_binding(action, slot))
 	if lost.is_empty():
@@ -156,6 +200,13 @@ func _on_slot_gui_input(event: InputEvent, action: StringName, slot: int) -> voi
 
 func _reset_all() -> void:
 	_cancel_capture()
+	if _tabs.current_tab == 1:
+		for bus: StringName in _sliders:
+			Sfx.set_level(bus, Sfx.DEFAULTS[bus])
+		Sfx.save_levels()
+		_refresh_volumes()
+		_set_status("Volumes de volta ao padrão.")
+		return
 	InputSetup.reset_defaults()
 	_refresh_bindings()
 	_set_status("Atalhos de volta ao padrão.")
@@ -209,6 +260,7 @@ func _build() -> void:
 	var tabs := TabContainer.new()
 	tabs.custom_minimum_size = Vector2(0, 690)
 	sbox.add_child(tabs)
+	_tabs = tabs
 
 	var keys_tab := VBoxContainer.new()
 	keys_tab.name = "Atalhos"
@@ -240,6 +292,7 @@ func _build() -> void:
 			var b := Button.new()
 			b.custom_minimum_size = Vector2(320, 46)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			Sfx.wire(b)
 			b.pressed.connect(_start_capture.bind(a.id, i))
 			b.gui_input.connect(_on_slot_gui_input.bind(a.id, i))
 			_grid.add_child(b)
@@ -250,6 +303,8 @@ func _build() -> void:
 	hint.add_theme_color_override("font_color", C_MUTED)
 	hint.add_theme_font_size_override("font_size", 24)
 	keys_tab.add_child(hint)
+	tabs.add_child(_sound_tab())
+	tabs.tab_changed.connect(_on_tab_changed)
 
 	_status = Label.new()
 	_status.custom_minimum_size = Vector2(0, 40)
@@ -267,6 +322,40 @@ func _build() -> void:
 	bottom.add_child(reset)
 	bottom.add_child(back)
 	sbox.add_child(bottom)
+
+
+## Aba Som: um controle por canal. Arrastar já muda e toca um exemplo.
+func _sound_tab() -> Control:
+	var tab := VBoxContainer.new()
+	tab.name = "Som"
+	tab.add_theme_constant_override("separation", 30)
+	for v: Array in VOLUMES:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 24)
+		var text := VBoxContainer.new()
+		text.custom_minimum_size = Vector2(530, 0)
+		text.add_theme_constant_override("separation", 0)
+		text.add_child(_cell_label(v[1], C_TEXT))
+		var about := _cell_label(v[2], C_MUTED)
+		about.add_theme_font_size_override("font_size", 20)
+		text.add_child(about)
+		row.add_child(text)
+		var slider := HSlider.new()
+		slider.max_value = 100.0
+		slider.step = 5.0
+		slider.custom_minimum_size = Vector2(0, 60)
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slider.focus_entered.connect(Sfx.hover)
+		row.add_child(slider)
+		var number := _cell_label("", C_GOLD)
+		number.custom_minimum_size = Vector2(110, 0)
+		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(number)
+		slider.value_changed.connect(_on_volume.bind(v[0], number))
+		_sliders[v[0]] = slider
+		tab.add_child(row)
+	return tab
 
 
 ## Tela centralizada: CenterContainer > PanelContainer > VBox. Devolve o
@@ -303,6 +392,7 @@ func _button(text: String, on_press: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(0, 72)
+	Sfx.wire(b)
 	b.pressed.connect(on_press)
 	return b
 
@@ -341,6 +431,20 @@ func _make_theme() -> Theme:
 	t.set_color("font_focus_color", "Button", Color.WHITE)
 	t.set_color("font_color", "Label", C_TEXT)
 
+	var rail := _box(C_BUTTON, C_BUTTON.lightened(0.15), 3)
+	var filled := _box(C_BLUE, C_BLUE.lightened(0.3), 3)
+	for s: StyleBoxFlat in [rail, filled]:
+		s.content_margin_top = 9
+		s.content_margin_bottom = 9
+		s.content_margin_left = 0
+		s.content_margin_right = 0
+	t.set_stylebox("slider", "HSlider", rail)
+	t.set_stylebox("grabber_area", "HSlider", filled)
+	t.set_stylebox("grabber_area_highlight", "HSlider", filled)
+	t.set_stylebox("focus", "HSlider", _box(Color(0, 0, 0, 0), C_GOLD, 3))
+	t.set_icon("grabber", "HSlider", _knob(C_GOLD))
+	t.set_icon("grabber_highlight", "HSlider", _knob(C_GOLD.lightened(0.4)))
+
 	var tab_sel := _box(C_PANEL.lightened(0.08), C_GOLD, 3)
 	var tab_off := _box(C_BG, C_BUTTON, 3)
 	for s: StyleBoxFlat in [tab_sel, tab_off]:
@@ -360,6 +464,14 @@ func _make_theme() -> Theme:
 	t.set_color("font_selected_color", "TabContainer", C_GOLD)
 	t.set_color("font_unselected_color", "TabContainer", C_MUTED)
 	return t
+
+
+## O botão que corre no controle de volume.
+func _knob(color: Color) -> ImageTexture:
+	var img := Image.create(22, 46, false, Image.FORMAT_RGBA8)
+	img.fill(C_BG)
+	img.fill_rect(Rect2i(4, 4, 14, 38), color)
+	return ImageTexture.create_from_image(img)
 
 
 func _box(bg: Color, border: Color, width: int) -> StyleBoxFlat:

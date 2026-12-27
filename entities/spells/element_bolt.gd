@@ -4,6 +4,8 @@ extends ManaBolt
 ## a lança de gelo atravessa alvos. O raio não tem projétil: ver
 ## StormSpells.attack.
 
+const Sfx := preload("res://systems/audio/sfx.gd")
+
 const SHEETS := {
 	Elements.FOGO: &"fogo_bola",
 	Elements.GELO: &"gelo_lanca",
@@ -71,6 +73,7 @@ func _hit(target: Node3D) -> void:
 ## Estalo no ponto do acerto.
 func _snap(point: Vector3) -> void:
 	SheetFx.play(get_parent(), StringName(String(element) + "_estalo"), point, {stand = 0.0, bias = 0.5})
+	Sfx.at(StringName("acerto/" + element), point)
 	ElementFx.light(get_parent(), point, Elements.color(element), 2.5, 3.0, 0.15)
 
 
@@ -84,6 +87,7 @@ func _on_expire() -> void:
 func _explode(point: Vector3) -> void:
 	var pos := ElementFx.on_floor(point)
 	ElementFx.explosion(get_parent(), pos, blast, element)
+	Sfx.at(StringName("estouro/" + element), pos)
 	Combat.area(self, pos, blast, damage, mark)
 	if on_blast.is_valid():
 		on_blast.call(pos)

@@ -3,6 +3,8 @@ extends Node3D
 ## Marcas num alvo (queimando, com frio, congelado, em choque), os efeitos
 ## visíveis de cada uma e as reações das fusões.
 
+const Sfx := preload("res://systems/audio/sfx.gd")
+
 const BURN_TIME := 3.0
 const BURN_TICK := 0.5
 const CHILL_TIME := 3.0
@@ -30,6 +32,8 @@ var _tinted := false
 func apply(element: StringName) -> void:
 	match element:
 		Elements.FOGO:
+			if burn_stacks == 0:
+				Sfx.at(&"efeito/pega_fogo", _center())
 			burn_stacks = mini(Combat.burn_cap, burn_stacks + 1)
 			if _burn_left <= 0.0:
 				_burn_tick = BURN_TICK
@@ -41,6 +45,8 @@ func apply(element: StringName) -> void:
 				if chill >= CHILL_TO_FREEZE:
 					freeze(Combat.freeze_time)
 		Elements.RAIO:
+			if shock <= 0.0:
+				Sfx.at(&"efeito/choque", _center())
 			shock = SHOCK_TIME
 
 
@@ -49,6 +55,7 @@ func freeze(time: float) -> void:
 	frozen = maxf(frozen, time)
 	if _ice == null:
 		_build_ice()
+		Sfx.at(&"efeito/congela", _center())
 		StormSpells.spark(_world(), _center(), Elements.GELO)
 
 
@@ -59,6 +66,7 @@ func thaw(burst := true) -> void:
 		_ice = null
 		if burst:
 			SheetFx.play(_world(), &"gelo_explosao_p", _target().global_position, {bias = 0.5})
+			Sfx.at(&"efeito/descongela", _center())
 
 
 func clear() -> void:
@@ -100,6 +108,7 @@ func _thermal_shock() -> void:
 	var pos := _target().global_position
 	var radius := 1.6 * Combat.area_mult
 	ElementFx.explosion(_world(), pos, radius, Elements.VAPOR)
+	Sfx.at(&"efeito/choque_termico", pos)
 	_reaction_damage(pos, radius, 35.0, Elements.VAPOR)
 
 
@@ -111,6 +120,7 @@ func _overload() -> void:
 	var pos := _target().global_position
 	var radius := 2.0 * Combat.area_mult
 	ElementFx.explosion(_world(), pos, radius, Elements.PLASMA, false)
+	Sfx.at(&"efeito/sobrecarga", pos)
 	PixelCamera.shake(2.0, 0.18)
 	_reaction_damage(pos, radius, 35.0, Elements.PLASMA)
 
@@ -121,6 +131,7 @@ func _superconduct() -> void:
 	shock = 0.0
 	var me := _target()
 	SheetFx.play(_world(), &"tormenta_explosao_p", me.global_position, {bias = 0.5})
+	Sfx.at(&"efeito/superconducao", me.global_position)
 	ElementFx.light(_world(), _center(), Elements.color(Elements.TORMENTA), 4.0, 5.0, 0.3)
 	_hit_reaction(me, 20.0, Elements.TORMENTA)
 	StormSpells.scatter_arcs(_world(), me.global_position, 4.0 * Combat.area_mult, 4, [me], Elements.TORMENTA,

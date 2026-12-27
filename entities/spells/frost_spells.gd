@@ -4,6 +4,7 @@ extends RefCounted
 ## dash. `area` multiplica o tamanho de tudo, dano e desenho (1 = normal).
 
 const E := Elements.GELO
+const Sfx := preload("res://systems/audio/sfx.gd")
 
 
 ## Linha de estacas na direção da mira, cada vez maiores.
@@ -24,6 +25,7 @@ static func spikes(world: Node, center: Vector3, dir: Vector3, area: float) -> v
 					Combat.hit(t, 22.0, E, dir)
 					Combat.status(t).apply(E))
 	ElementFx.light(world, center + dir * 3.0 + Vector3.UP, Elements.color(E), 4.0, 7.0 * area, 0.6)
+	Sfx.at(&"magia/gelo_q", center + dir * 3.0)
 
 
 ## Nevasca parada onde o mago mirou.
@@ -32,6 +34,7 @@ static func blizzard(world: Node, center: Vector3, area: float) -> void:
 	var radius := 3.0 * area
 	var pos := ElementFx.on_floor(center)
 	ElementFx.shockwave(world, pos, radius, E, 0.4)
+	Sfx.at(&"magia/gelo_e", pos)
 	ElementFx.scar(world, pos, radius, E, TIME)
 	ElementFx.light(world, pos + Vector3.UP * 1.5, Elements.color(E), 3.5, 3.0 + radius, TIME)
 	# rajadas girando em dois anéis, um mais rápido que o outro
@@ -72,6 +75,8 @@ static func absolute_zero(world: Node, center: Vector3, area: float) -> void:
 	var radius := 9.0 * area
 	var pos := ElementFx.on_floor(center)
 	ScreenFx.flash(Color(0.8, 0.95, 1.0), 0.8, 0.6)
+	Sfx.at(&"magia/gelo_r", pos)
+	ElementFx.after(world, BREAK - 0.3, Sfx.hush.bind(0.3))
 	ScreenFx.darken(0.28, 1.9, 0.25)
 	ElementFx.shockwave(world, pos, radius, E, 0.55, 0.12)
 	ElementFx.scar(world, pos, radius, E, 3.4)
@@ -94,6 +99,7 @@ static func absolute_zero(world: Node, center: Vector3, area: float) -> void:
 		caught.append(t.get_instance_id())
 		Combat.status(t).freeze(2.6))
 	ElementFx.after(world, BREAK, func() -> void:
+		Sfx.at(&"magia/gelo_r_quebra", pos)
 		ScreenFx.flash(Color(0.85, 0.97, 1.0), 0.55, 0.3)
 		PixelCamera.shake(6.0, 0.45)
 		ElementFx.shockwave(world, pos, radius, E, 0.4, 0.06)

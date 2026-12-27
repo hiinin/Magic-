@@ -13,6 +13,8 @@ extends RefCounted
 ##
 ## apply() escreve a pose inteira a cada quadro; `w` é quanto está andando.
 
+const Sfx := preload("res://systems/audio/sfx.gd")
+
 ## Distância andada num ciclo completo (2 passos).
 const STRIDE := {
 	MageModel.VELHO: 1.35, MageModel.RAIO: 1.7, MageModel.FOGO: 1.6, MageModel.GELO: 3.4,
@@ -227,6 +229,10 @@ static func footstep(m: MageModel, side: int) -> void:
 	var world := m.get_parent().get_parent()
 	var pos := m.global_position + m.global_basis * Vector3(0.1 * side, 0.05, 0.0)
 	var dust := [Color("a07a5a"), Color("7a5a44"), Color("5a4234", 0.0)]
+	if m.kind == MageModel.VELHO:  # a bengala de um lado, o pé arrastado do outro
+		Sfx.play(&"passos/velho_arrasto" if side > 0 else &"passos/velho_bengala")
+	else:
+		Sfx.play(StringName("passos/" + m.kind))
 	match m.kind:
 		MageModel.FOGO:
 			_kick_up(world, pos, dust, 7, 0.13, 1.7, ElementFx.Shape.DOT, 0.7)

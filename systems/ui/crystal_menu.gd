@@ -67,6 +67,8 @@ func _input(event: InputEvent) -> void:
 
 func open(from: Node = null) -> void:
 	super(from)
+	if not crystal.opened:
+		Sfx.play(&"mundo/cristal_abre")
 	crystal.opened = true
 	# a câmera vai até o cristal, que fica entre os dois cartões
 	camera.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -135,6 +137,7 @@ func _card(x: float, title: String, text: String, color: Color, tree: CanvasLaye
 	card.color = color
 	card.position = Vector2(x, 190)
 	card.size = Vector2(520, 700)
+	Sfx.wire(card)
 	card.pressed.connect(_pick.bind(tree))
 	_frame.add_child(card)
 	_cards.append(card)

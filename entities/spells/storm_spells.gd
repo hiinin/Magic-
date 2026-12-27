@@ -6,6 +6,7 @@ extends RefCounted
 
 const E := Elements.RAIO
 const JUMP := 3.5  # alcance de cada pulo do raio
+const Sfx := preload("res://systems/audio/sfx.gd")
 
 
 ## Ataque instantâneo: pega o alvo mais próximo na linha da mira e pula.
@@ -53,6 +54,7 @@ static func attack(world: Node3D, from: Vector3, origin: Vector3, dir: Vector3, 
 ## Estalo onde um raio encosta.
 static func spark(world: Node, point: Vector3, element: StringName) -> void:
 	SheetFx.play(world, StringName(String(element) + "_estalo"), point, {stand = 0.0, bias = 0.5})
+	Sfx.at(StringName("acerto/" + element), point)
 	ElementFx.light(world, point, Elements.color(element), 3.0, 3.5, 0.18)
 
 
@@ -72,6 +74,7 @@ static func discharge(world: Node, center: Vector3, area: float) -> void:
 	var radius := 1.8 * area
 	var pos := ElementFx.on_floor(center)
 	ElementFx.telegraph(world, pos, radius, E, 0.16, func() -> void:
+		Sfx.at(&"magia/raio_q", pos)
 		strike(world, pos, radius, 40.0)
 		ScreenFx.flash(Color(1.0, 0.97, 0.7), 0.35, 0.2)
 		PixelCamera.shake(3.0, 0.2)
@@ -112,6 +115,7 @@ class SparkOrb extends Node3D:
 		light.light_energy = 3.5
 		light.omni_range = 5.0 * area
 		add_child(light)
+		Sfx.loop(&"magia/raio_e", self, TIME + 0.2)
 
 	func _process(delta: float) -> void:
 		_t += delta
@@ -133,6 +137,7 @@ class SparkOrb extends Node3D:
 				Combat.hit(t, 6.0, E, Vector3.ZERO, true, true)
 		if _t >= TIME:
 			var pos := ElementFx.on_floor(global_position)
+			Sfx.at(&"magia/raio_e_fim", pos)
 			ElementFx.explosion(get_parent(), pos, 1.4 * area, E, false)
 			Combat.area(self, pos, 1.4 * area, 25.0, E)
 			queue_free()
@@ -144,6 +149,7 @@ static func judgment(world: Node, center: Vector3, area: float) -> void:
 	var radius := 7.0 * area
 	var pos := ElementFx.on_floor(center)
 	ScreenFx.darken(0.55, TIME - 0.5, 0.3)
+	Sfx.at(&"magia/raio_r", pos)
 	var rune := ElementFx.ground(world, pos, radius, ElementFx.Ground.RUNE, Elements.color(E),
 			Elements.color(E, "dark"), TIME, 0.04)
 	(rune.material_override as ShaderMaterial).set_shader_parameter("progress", 0.2)
@@ -156,6 +162,7 @@ static func judgment(world: Node, center: Vector3, area: float) -> void:
 			else:
 				var a := randf() * TAU
 				p = pos + Vector3(cos(a), 0, sin(a)) * sqrt(randf()) * radius
+			Sfx.at(&"magia/raio_queda", p)
 			strike(world, ElementFx.on_floor(p), 1.0 * area, 30.0)
 			if i % 5 == 0:
 				ScreenFx.flash(Color(0.9, 0.9, 1.0), 0.3, 0.12)

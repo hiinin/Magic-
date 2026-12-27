@@ -9,6 +9,7 @@ extends StaticBody3D
 
 const TOON := preload("res://shaders/toon_char.gdshader")
 const BLOB := preload("res://shaders/blob_shadow.gdshader")
+const Sfx := preload("res://systems/audio/sfx.gd")
 
 @export var wood_color := Color("7a5032")
 @export var straw_color := Color("c9a25e")
@@ -61,10 +62,13 @@ func take_hit(damage: int, dir: Vector3, point: Vector3,
 	hits += 1
 	total_damage += damage
 	_flash = maxf(_flash, 0.35 if soft else 1.0)
+	Sfx.at(&"boneco/leve" if soft else &"boneco/golpe", point)
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	if not soft and not _frozen and flat.length() > 0.01:
 		_tilt_axis = Vector3.UP.cross(flat.normalized()).normalized()
 		_tilt_vel += 3.0
+		if randf() < 0.35:  # a madeira reclama do balanço
+			Sfx.at(&"boneco/range", point)
 	if not soft:
 		_straw.global_position = point
 		_straw.restart()

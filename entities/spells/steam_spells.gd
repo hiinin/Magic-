@@ -9,6 +9,7 @@ const E := Elements.VAPOR
 const FOGO := Elements.FOGO
 const GELO := Elements.GELO
 const STEAM := ElementFx.STEAM
+const Sfx := preload("res://systems/audio/sfx.gd")
 ## Meia abertura do sopro, em radianos (a mesma do desenho).
 const SPREAD := 0.34
 
@@ -54,6 +55,7 @@ static func scald(world: Node, center: Vector3, area: float) -> void:
 	ElementFx.explosion(world, pos, radius, E)
 	SheetFx.many(world, &"vapor_coluna_p", SheetFx.ring(pos, radius * 0.72, 2.6, 0.5), STEAM.merged({delay = 0.12}))
 	PixelCamera.shake(3.0, 0.25)
+	Sfx.at(&"magia/vapor_fogo", pos)
 	Combat.wave(world, pos, radius, TIME, func(t: Node3D) -> void:
 		Combat.hit(t, 26.0, FOGO, Combat.away(pos, t)))
 	ElementFx.after(world, 0.4, func() -> void:
@@ -67,6 +69,7 @@ static func boiling_spikes(world: Node, center: Vector3, dir: Vector3, area: flo
 	var radius := 0.85 * area
 	var blast := 1.2 * area
 	var done := {}
+	Sfx.at(&"magia/vapor_gelo", center + dir * 3.0)  # o gelo e, meio segundo depois, a fervura
 	for i in COUNT:
 		var pos := ElementFx.on_floor(center) + dir * (1.0 + i * 1.0 * area)
 		var wait := i * 0.05
@@ -100,6 +103,7 @@ static func erupt(world: Node, pos: Vector3, radius: float, height: float, damag
 static func geysers(world: Node, center: Vector3, area: float) -> void:
 	var pos := ElementFx.on_floor(center)
 	var radius := 1.4 * area
+	Sfx.at(&"magia/vapor", pos)
 	var spots := PackedVector3Array([pos])
 	for i in 6:
 		var a := TAU * i / 6.0 + 0.4
@@ -109,6 +113,7 @@ static func geysers(world: Node, center: Vector3, area: float) -> void:
 		var mark: StringName = GELO if i % 2 == 0 else FOGO
 		ElementFx.after(world, i * 0.13, func() -> void:
 			ElementFx.telegraph(world, p, radius, E, 0.3, func() -> void:
+				Sfx.at(&"magia/geiser", p)
 				erupt(world, p, radius, 4.0 * area, 32.0, mark)
 				fog(world, p, radius, 2.5, 4.0, [mark])))
 

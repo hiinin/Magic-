@@ -46,6 +46,7 @@ Se para você explorar importa mais que a horda, vá direto para a 2. É a que t
 - [Plano para seguir](plano.md): as etapas do jogo, do portal ao co-op
 - [Histórias e configuração](historias-e-configuracao.md): as 7 histórias, status, itens, recompensas e a árvore
 - [Lobby e NPCs](lobby.md): o mapa em que o jogo abre, com o titã ferreiro, a deusa, o mercador e o calabouço da Morte
+- [Sons do jogo](sons.md): o que soa em cada lugar e poder, e como mudar o volume ou trocar um som
 - [Base comum](ideias/0-base-comum.md): o que vale para todas as ideias
 - [Balanceamento](balanceamento.md): as contas, os números para começar e o que mexer quando der errado
 - Referências: [Megabonk](referencias/megabonk.md), [Vampire Survivors](referencias/vampire-survivors.md), [The Spell Brigade](referencias/the-spell-brigade.md) e [outros 16 jogos](referencias/outros-jogos.md)

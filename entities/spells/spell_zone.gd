@@ -4,6 +4,8 @@ extends Node3D
 ## chão em chamas, gelo, fio elétrico, nuvem de vapor. Vale um círculo ou uma
 ## linha de pontos (muralha, rastro do dash).
 
+const Sfx := preload("res://systems/audio/sfx.gd")
+
 var points: Array[Vector3] = []
 var radius := 1.0
 var duration := 2.0
@@ -34,6 +36,7 @@ static func line(parent: Node, pts: Array, r: float, time: float, every: float, 
 	z.damage = dmg
 	z.element = elem
 	parent.add_child(z)
+	Sfx.loop(StringName("zona/" + elem), z, time, z.points[z.points.size() / 2] - z.global_position)
 	return z
 
 

@@ -22,7 +22,14 @@ func _ready() -> void:
 
 func _press(id: StringName) -> void:
 	_status.text = ""
-	player.talents.press(id)
+	var ok := player.talents.press(id)
+	Sfx.play((&"ui/liga" if player.talents.has(id) else &"ui/desliga") if ok else &"ui/negado")
+
+
+func _clear() -> void:
+	if player.talents.count() > 0:
+		Sfx.play(&"ui/desliga")
+	player.talents.clear()
 
 
 func _build() -> void:
@@ -31,7 +38,7 @@ func _build() -> void:
 
 	var root := _node(ROOT, 70, Shape.TRIANGLE, Color("8f5cf0"))
 	root.state = 1
-	root.pressed.connect(player.talents.clear)
+	root.pressed.connect(_clear)
 	_hook_info(root, "O Mago", "Início", "Como ele joga. Clique para desligar tudo.", Color("b59cff"))
 	_label(ROOT + Vector2(50, 0), Vector2(220, 30), "O Mago", 24, Color("b59cff"))
 
@@ -50,7 +57,7 @@ func _build() -> void:
 				Talents.Kind.SMALL: _add(id, Vector2(x + 88.0 * side, SMALL_Y), 68, Shape.CIRCLE, branch)
 				Talents.Kind.MIDDLE: _add(id, Vector2(x, MIDDLE_Y), 84, Shape.DIAMOND_BIG, branch)
 				Talents.Kind.FINAL: _add(id, Vector2(x + 95.0 * side, FINAL_Y), 104, Shape.STAR, branch)
-	_side_panel(player.talents.clear)
+	_side_panel(_clear)
 
 
 func _add(id: StringName, at: Vector2, side: float, shape: Shape, branch: Dictionary) -> void:

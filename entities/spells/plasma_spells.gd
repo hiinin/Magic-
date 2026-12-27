@@ -8,6 +8,7 @@ extends RefCounted
 const E := Elements.PLASMA
 const FOGO := Elements.FOGO
 const RAIO := Elements.RAIO
+const Sfx := preload("res://systems/audio/sfx.gd")
 
 
 ## Ataque: esfera que explode e solta arcos nos vizinhos.
@@ -40,6 +41,7 @@ static func ember_bolt(world: Node, center: Vector3, area: float) -> void:
 	var pos := ElementFx.on_floor(center)
 	ElementFx.telegraph(world, pos, radius, E, 0.16, func() -> void:
 		SheetFx.play(world, &"plasma_queda", pos, {bias = 0.3})
+		Sfx.at(&"magia/plasma_raio", pos)
 		ElementFx.explosion(world, pos, radius, E)
 		ScreenFx.flash(Color(1.0, 0.8, 0.6), 0.22, 0.2)
 		PixelCamera.shake(4.0, 0.25)
@@ -70,6 +72,7 @@ static func crown(world: Node, center: Vector3, area: float) -> void:
 	var radius := 3.6 * area
 	var pos := ElementFx.on_floor(center)
 	ElementFx.crowns(world, &"plasma_labareda", pos, radius, TIME)
+	Sfx.at(&"magia/plasma_fogo", pos)  # a descarga da borda já vem dentro dele
 	ElementFx.shockwave(world, pos, radius, E, 0.4, 0.2)
 	ElementFx.light(world, pos + Vector3.UP, Elements.color(E), 7.0, 4.0 + radius * 1.2, 0.6)
 	ElementFx.scar(world, pos, radius, E)
@@ -93,6 +96,7 @@ static func beam(world: Node, player: Node3D, area: float) -> void:
 	b.player = player
 	b.area = area
 	world.add_child(b)
+	Sfx.play(&"magia/plasma")
 
 
 class PlasmaBeam extends Node3D:
@@ -137,6 +141,7 @@ class PlasmaBeam extends Node3D:
 		_update(delta)
 		if _t >= TIME:
 			var pos := ElementFx.on_floor(_end)
+			Sfx.at(&"magia/plasma_fim", pos)
 			ElementFx.explosion(get_parent(), pos, 2.0 * area, E)
 			Combat.area(self, pos, 2.0 * area, 45.0, RAIO)
 			queue_free()

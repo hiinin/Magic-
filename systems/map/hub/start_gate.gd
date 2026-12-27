@@ -7,6 +7,7 @@ extends Node3D
 const Sculpt := preload("res://entities/vendors/sculpt.gd")
 const VendorModels := preload("res://entities/vendors/vendor_models.gd")
 const PORTAL := preload("res://shaders/hub_portal.gdshader")
+const Sfx := preload("res://systems/audio/sfx.gd")
 
 const WIDE := 1.75
 ## Altura em que o arco começa.
@@ -28,6 +29,7 @@ var _slit: Node3D
 var _light: OmniLight3D
 var _portal: ShaderMaterial
 var _dust: CPUParticles3D
+var _hum: AudioStreamPlayer3D  # o que se ouve do outro lado
 
 
 func _ready() -> void:
@@ -70,8 +72,11 @@ func _process(delta: float) -> void:
 		return
 	var to := player.global_position - global_position - FRONT
 	var away := Vector2(to.x, to.z).length()
-	if away > LET_GO:
+	if away > LET_GO and _want:
 		_want = false
+		Sfx.at(&"mundo/portao_fecha", global_position + Vector3.UP)
+		if is_instance_valid(_hum):
+			_hum.finish()
 	near = away < REACH and not _want
 	(player as Player).caster.busy_action = &"start_game" if near else &""
 	if near and Input.is_action_just_pressed(&"start_game"):
@@ -88,6 +93,11 @@ func open() -> void:
 	_want = true
 	near = false
 	PixelCamera.shake(1.5, 0.35)
+	Sfx.at(&"mundo/portao_abre", global_position + Vector3.UP)
+	_hum = Sfx.loop(&"mundo/portal", self, INF, Vector3.UP * 1.5)
+	if _hum:
+		_hum.fade_in = 1.6
+		_hum.fade_out = 1.2
 
 
 ## Pesado: custa a sair do lugar, corre e treme no fim.

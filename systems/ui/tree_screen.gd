@@ -8,6 +8,7 @@ extends CanvasLayer
 ##
 ## Sem class_name de propósito: quem usa estende ou faz preload deste arquivo.
 
+const Sfx := preload("res://systems/audio/sfx.gd")
 const DESIGN := Vector2(1920, 1080)
 const BG := Color("120a1a")
 const PANEL := Color("1d1430")
@@ -141,6 +142,7 @@ func is_open() -> bool:
 func open(from: Node = null) -> void:
 	_back = from
 	visible = true
+	Sfx.play(&"ui/abre")
 	get_tree().paused = true
 	if hud:
 		hud.visible = false
@@ -159,6 +161,7 @@ func open(from: Node = null) -> void:
 ## Fecha tudo e volta ao jogo.
 func close() -> void:
 	_hide()
+	Sfx.play(&"ui/fecha")
 	get_tree().paused = false
 	if hud:
 		hud.visible = true
@@ -246,6 +249,7 @@ func _node(center: Vector2, side: float, shape: Shape, color: Color) -> TreeNode
 	n.color = color
 	n.size = Vector2(side, side)
 	n.position = center - n.size * 0.5
+	Sfx.wire(n, &"")  # o clique de cada nó depende do que ele faz
 	_frame.add_child(n)
 	_nodes.append(n)
 	return n
@@ -292,6 +296,7 @@ func _button(text: String, on_press: Callable) -> Button:
 	b.text = text
 	b.size = Vector2(170, 56)
 	b.add_theme_font_size_override("font_size", 26)
+	Sfx.wire(b)
 	b.pressed.connect(on_press)
 	_frame.add_child(b)
 	return b

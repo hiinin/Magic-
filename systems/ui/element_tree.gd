@@ -35,13 +35,34 @@ func _input(event: InputEvent) -> void:
 
 func _toggle(element: StringName) -> void:
 	_status.text = ""
-	player.caster.toggle(element)
+	if not player.caster.toggle(element):
+		Sfx.play(&"ui/negado")
+	elif element in player.caster.elements:
+		_chime()
+	else:
+		Sfx.play(&"ui/desliga")
+
+
+## Cada elemento, e cada fusão, tem o seu acorde.
+func _chime() -> void:
+	var caster := player.caster
+	Sfx.play(StringName("ui/no_" + (caster.elements[0] if caster.is_pure() else caster.fusion())))
+
+
+func _clear() -> void:
+	if not player.caster.elements.is_empty():
+		Sfx.play(&"ui/no_mana")
+	player.caster.set_elements([])
 
 
 func _pick_fusion(id: StringName) -> void:
 	_status.text = ""
 	var list: Array = Elements.FUSIONS[id].elements
 	player.caster.set_elements([] if player.caster.fusion() == id else list)
+	if player.caster.elements.is_empty():
+		Sfx.play(&"ui/desliga")
+	else:
+		_chime()
 
 
 # ---------------------------------------------------------------- estado
@@ -102,7 +123,7 @@ func _build() -> void:
 	_label(Vector2(40, 80), Vector2(520, 30), "Clique liga e desliga · máximo 2", 22, MUTED)
 
 	var root := _node(Vector2(650, 978), 70, Shape.TRIANGLE, Color("8f5cf0"))
-	root.pressed.connect(func() -> void: player.caster.set_elements([]))
+	root.pressed.connect(_clear)
 	_hook_info(root, "Mana Pura", "Sem elemento", "O começo do mago. Clique para desligar tudo.", Color("b59cff"))
 	_label(Vector2(700, 978), Vector2(220, 30), "Mana Pura", 24, Color("b59cff"))
 
@@ -165,7 +186,7 @@ func _build() -> void:
 	_label(Vector2(40, 510), Vector2(170, 60), "PURO\nsó 1 elemento", 20, GOLD)
 	_label(Vector2(40, 700), Vector2(170, 60), "BASE\n1 ou 2", 20, MUTED)
 
-	_side_panel(func() -> void: player.caster.set_elements([]))
+	_side_panel(_clear)
 
 
 func _draw_lines() -> void:
