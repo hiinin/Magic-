@@ -61,7 +61,7 @@ func _overview(view: PixelView, world: Node3D) -> void:
 	view.viewport.size = Vector2i(1640, 740)
 	cam.set_view_height(740)
 	cam.target = null
-	cam._focus = Vector3(-3.0, 0, -5.0)
+	cam._focus = Vector3(-2.3, 0, -5.0)
 	cam._place()
 	await _frames(20)
 	await _save(view.viewport.get_texture().get_image(), "hub_mapa", 2)

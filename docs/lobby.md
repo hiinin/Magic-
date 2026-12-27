@@ -15,8 +15,9 @@ com cada coisa no canto que você marcou, e o gamble numa sala separada.
 | Spawn, embaixo à direita | O círculo dos magos, com fachos de luz azul entrando na diagonal, de baixo à direita |
 
 O **mercador** não estava no desenho: fica na **sala de tralhas**, no fim da
-passagem à direita, na frente das estantes. Os montes de coisas (baús, relógio,
-roda, livros, frascos) ocupam todas as paredes, e o meio fica livre para o mago.
+passagem à direita, na frente das estantes. A sala é redonda, com parede curva.
+Os montes de coisas (baús, relógio, roda, livros, frascos) acompanham a parede
+inteira, e o meio fica livre para o mago.
 A sala tem um filtro amarelado bem leve, que some na passagem. A força dele é
 `warm_amount` no nó `PixelCamera` de `hub.tscn` (0 desliga).
 

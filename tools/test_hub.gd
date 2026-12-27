@@ -90,10 +90,18 @@ func _run() -> void:
 
 	# 4. a sala de tralhas, os bonecos e a capela
 	for x: float in [18.5, 21.0, 23.5, 25.5, 27.5]:
-		for z: float in [-3.6, -2.2, -0.8]:
+		for z: float in ([-3.2, -2.0] if x < 20.0 else [-3.6, -2.2, -0.8]):  # a passagem é mais estreita
 			_check(_closest(free, Vector3(x, 0, z)) < 0.4, "sala de tralhas: meio livre em (%.1f, %.1f)" % [x, z])
-	for at: Vector3 in [Vector3(21.8, 0, -7.8), Vector3(29.2, 0, -7.6), Vector3(29.6, 0, -4.0), Vector3(29.2, 0, 0.2), Vector3(25.5, 0, 1.2), Vector3(21.8, 0, 0.5)]:
-		_check(_closest(free, at) > 0.6, "sala de tralhas: monte sólido na parede em %s" % at)
+	for m: Array in HubProps.Junk.MOUNDS:
+		var at: Vector3 = HubProps.JUNK_ROOM + HubProps.Junk.rim(m[0], m[1])
+		_check(_closest(free, at) > 0.6, "sala de tralhas: monte sólido na parede, a %d graus" % m[0])
+	# a sala é redonda: ninguém passa da curva, a não ser pela entrada
+	var leaks := 0
+	for p: Vector3 in free.values():
+		var q := Vector2(p.x - HubProps.JUNK_ROOM.x, p.z - HubProps.JUNK_ROOM.z) / HubProps.Junk.HALF
+		if q.x > -0.6 and p.x < 34.0 and absf(q.y) < 1.3 and q.length() > 1.0:
+			leaks += 1
+	_check(leaks == 0, "sala de tralhas: parede curva fechada (%d vazamentos)" % leaks)
 	var seller: Vector3 = (world.get_node("Penhorista") as Node3D).global_position
 	_check(absf(seller.x - HubProps.JUNK_ROOM.x) < 0.5 and seller.z < HubProps.JUNK_ROOM.z, "o mercador fica na sala, de frente para o meio dela")
 	for d: Node3D in get_nodes_in_group(Combat.GROUP):

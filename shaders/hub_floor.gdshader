@@ -13,6 +13,12 @@ uniform vec3 stone_col : source_color = vec3(0.235, 0.232, 0.285);
 uniform vec3 stone_light : source_color = vec3(0.31, 0.305, 0.365);
 uniform vec3 ink : source_color = vec3(0.055, 0.045, 0.08);
 
+uniform vec4 round_room = vec4(0.0);  // sala de parede curva: centro x, z e raios
+
+float round_at(vec2 xz) {  // menor que 1 = dentro dela
+	return round_room.z > 0.0 ? length((xz - round_room.xy) / round_room.zw) : 9.0;
+}
+
 varying vec3 wpos;
 
 void vertex() {
@@ -61,6 +67,10 @@ void fragment() {
 	float wall = max(texture(map_lin, uv).r, max(
 			max(texture(map_lin, uv + vec2(o.x, 0.0)).r, texture(map_lin, uv - vec2(o.x, 0.0)).r),
 			max(texture(map_lin, uv + vec2(0.0, o.y)).r, texture(map_lin, uv - vec2(0.0, o.y)).r)));
+	float edge = round_at(p);
+	if (edge < 1.0) {  // dentro da sala redonda a tinta segue a curva
+		wall = min(wall, 1.0 - smoothstep(0.0, 1.3, (1.0 - edge) * round_room.z));
+	}
 	float reach = wall + (value_noise(p * 3.6 + 5.0) - 0.5) * 0.7;
 	if (reach > 0.72) {
 		col = ink;

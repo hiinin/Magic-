@@ -19,6 +19,12 @@ uniform vec3 ink : source_color = vec3(0.05, 0.04, 0.075);
 uniform vec3 leaf : source_color = vec3(0.13, 0.27, 0.2);
 uniform vec3 leaf_light : source_color = vec3(0.25, 0.45, 0.32);
 
+uniform vec4 round_room = vec4(0.0);  // sala de parede curva: centro x, z e raios
+
+float round_at(vec2 xz) {  // menor que 1 = dentro dela
+	return round_room.z > 0.0 ? length((xz - round_room.xy) / round_room.zw) : 9.0;
+}
+
 varying vec3 wpos;
 varying vec3 wnrm;
 
@@ -32,7 +38,7 @@ vec2 muv(vec2 xz) {
 }
 
 bool wall_at(vec2 xz) {
-	return texture(map_near, muv(xz)).r > 0.5;
+	return texture(map_near, muv(xz)).r > 0.5 && round_at(xz) >= 1.0;
 }
 
 void fragment() {
@@ -58,16 +64,17 @@ void fragment() {
 			col = hash_texel(t, 8.0) > 0.7 ? leaf_light : leaf;
 		}
 		col *= pixel_steps(exp(-max(depth - 1.0, 0.0) * 1.1), 6.0, dith, 0.35);
-	} else if (wnrm.z > 0.5) {
+	} else if (wnrm.z > 0.2) {
+		float line = round(wpos.z);  // na parede curva o z muda de ponto a ponto
 		int j0 = int(floor(-wpos.z * sin(th) * pixel_ppu));
 		int jt = int(floor((wall_height * cos(th) - wpos.z * sin(th)) * pixel_ppu));
 		int k = t.y - j0;
 		int rows = max(jt - j0, 1);
 		int row = k / 5;
-		int x = t.x + (row % 2) * 6 + int(hash12(vec2(float(row), wpos.z)) * 4.0);
+		int x = t.x + (row % 2) * 6 + int(hash12(vec2(float(row), line)) * 4.0);
 		int brick = int(floor(float(x) / 12.0));
 		int bx = x - brick * 12;
-		float id = hash12(vec2(float(brick), float(row) + wpos.z * 3.0));
+		float id = hash12(vec2(float(brick), float(row) + line * 3.0));
 		float tone = id * 0.7 + hash_texel(t, 6.0) * 0.3;
 		col = tone < 0.3 ? brick_dark : (tone > 0.72 ? brick_light : brick_col);
 		if (bx == 0 || k % 5 == 0) {

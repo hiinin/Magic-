@@ -119,7 +119,7 @@ current = true
 size = 13.5
 far = 100.0
 script = ExtResource("3_cam")
-warm_zone = Rect2(20.5, -9.5, 10, 12)
+warm_zone = Rect2(20, -9.7, 11, 12.4)
 warm_amount = 1.0
 target = NodePath("../Player")
 
