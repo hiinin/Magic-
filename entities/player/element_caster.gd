@@ -15,6 +15,8 @@ const TrueFire := preload("res://entities/spells/true_fire_spells.gd")
 signal changed
 signal message(text: String)
 signal casted(id: StringName)
+## Tentou usar uma habilidade sem mana para ela.
+signal out_of_mana
 
 const SLOTS: Array[StringName] = [&"q", &"e", &"r"]
 const ACTIONS := {&"q": &"skill_q", &"e": &"skill_e", &"r": &"ultimate"}
@@ -37,6 +39,8 @@ const FURY_STEP := 0.15
 const FURY_HITS := 8.0
 ## Cada disco dos Discos Gêmeos causa esta parte do dano.
 const TWIN_DISC := 0.7
+## Quanto cada habilidade gasta de mana. As três seguidas esvaziam a barra (100).
+const MANA := {&"q": 20.0, &"e": 30.0, &"r": 50.0}
 ## O corpo se arma por este tempo antes de a magia sair (Q e E; suprema R).
 const WINDUP := 0.12
 const WINDUP_ULTIMATE := 0.22
@@ -125,7 +129,7 @@ func _apply() -> void:
 	Combat.damage_mult = Elements.PURE_DAMAGE if _purity() != &"" else 1.0
 	Combat.burn_cap = 10 if _purity() == Elements.FOGO else 5
 	Combat.freeze_time = 3.0 if _purity() == Elements.GELO else 2.0
-	Combat.fusion = fusion() if on(ElementSky.id_of(fusion(), &"nucleo")) else &""
+	Combat.fusion = fusion() if on(ElementSky.id_of(fusion(), &"reacao")) else &""
 	refresh_stats()
 
 	var shards := 0
@@ -231,6 +235,14 @@ func attack_name() -> String:
 	return Elements.NODES[id][6 if on(ElementSky.id_of(id, &"mais")) else 0].name
 
 
+## Nome do rastro que o dash deixa agora.
+func dash_name() -> String:
+	if on(ElementSky.id_of(fusion(), &"ataque")):
+		return Elements.DASHES[fusion()]
+	return " + ".join(elements.map(func(id: StringName) -> String:
+		return Elements.DASHES[id] if elements.size() == 1 else Elements.NAMES[id]))
+
+
 ## Ataque básico com elemento. Devolve o projétil, ou null para os que não
 ## são projétil (raio, chama em cone, disco). `power` multiplica o dano (tiro
 ## forte ou segundo tiro) e `gesture` = o corpo faz o golpe.
@@ -269,6 +281,10 @@ func basic_attack(dir: Vector3, power := 1.0, gesture := true) -> ManaBolt:
 	if id == Elements.RAIO:
 		StormSpells.attack(world, player.model.staff_tip(), origin, dir, player.attack_range, 9.0 * power,
 				5 if better else 2, area, on(&"raio/ceu") and shot % 4 == 3)
+		if on(&"raio/tridente"):
+			for angle: float in [0.38, -0.38]:
+				StormSpells.attack(world, player.model.staff_tip(), origin, dir.rotated(Vector3.UP, angle),
+						player.attack_range, 4.5 * power, 1, area)
 		return null
 
 	var bolt: ElementBolt
@@ -283,12 +299,21 @@ func basic_attack(dir: Vector3, power := 1.0, gesture := true) -> ManaBolt:
 			bolt.damage = roundi(14 * power)
 			bolt.blast = (1.8 if better else 1.2) * area
 			bolt.burning_ground = better and power >= 1.0
+			if on(&"fogo/quica"):
+				var radius := bolt.blast
+				var damage := bolt.damage * 0.6
+				bolt.on_blast = func(pos: Vector3) -> void:
+					FireSpells.bounce(world, pos, dir, 1.4 + radius, radius * 0.9, damage)
 		else:
 			bolt.speed = 18.0
 			bolt.damage = roundi(10 * power)
 			bolt.pierce = 2
 			bolt.width = 0.35 * (area - 1.0)
 			bolt.splinter = 1.1 * area if on(&"gelo/lasca") else 0.0
+			if on(&"gelo/semfim"):
+				bolt.pierce = 99
+				bolt.speed = 24.0
+				bolt.max_distance *= 1.5
 		bolt.exclude.append(player.get_rid())
 		bolt.position = world.to_local(origin + Vector3.UP * player.attack_height)
 		world.add_child(bolt)
@@ -331,8 +356,14 @@ func cooldown_left(id: StringName) -> float:
 	return _cooldowns.get(id, 0.0)
 
 
-func reset_cooldowns() -> void:
+func has_mana(slot: StringName) -> bool:
+	return player.mana >= MANA[slot]
+
+
+## Zera as recargas e enche a mana. Para testes e ferramentas.
+func refresh() -> void:
 	_cooldowns.clear()
+	player.mana = player.max_mana
 
 
 func try_cast(slot: StringName) -> bool:
@@ -340,6 +371,12 @@ func try_cast(slot: StringName) -> bool:
 	if id == &"" or cooldown_left(id) > 0.0:
 		Sfx.play(&"ui/negado", -6.0)
 		return false
+	if not has_mana(slot):
+		Sfx.play(&"ui/sem_mana")
+		out_of_mana.emit()
+		return false
+	player.mana -= MANA[slot]
+	player.break_rest()
 	_cooldowns[id] = Elements.COOLDOWNS[id]
 	var windup := WINDUP_ULTIMATE if slot == &"r" else WINDUP
 	var used := elements
@@ -374,7 +411,7 @@ func _cast(id: StringName) -> void:
 		&"gelo_r":
 			FrostSpells.absolute_zero(world, center, area)
 		&"raio_q": StormSpells.discharge(world, player.aim_point(8.0), area)
-		&"raio_e": StormSpells.orb(world, center, dir, area)
+		&"raio_e": StormSpells.orb(world, center, dir, area, player if on(&"raio/guardia") else null)
 		&"raio_r":
 			StormSpells.judgment(world, center, area, player if on(&"raio/olho") else null)
 		&"plasma_raio": PlasmaSpells.ember_bolt(world, player.aim_point(8.0), area)
@@ -386,12 +423,17 @@ func _cast(id: StringName) -> void:
 		&"vapor_fogo": TrueFire.nova(world, center, area)
 		&"vapor_gelo": TrueFire.spikes(world, center, dir, area)
 		&"vapor":
-			TrueFire.pyre(world, player.aim_point(8.0), area)
+			TrueFire.pyre(world, player.aim_point(8.0), dir, area)
 		&"tormenta_gelo": TempestSpells.cage(world, player.aim_point(8.0), area)
 		&"tormenta_raio": TempestSpells.frozen_thunder(world, player.aim_point(8.0), area)
 		&"tormenta":
-			for angle: float in ([0.35, -0.35] if on(&"tormenta/gemeos") else [0.0]):
-				TempestSpells.vortex(world, center, dir.rotated(Vector3.UP, angle), area)
+			if on(&"tormenta/furacao"):
+				TempestSpells.vortex(world, player.aim_point(8.0), Vector3.ZERO, area * 1.4)
+			else:
+				for angle: float in ([0.35, -0.35] if on(&"tormenta/gemeos") else [0.0]):
+					TempestSpells.vortex(world, center, dir.rotated(Vector3.UP, angle), area)
+	if on(&"plasma/reator"):
+		PlasmaSpells.reactor(world, center, area)
 	_impact(world, center, dir, id)
 
 
@@ -433,13 +475,20 @@ func _debris(world: Node3D, center: Vector3, dir: Vector3, amount: int) -> void:
 	ElementFx.puff(world, center + Vector3.UP * 0.1, p)
 
 
-## O dash deixa o rastro da fusão; sem ele, o de cada elemento que tiver o seu.
+## O dash deixa o rastro da fusão; sem ela, o de cada elemento. Ele vem na mesma estrela
+## do ataque; a estrela do dash acrescenta um golpe na saída ou na chegada, também na fusão.
 func dash_finished(from: Vector3, to: Vector3) -> void:
 	var world := player.get_parent()
 	var area := area_of(DASH)
-	var trails: Array[StringName] = [fusion()]
-	if not on(ElementSky.id_of(fusion(), &"dash")):
-		trails = elements.filter(func(id: StringName) -> bool: return on(ElementSky.id_of(id, &"dash")))
+	var trails := elements
+	if on(ElementSky.id_of(fusion(), &"ataque")):
+		trails = [fusion()]
+	if on(&"fogo/dash"):
+		FireSpells.dash_burst(world, from, area)
+	if on(&"gelo/dash"):
+		FrostSpells.dash_statue(world, from, area)
+	if on(&"raio/dash"):
+		StormSpells.dash_strike(world, to, area)
 	for id in trails:
 		match id:
 			Elements.FOGO: FireSpells.dash_trail(world, from, to, area)
@@ -468,6 +517,7 @@ func _process(delta: float) -> void:
 		_cooldowns[id] = maxf(0.0, _cooldowns[id] - delta)
 	_feed_fury(delta)
 	if _slow_left > 0.0:
+		player.break_rest()  # o feixe ainda está saindo
 		_slow_left -= delta
 		if _slow_left <= 0.0:
 			player.move_mult = 1.0

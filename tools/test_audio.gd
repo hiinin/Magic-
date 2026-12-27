@@ -202,7 +202,7 @@ func _test_poderes() -> void:
 		for slot: StringName in ElementCaster.SLOTS:
 			var id := caster.skill_id(slot)
 			_clear_dummies()
-			caster.reset_cooldowns()
+			caster.refresh()
 			await _wait(0.3)
 			_take_history()
 			_recorder.set_recording_active(true)
@@ -219,16 +219,50 @@ func _test_poderes() -> void:
 		await _wait(0.3)
 	# as estrelas da Ascensão que têm som próprio
 	caster.set_elements([&"fogo"])
-	for id: StringName in [&"fogo/cruz", &"fogo/supernova"]:
+	var foe: Node3D = get_nodes_in_group(Combat.GROUP)[0]
+	for id: StringName in [&"fogo/cruz", &"fogo/lava", &"fogo/supernova"]:
 		caster.sky.press(id)
 	for i in 10:
-		Combat.status(get_nodes_in_group(Combat.GROUP)[0]).apply(Elements.FOGO)
+		Combat.status(foe).apply(Elements.FOGO)
+	caster.refresh()
+	caster.try_cast(&"r")
+	await _wait(1.8)
+	caster.set_elements([&"raio"])
+	caster.sky.press(&"raio/juizo")
+	caster.refresh()
+	caster.try_cast(&"r")
+	await _wait(4.0)
 	caster.set_elements([&"gelo"])
-	caster.sky.press(&"gelo/olho")
-	caster.reset_cooldowns()
+	for id: StringName in [&"gelo/olho", &"gelo/segundo"]:
+		caster.sky.press(id)
+	caster.refresh()
+	caster.dash_finished(Vector3(-4, 0, 2), Vector3(-1, 0, 2))
 	caster.try_cast(&"e")
+	caster.try_cast(&"r")
 	await _wait(5.2)
-	_expect([&"efeito/supernova", &"magia/gelo_olho"], "Supernova e Olho da Nevasca")
+	_expect([&"efeito/supernova", &"magia/fogo_lava", &"magia/raio_juizo", &"magia/gelo_olho", &"magia/gelo_segundo", &"efeito/estatua"],
+			"estrelas da Ascensão")
+	caster.set_elements(LOOKS[&"plasma"])
+	for id: StringName in [&"plasma/cadeia", &"plasma/reator"]:
+		caster.sky.press(id)
+	caster.refresh()
+	caster.try_cast(&"q")
+	await _wait(1.0)
+	caster.set_elements(LOOKS[&"vapor"])
+	for id: StringName in [&"vapor/contagio", &"vapor/estouro"]:
+		caster.sky.press(id)
+	Combat.status(foe).clear()
+	Combat.status(foe).ignite_true()
+	await _wait(2.4)
+	caster.set_elements(LOOKS[&"tormenta"])
+	for id: StringName in [&"tormenta/serra", &"tormenta/partido"]:
+		caster.sky.press(id)
+	Combat.status(foe).clear()
+	Combat.hit(foe, 1.0, Elements.GELO, Vector3.RIGHT)
+	Combat.hit(foe, 1.0, Elements.RAIO, Vector3.RIGHT)
+	caster.basic_attack(Vector3.LEFT)
+	await _wait(1.6)
+	_expect([&"magia/plasma_reator", &"efeito/gelo_explosivo", &"efeito/ceu_partido", &"ataque/tormenta_serra"], "pontas das fusões")
 	_expect([&"zona/fogo", &"zona/gelo", &"zona/raio", &"zona/plasma", &"zona/vapor", &"zona/tormenta"], "chão de cada elemento")
 	_expect([&"efeito/descongela", &"efeito/fogo_verdadeiro", &"efeito/sobrecarga", &"efeito/superconducao", &"boneco/leve"], "marcas e reações")
 	player.aim_target_override = null
@@ -327,7 +361,7 @@ func _test_telas() -> void:
 	caster.try_cast(&"q")
 	caster.try_cast(&"r")
 	await _wait(0.6)
-	caster.reset_cooldowns()
+	caster.refresh()
 	await _wait(0.4)
 	_expect([&"ui/pronta", &"ui/suprema_pronta"], "habilidade recarregada")
 	caster.set_elements([])

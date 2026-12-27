@@ -47,6 +47,22 @@ const menu = {
     s.add(m.bell({ f: 659.3, time: 0.9, soft: 0.8 }), 0.26, 0.3);
     s.reverb(1, 0.15);
   }),
+  // a mana voltou inteira: a água sobe no vidro e transborda num sino
+  'ui/mana_cheia': one(1.3, (s) => {
+    s.add(m.whoosh({ time: 0.3, from: 260, top: 2600, to: 1500, q: 2.2, at: 0.85 }), 0, 0.5);
+    for (let i = 0; i < 5; i++) s.add(m.glass({ f: 880 * [1, 1.19, 1.5, 1.78, 2][i], time: 0.35, n: 4, bright: 0.5 }), i * 0.034, 0.15 + i * 0.03);
+    s.add(m.boom({ from: 120, to: 62, fall: 0.03, time: 0.24 }), 0.17, 0.45);
+    s.add(m.bell({ f: 880, time: 1, soft: 0.9 }), 0.17, 0.42);
+    s.add(m.bell({ f: 1318.5, time: 0.9, soft: 1 }), 0.24, 0.26);
+    s.reverb(1.2, 0.2, 1.3);
+  }),
+  // faltou mana: um copo vazio batido duas vezes
+  'ui/sem_mana': one(0.5, (s) => {
+    for (const at of [0, 0.11]) {
+      s.add(m.glass({ f: at ? 430 : 520, time: 0.16, n: 3, bright: 0.25 }), at, 0.5);
+      s.add(m.taiko({ f: 84, time: 0.14, hard: 0.3 }), at, 0.6);
+    }
+  }),
   'ui/desliga': one(0.5, (s) => {
     s.add(env(fm(0.35, glide(620, 210, 0.3), 1.5, 1.2), perc(0.004, 0.32)), 0, 0.5);
     s.add(m.whoosh({ time: 0.3, from: 1200, top: 1300, to: 250, at: 0.1 }), 0, 0.5);

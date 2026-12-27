@@ -15,6 +15,15 @@ extends CharacterBody3D
 ## Vida cheia. Nada fere o mago ainda; a barra já mostra `health`.
 @export var max_health := 100
 
+@export_group("Mana")
+## Mana cheia. Só as habilidades (Q, E e R) gastam; quanto cada uma custa está em
+## ElementCaster.MANA.
+@export var max_mana := 100.0
+## Para ela voltar, o mago fica este tempo sem atacar nem usar habilidade...
+@export var mana_rest := 1.0
+## ...e aí a barra vazia leva este tempo para encher.
+@export var mana_refill := 0.45
+
 @export_group("Dash")
 ## Distância percorrida no dash, em blocos.
 @export var dash_distance := 3.2
@@ -56,6 +65,8 @@ extends CharacterBody3D
 signal dash_recharged
 ## Saiu um ataque básico (raio, sopro e disco não são projétil: bolt = null).
 signal attacked(bolt: ManaBolt)
+## A mana voltou inteira.
+signal mana_filled
 
 const GHOST_SHADER := preload("res://shaders/dash_ghost.gdshader")
 const MageTalents := preload("res://systems/talents/mage_talents.gd")
@@ -71,6 +82,11 @@ const PLANT_SPEED := 0.35
 var health := 0:
 	set(value):
 		health = clampi(value, 0, max_health)
+## Mana agora, de 0 a max_mana.
+var mana := 0.0:
+	set(value):
+		mana = clampf(value, 0.0, max_mana)
+var _rested := 0.0      # há quanto tempo não ataca nem usa habilidade
 
 var _dash_left := 0.0
 var _dash_dir := Vector3.FORWARD
@@ -115,6 +131,7 @@ var aim_target_override: Variant = null
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	health = max_health
+	mana = max_mana
 	model.footsteps = true
 	_puff = _make_puff()
 	add_child(_puff)
@@ -210,6 +227,7 @@ func is_dash_ready() -> bool:
 func _process(delta: float) -> void:
 	_iframes_left = maxf(0.0, _iframes_left - delta)
 	_plant_left = maxf(0.0, _plant_left - delta)
+	_recover_mana(delta)
 	_recharge_dash(delta)
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 
@@ -284,8 +302,26 @@ func _recharge_dash(delta: float) -> void:
 		_on_dash_recharged()
 
 
+## Atacou ou usou habilidade: o descanso da mana recomeça.
+func break_rest() -> void:
+	_rested = 0.0
+
+
+## Descansado, a mana volta inteira. Atacar no meio interrompe.
+func _recover_mana(delta: float) -> void:
+	if mana >= max_mana:
+		return
+	_rested += delta
+	if _rested < mana_rest:
+		return
+	mana += max_mana / mana_refill * delta
+	if mana >= max_mana:
+		mana_filled.emit()
+
+
 ## Um ataque na direção da mira (a árvore básica pode somar um segundo tiro).
 func _fire() -> void:
+	break_rest()
 	var dir := aim_direction()
 	_attack_cd = attack_interval
 	_attack_buffer = 0.0

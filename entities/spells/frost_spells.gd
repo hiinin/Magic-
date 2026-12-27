@@ -8,18 +8,33 @@ const Sfx := preload("res://systems/audio/sfx.gd")
 
 
 ## Linha de estacas na direção da mira, cada vez maiores. O gelo do chão corre na
-## frente e os cristais brotam atrás dele, tortos, um para cada lado.
+## frente e os cristais brotam atrás dele, tortos, um para cada lado. Estacas em Leque:
+## mais duas fileiras. Jardim de Gelo: elas ficam de pé e estouram no fim.
 static func spikes(world: Node, center: Vector3, dir: Vector3, area: float) -> void:
+	var done := {}
+	_spike_row(world, center, dir, area, 22.0, done)
+	if Combat.on(&"gelo/leque"):
+		for angle: float in [0.5, -0.5]:
+			_spike_row(world, center, dir.rotated(Vector3.UP, angle), area, 13.0, done)
+	ElementFx.light(world, center + dir * 3.0 + Vector3.UP, Elements.color(E), 4.0, 7.0 * area, 0.6)
+	Sfx.at(&"magia/gelo_q", center + dir * 3.0)
+
+
+## Uma fileira. `done`: quem já levou, para duas fileiras não ferirem o mesmo.
+static func _spike_row(world: Node, center: Vector3, dir: Vector3, area: float, damage: float, done: Dictionary) -> void:
 	const COUNT := 8
+	const GARDEN := 2.5
 	var radius := 0.75 * area
 	var side := Vector3(-dir.z, 0.0, dir.x)
-	var done := {}
+	var garden := Combat.on(&"gelo/jardim")
+	var points: Array = []
 	for i in COUNT:
 		var pos := ElementFx.on_floor(center) + dir * (0.9 + i * 0.75 * area)
 		var wait := i * 0.045
 		var size := (1.0 + i * 0.15) * area
+		points.append(pos)
 		SheetFx.play(world, SheetFx.pick(&"gelo_cristal", size), pos + side * (0.16 if i % 2 == 0 else -0.16) * area,
-				{delay = wait, time = 1.1 - wait * 0.6})
+				{delay = wait, time = GARDEN if garden else 1.1 - wait * 0.6})
 		ElementFx.after(world, wait, func() -> void:
 			ElementFx.scar(world, pos, radius, E, 2.4)
 			ElementFx.shards(world, pos + Vector3.UP * 0.3, Elements.color(E), 5, 4.5)
@@ -27,10 +42,19 @@ static func spikes(world: Node, center: Vector3, dir: Vector3, area: float) -> v
 			for t: Node3D in Combat.in_radius(world, pos, radius):
 				if not done.has(t):
 					done[t] = true
-					Combat.hit(t, 22.0, E, dir)
+					Combat.hit(t, damage, E, dir)
 					Combat.status(t).apply(E))
-	ElementFx.light(world, center + dir * 3.0 + Vector3.UP, Elements.color(E), 4.0, 7.0 * area, 0.6)
-	Sfx.at(&"magia/gelo_q", center + dir * 3.0)
+		if garden:
+			ElementFx.after(world, wait + GARDEN, func() -> void:
+				SheetFx.play(world, &"gelo_explosao_p", pos, {bias = 0.4})
+				ElementFx.shockwave(world, pos, radius * 1.4, E, 0.3)
+				if i % 2 == 0:
+					Sfx.at(&"efeito/descongela", pos)
+				Combat.area(world, pos, radius * 1.4, 12.0, E))
+	if garden:
+		for p: Vector3 in points:
+			ElementFx.scar(world, p, radius, E, GARDEN)
+		SpellZone.line(world, points, radius, GARDEN, 0.5, 4.0, E)
 
 
 ## Nevasca parada onde o mago mirou: o chão vira placa de gelo, véus de vento
@@ -61,8 +85,35 @@ static func blizzard(world: Node, center: Vector3, area: float) -> void:
 	SheetFx.many(world, &"gelo_cristal_p", sprouts, {time = 0.7}, delays)
 	_snowfall(world, pos, radius, TIME)
 	SpellZone.spawn(world, pos, radius, TIME, 0.5, 6.0, E)
+	if Combat.on(&"gelo/granizo"):
+		for i in 11:
+			ElementFx.after(world, 0.3 + i * 0.32, _hail.bind(world, pos, radius, i, area))
 	if Combat.on(&"gelo/olho"):
 		ElementFx.after(world, TIME, func() -> void: _close_eye(world, pos, radius))
+
+
+## Granizo: uma pedra de gelo cai em alguém dentro da Nevasca, ou num canto dela.
+static func _hail(world: Node, center: Vector3, reach: float, i: int, area: float) -> void:
+	const FALL := 0.24
+	var inside := Combat.in_radius(world, center, reach)
+	var a := i * 2.4
+	var pos := center + Vector3(cos(a), 0.0, sin(a)) * reach * sqrt((i % 5 + 0.5) / 5.0) * 0.85
+	if not inside.is_empty() and i % 3 != 2:
+		pos = ElementFx.on_floor(inside[i % inside.size()].global_position)
+	var start := pos + Vector3(-1.4, 5.5, -0.4)
+	var stone := Node3D.new()
+	world.add_child(stone)
+	stone.global_position = start
+	SheetFx.attach(stone, &"gelo_lanca", Vector3.ZERO, {direction = (pos - start).normalized(), stand = 0.0, bias = 0.7})
+	var tw := stone.create_tween()
+	tw.tween_method(func(k: float) -> void: stone.global_position = start.lerp(pos, k), 0.0, 1.0, FALL)
+	tw.tween_callback(func() -> void:
+		SheetFx.play(world, SheetFx.fit(&"gelo_explosao", 1.1 * area), pos, {bias = 0.4})
+		ElementFx.shards(world, pos + Vector3.UP * 0.4, Elements.color(E), 7, 4.5)
+		Sfx.at(&"acerto/gelo", pos, 5.0, 0.7)
+		PixelCamera.shake(1.5, 0.08)
+		Combat.area(world, pos, 1.1 * area, 14.0, E)
+		stone.queue_free())
 
 
 ## Neve em diagonal: poucos flocos grandes, que caem devagar.
@@ -96,18 +147,29 @@ static func _close_eye(world: Node, pos: Vector3, radius: float) -> void:
 		Combat.status(t).freeze(Combat.freeze_time)
 
 
-## Congela tudo ao redor e depois estilhaça.
+## Congela tudo ao redor e depois estilhaça. Com o Segundo Inverno, o gelo cresce de
+## novo dos cacos e quebra outra vez.
 static func absolute_zero(world: Node, center: Vector3, area: float) -> void:
-	const SPREAD := 0.45   # tempo do gelo até a borda
 	const BREAK := 1.95    # quando tudo quebra
+	const AGAIN := 1.15
 	var radius := 9.0 * area
 	var pos := ElementFx.on_floor(center)
 	ScreenFx.flash(Color(0.8, 0.95, 1.0), 0.8, 0.6)
 	Sfx.at(&"magia/gelo_r", pos)
-	ElementFx.after(world, BREAK - 0.3, Sfx.hush.bind(0.3))
 	ScreenFx.darken(0.28, 1.9, 0.25)
+	_winter(world, pos, radius, 0.45, BREAK, 80.0)
+	if Combat.on(&"gelo/segundo"):
+		ElementFx.after(world, BREAK + 0.3, func() -> void:
+			Sfx.at(&"magia/gelo_segundo", pos)
+			ScreenFx.flash(Color(0.8, 0.95, 1.0), 0.45, 0.35)
+			_winter(world, pos, radius, 0.3, AGAIN, 40.0))
+
+
+## Um inverno: em `spread` segundos o gelo chega à borda e em `breaks` tudo quebra.
+static func _winter(world: Node, pos: Vector3, radius: float, spread: float, breaks: float, damage: float) -> void:
+	ElementFx.after(world, breaks - 0.3, Sfx.hush.bind(0.3))
 	ElementFx.shockwave(world, pos, radius, E, 0.55, 0.12)
-	ElementFx.scar(world, pos, radius, E, 3.4)
+	ElementFx.scar(world, pos, radius, E, breaks + 1.45)
 	ElementFx.light(world, pos + Vector3.UP * 2.0, Elements.color(E), 6.0, 2.0 + radius, 2.4)
 	PixelCamera.shake(3.0, 0.3)
 	SheetFx.play(world, &"gelo_explosao_g", pos, {bias = -0.3})
@@ -121,14 +183,14 @@ static func absolute_zero(world: Node, center: Vector3, area: float) -> void:
 		for j in points.size():
 			points[j] += Vector3(randf_range(-0.2, 0.2), 0.0, randf_range(-0.2, 0.2))
 			delays.append(randf() * 0.06)
-		var wait := SPREAD * i / rings
+		var wait := spread * i / rings
 		SheetFx.many(world, SheetFx.pick(&"gelo_cristal", 1.1 + 1.1 * k), points,
-				{delay = wait, time = BREAK - wait - 0.22, together = true}, delays)
+				{delay = wait, time = breaks - wait - 0.22, together = true}, delays)
 	var caught: Array[int] = []
-	Combat.wave(world, pos, radius, SPREAD, func(t: Node3D) -> void:
+	Combat.wave(world, pos, radius, spread, func(t: Node3D) -> void:
 		caught.append(t.get_instance_id())
-		Combat.status(t).freeze(2.6))
-	ElementFx.after(world, BREAK, func() -> void:
+		Combat.status(t).freeze(breaks + 0.65))
+	ElementFx.after(world, breaks, func() -> void:
 		Sfx.at(&"magia/gelo_r_quebra", pos)
 		ScreenFx.flash(Color(0.85, 0.97, 1.0), 0.55, 0.3)
 		PixelCamera.shake(6.0, 0.45)
@@ -137,9 +199,27 @@ static func absolute_zero(world: Node, center: Vector3, area: float) -> void:
 			var t := instance_from_id(id) as Node3D
 			if t == null:
 				continue
-			Combat.hit(t, 80.0, E, Combat.away(pos, t), false)
+			Combat.hit(t, damage, E, Combat.away(pos, t), false)
 			Combat.status(t).thaw()
 			SheetFx.play(world, &"gelo_explosao_p", t.global_position, {bias = 0.5}))
+
+
+## Estátua de Gelo: fica no lugar do mago, estoura e congela quem estiver perto.
+static func dash_statue(world: Node, from: Vector3, area: float) -> void:
+	const WAIT := 0.65
+	var radius := 1.8 * area
+	var pos := ElementFx.on_floor(from)
+	SheetFx.play(world, &"gelo_cristal_g", pos, {time = WAIT - 0.1})
+	SheetFx.many(world, &"gelo_cristal_p", SheetFx.ring(pos, 0.6 * area, 1.0), {time = WAIT - 0.1, together = true})
+	ElementFx.scar(world, pos, radius, E, WAIT + 0.6)
+	ElementFx.after(world, WAIT, func() -> void:
+		ElementFx.explosion(world, pos, radius, E)
+		ElementFx.shards(world, pos + Vector3.UP * 0.6, Elements.color(E), 18, 6.0)
+		Sfx.at(&"efeito/estatua", pos)
+		PixelCamera.shake(2.5, 0.18)
+		for t: Node3D in Combat.in_radius(world, pos, radius):
+			Combat.hit(t, 18.0, E, Combat.away(pos, t), false)
+			Combat.status(t).freeze(1.2))
 
 
 ## Gelo no chão por onde o mago passou.

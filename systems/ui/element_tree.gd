@@ -3,7 +3,8 @@ extends "res://systems/ui/tree_screen.gd"
 ## Tela da árvore de elementos (aberta na deusa): um céu com seis constelações em
 ## volta da Mana Pura. Cada estrela é escolhida sozinha: clique acende, se ela
 ## estiver presa a uma que já está acesa; clique de novo apaga, e leva junto só o
-## que ficou solto. À direita, o mago como está agora e a estrela apontada.
+## que ficou solto. Nas estrelas duplas só uma das duas fica acesa: clicar na outra
+## troca. À direita, o mago como está agora e a estrela apontada.
 ##
 ## O céu é desenhado numa tela pequena (um pixel dela = ZOOM na tela), para ter o
 ## mesmo pixel do jogo; os textos vão por cima, nítidos. Quem está preso a quem
@@ -17,42 +18,48 @@ const PANEL_X := 1462.0
 
 enum Look { LOCKED, READY, LIT, ASLEEP }
 
-## Cada constelação: `at` = onde começa, `angle` = para onde cresce (graus),
-## `grow` = escala ao longo e de lado, `spots` = [ao longo, de lado] de cada
-## estrela na ordem de ElementSky, `names` = de que lado vai o nome de cada uma
-## (R direita, L esquerda, U em cima, D embaixo), `figure` = o desenho apagado
-## atrás dela.
+## Cada constelação. `spots` = onde fica cada estrela, em 1920x1080, na ordem de
+## ElementSky; as duas de uma estrela dupla têm o mesmo lugar, e a tela afasta uma da
+## outra. `names` = de que lado vai o nome de cada uma (R direita, L esquerda, U em
+## cima, D embaixo). `figure` = o desenho apagado atrás dela, em [ao longo, de lado] a
+## partir de `at`, crescendo para `angle` (graus) na escala `grow`.
 const CHARTS := {
-	Elements.FOGO: {at = CENTER, angle = -90.0, grow = Vector2(0.765, 1.0), name_at = Vector2(905, 96),
-		spots = [[95, 0], [168, 8], [236, -62], [236, 66], [310, 0], [388, -84], [380, 84], [456, 6],
-				[506, -140], [500, 138], [544, -4], [640, 4]], names = "RRLRRLRRLRRR",
+	Elements.FOGO: {name_at = Vector2(905, 88), names = "RRLRRLRRLLLLRRRRR",
+		spots = [[735, 502], [741, 447], [674, 394], [802, 394], [735, 338], [652, 276], [820, 280], [741, 222], [556, 334], [556, 334], [562, 214], [562, 214], [894, 222], [894, 222], [741, 146], [741, 146], [735, 68]],
+		at = CENTER, angle = -90.0, grow = Vector2(0.765, 1.0), smooth = true,
 		figure = [[[60, 0], [140, -95], [262, -150], [390, -172], [590, -196], [500, -106], [560, -58], [712, 0], [560, 60],
-				[500, 108], [586, 198], [390, 172], [262, 150], [140, 95], [60, 0]]], smooth = true},
-	Elements.GELO: {at = CENTER, angle = 32.0, grow = Vector2.ONE, name_at = Vector2(1240, 985),
-		spots = [[95, 0], [166, 0], [238, -64], [238, 64], [312, 0], [388, -84], [388, 84], [458, 0],
-				[506, -136], [506, 136], [548, 0], [642, 0]], names = "RLRDRULRUDRD",
-		figure = [], smooth = false},
-	Elements.RAIO: {at = CENTER, angle = 148.0, grow = Vector2.ONE, name_at = Vector2(150, 985),
-		spots = [[95, 0], [172, -8], [230, -54], [248, 80], [310, 4], [398, -70], [376, 92], [460, 22],
-				[498, -142], [494, 142], [552, -12], [644, 26]], names = "LRRLLRLLRLUD",
+				[500, 108], [586, 198], [390, 172], [262, 150], [140, 95], [60, 0]]]},
+	Elements.RAIO: {name_at = Vector2(130, 1000), names = "LRDDLLDDLLLLRRLLL",
+		spots = [[654, 628], [590, 660], [499, 644], [566, 752], [474, 742], [350, 708], [452, 848], [342, 806], [398, 622], [398, 622], [188, 684], [188, 684], [424, 944], [424, 944], [228, 806], [228, 806], [236, 934]],
+		at = CENTER, angle = 148.0, grow = Vector2.ONE, smooth = false,
 		figure = [[[62, 0], [214, -112], [262, -30], [424, -176], [470, -44], [712, 34], [480, 120], [440, 44], [300, 164],
-				[232, 74], [62, 0]]], smooth = false},
-	Elements.PLASMA: {at = Vector2(478, 418), angle = -151.0, grow = Vector2(1.42, 1.42), name_at = Vector2(140, 168),
-		spots = [[0, 0], [64, -70], [70, -2], [54, 64], [134, -82], [138, 28], [202, 62], [206, -36]], names = "DDLUDLUL",
-		figure = [], smooth = false},
-	Elements.VAPOR: {at = Vector2(992, 418), angle = -29.0, grow = Vector2(1.42, 1.42), name_at = Vector2(1240, 138),
-		spots = [[0, 0], [62, -66], [72, 0], [58, 68], [132, -86], [128, 22], [214, 84], [204, -40]], names = "RRUDURDR",
+				[232, 74], [62, 0]]]},
+	Elements.GELO: {name_at = Vector2(1345, 1010), names = "RLDDDDDDRRRRLLRRR",
+		spots = [[816, 625], [877, 664], [971, 648], [904, 757], [1000, 740], [1122, 706], [1018, 850], [1132, 808], [1072, 630], [1072, 630], [1286, 682], [1286, 682], [1046, 946], [1046, 946], [1240, 804], [1240, 804], [1234, 932]],
+		at = CENTER, angle = 32.0, grow = Vector2.ONE, smooth = false, figure = []},
+	Elements.PLASMA: {name_at = Vector2(130, 140), names = "DRDLDLLLLL",
+		spots = [[490, 432], [428, 366], [336, 448], [348, 326], [264, 388], [404, 262], [404, 262], [182, 346], [182, 346], [238, 192]],
+		at = Vector2(478, 418), angle = -151.0, grow = Vector2(1.42, 1.42), smooth = false, figure = []},
+	Elements.VAPOR: {name_at = Vector2(1320, 118), names = "DLRDDRRRRR",
+		spots = [[980, 432], [1042, 366], [1122, 326], [1128, 450], [1206, 388], [1048, 258], [1048, 258], [1300, 352], [1300, 352], [1234, 190]],
+		at = Vector2(992, 418), angle = -29.0, grow = Vector2(1.42, 1.42), smooth = true,
 		figure = [[[-34, 0], [10, -64], [82, -104], [178, -112], [150, -66], [258, 2], [156, 62], [190, 112], [84, 102],
-				[12, 62], [-34, 0]]], smooth = true},
-	Elements.TORMENTA: {at = Vector2(735, 752), angle = 90.0, grow = Vector2(1.3, 1.9), name_at = Vector2(735, 1046),
-		spots = [[0, 0], [62, -66], [66, 0], [56, 64], [126, -72], [132, 26], [192, 52], [194, -26]], names = "RRDLRLLR",
-		figure = [], smooth = false},
+				[12, 62], [-34, 0]]]},
+	Elements.TORMENTA: {name_at = Vector2(600, 1046), names = "RLLRLRRRRR",
+		spots = [[735, 742], [735, 806], [662, 866], [806, 886], [735, 936], [862, 832], [862, 832], [800, 1012], [800, 1012], [912, 936]],
+		at = Vector2(735, 752), angle = 90.0, grow = Vector2(1.3, 1.9), smooth = false, figure = []},
 }
+## Quanto as duas de uma estrela dupla ficam longe do meio, para cima e para baixo.
+const PAIR_GAP := 19.0
 ## As faixas do céu, do centro para fora: meio eixo da elipse de cada anel.
 const RINGS := [Vector2(322, 207), Vector2(570, 366), Vector2(812, 520)]
 const RING_NAMES := [["BASE", "1 ou 2 elementos"], ["PURO", "só com 1"], ["ASCENSÃO", "só com 1"]]
 ## Estrelas maiores que as outras, em pixels do céu.
-const SIZES := {&"ataque": 5, &"pureza": 5, &"r": 6, &"nucleo": 6, &"supernova": 7, &"furia": 7, &"era": 7}
+const SIZES := {&"ataque": 6, &"pureza": 5, &"r": 6, &"supernova": 7, &"furia": 7, &"era": 7,
+		&"reator": 7, &"estouro": 7, &"partido": 7}
+
+## O anel de uma estrela dupla, em pixels do céu.
+const ORBIT := Vector2(10, 14)
 
 ## A deusa do lobby: perto dela, a tecla abre esta tela.
 var goddess: Node3D
@@ -129,7 +136,7 @@ func _press(id: StringName) -> void:
 		_born[id] = 0.0
 		# quanto mais longe do centro, mais agudo
 		Sfx.play(&"ui/estrela", 0.0, 1.0 + 0.055 * _depth(id))
-		if player.caster.elements != before or id == ElementSky.id_of(player.caster.fusion(), &"nucleo"):
+		if player.caster.elements != before or id == ElementSky.id_of(player.caster.fusion(), &"ataque"):
 			_chime()
 	_show_star(id)
 
@@ -170,13 +177,13 @@ func _refresh() -> void:
 		_show_star(_hover)
 
 
-## Só têm nome as acesas, as que já podem acender e a apontada: o resto do céu
-## ainda é desconhecido.
+## Só têm nome as que valem agora, as que já podem acender e a apontada: o resto do
+## céu ainda é desconhecido, e o que dorme não atrapalha a leitura.
 func _refresh_names() -> void:
 	for id: StringName in _names:
 		var label: Label = _names[id]
 		var look: Look = _looks[id]
-		label.visible = look != Look.LOCKED or id == _hover
+		label.visible = look in [Look.LIT, Look.READY] or id == _hover
 		var color := Elements.color(ElementSky.stars[id].owner)
 		label.add_theme_color_override("font_color", Color.WHITE if id == _hover else (
 				color.lightened(0.45) if look == Look.LIT else MUTED))
@@ -202,11 +209,12 @@ func _refresh_summary() -> void:
 		_summary_title.text = Elements.TITLES[id]
 		_summary_title.add_theme_color_override("font_color", Elements.color(id))
 		lines.append("Ataque: %s" % caster.attack_name())
+		lines.append("Dash: %s" % caster.dash_name())
 		for slot: StringName in ElementCaster.SLOTS:
 			var key := InputSetup.event_text(InputSetup.get_binding(ElementCaster.ACTIONS[slot], 0))
 			var skill := caster.skill_id(slot)
 			lines.append("%s: %s" % [key, "ainda apagada" if skill == &"" else
-					"%s (%d s)" % [caster.skill_name(skill), int(Elements.COOLDOWNS[skill])]])
+					"%s (%d s, %d mana)" % [caster.skill_name(skill), int(Elements.COOLDOWNS[skill]), int(ElementCaster.MANA[slot])]])
 		lines.append("")
 		var on := caster.sky.count()
 		var asleep: int = _looks.values().count(Look.ASLEEP)
@@ -232,8 +240,13 @@ func _show_star(id: StringName) -> void:
 	var from: Array = star.from.map(func(f: StringName) -> String:
 		return "Mana Pura" if f == ElementSky.ROOT else ElementSky.stars[f].name)
 	var note := "Presa a: %s." % (" e " if star.all else " ou ").join(from)
+	if from.size() > 2:  # o ápice: tantas que a lista não caberia
+		note = "Presa a qualquer melhoria do último anel."
+	var rival := ElementSky.rival_of(id)
+	if rival != &"":
+		note = "Escolha entre ela e %s." % ElementSky.stars[rival].name
 	match _looks[id]:
-		Look.READY: note += "\nClique para acender."
+		Look.READY: note += "\nClique para %s." % ("trocar" if sky.has(rival) else "acender")
 		Look.ASLEEP: note = "Adormecida: volta a valer com 1 elemento só."
 		Look.LIT:
 			var gone := sky.would_drop(id).size() - 1
@@ -316,9 +329,12 @@ func _chart(owner: StringName) -> void:
 	for id: StringName in ElementSky.stars:
 		if ElementSky.stars[id].owner != owner:
 			continue
-		var at: Vector2 = place.call(chart.spots[i])
+		var at := Vector2(chart.spots[i][0], chart.spots[i][1])
+		var rival := ElementSky.rival_of(id)
+		if rival != &"":
+			at.y += PAIR_GAP if _spots.has(rival) else -PAIR_GAP
 		var tag := StringName(String(id).get_slice("/", 1))
-		_star_button(id, at, 58 if SIZES.has(tag) else 48)
+		_star_button(id, at, 38 if rival != &"" else (58 if SIZES.has(tag) else 48))
 		_name_star(id, at, chart.names[i])
 		i += 1
 
@@ -482,8 +498,13 @@ func _draw_space() -> void:
 		for line: PackedVector2Array in _figures[owner]:
 			_space.draw_polyline(line, color, 1.0)
 	for id: StringName in ElementSky.stars:
+		if not _is_front(id):
+			continue
+		if ElementSky.rival_of(id) != &"":
+			_draw_orbit(id)
 		for from: StringName in ElementSky.stars[id].from:
-			_draw_link(from, id)
+			if _is_front(from):
+				_draw_link(from, id)
 	for id: StringName in _buttons:
 		_draw_star(id)
 
@@ -511,17 +532,46 @@ func _draw_rings() -> void:
 			_dot(at + off, Color("ffe7a8") if off == Vector2.ZERO else Color(GOLD, 0.8))
 
 
+## Uma estrela dupla conta como uma só nas ligações: quem a representa é a acesa, ou a
+## primeira das duas.
+func _is_front(id: StringName) -> bool:
+	var rival := ElementSky.rival_of(id)
+	if rival == &"":
+		return true
+	var sky := player.caster.sky
+	return sky.has(id) or (not sky.has(rival) and _spots[id].y < _spots[rival].y)
+
+
+## Onde a ligação encosta: [ponto, folga]. Numa dupla, o anel em volta das duas.
+func _anchor(id: StringName) -> Array:
+	var rival := ElementSky.rival_of(id)
+	return [_spots[id], _size_of(id) + 1.0] if rival == &"" else [(_spots[id] + _spots[rival]) * 0.5, ORBIT.y + 1.0]
+
+
+## O anel de uma estrela dupla: as duas giram juntas, e só uma pode brilhar.
+func _draw_orbit(id: StringName) -> void:
+	var middle: Vector2 = _anchor(id)[0]
+	var open: bool = _looks[id] in [Look.READY, Look.LIT]
+	var color := Color(Elements.color(ElementSky.stars[id].owner), 1.0 if _looks[id] == Look.LIT else (0.6 if open else 0.3))
+	for i in 26:
+		var a := TAU * i / 26.0 + _t * 0.25
+		if i % 13 < 10:  # duas falhas que correm em volta
+			_dot(middle + Vector2.from_angle(a) * ORBIT, color)
+
+
 func _draw_link(from: StringName, to: StringName) -> void:
-	var a: Vector2 = _spots[from]
-	var b: Vector2 = _spots[to]
+	var start := _anchor(from)
+	var goal := _anchor(to)
+	var a: Vector2 = start[0]
+	var b: Vector2 = goal[0]
 	var way := (b - a).normalized()
-	a += way * (_size_of(from) + 1.0)
-	b -= way * (_size_of(to) + 1.0)
+	a += way * start[1]
+	b -= way * goal[1]
 	var length := a.distance_to(b)
 	var color := Elements.color(ElementSky.stars[to].owner)
 	var sky := player.caster.sky
 	var joined: bool = sky.has(from) and sky.has(to)
-	var pointed := to == _hover
+	var pointed := to == _hover or (_hover != &"" and ElementSky.rival_of(to) == _hover)
 	if not joined:
 		# só pontinhos; correm na direção da estrela que já pode acender
 		var open: bool = _looks[to] == Look.READY and sky.has(from)

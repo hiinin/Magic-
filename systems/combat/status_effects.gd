@@ -40,6 +40,7 @@ var _ice: SheetFx
 var _tinted := false
 var _ticks := 0           # pulsos de queimadura desde que pegou fogo
 var _nova_cd := 0.0
+var _was_true := false     # o gelo de agora é o do Fogo Verdadeiro
 var _can_spread := true   # quem recebeu o Fogo Verdadeiro de um vizinho não passa adiante
 
 
@@ -87,6 +88,7 @@ func ignite_true(time := TRUE_TIME, spreads := true) -> void:
 		_burn_tick = BURN_TICK
 		_ticks = 0
 	true_fire = maxf(true_fire, time)
+	_was_true = true
 	burn_stacks = maxi(burn_stacks, 3)
 	_burn_left = maxf(BURN_TIME, true_fire)
 	freeze(true_fire)
@@ -95,6 +97,7 @@ func ignite_true(time := TRUE_TIME, spreads := true) -> void:
 func thaw(burst := true) -> void:
 	frozen = 0.0
 	true_fire = 0.0
+	_was_true = false
 	if _ice:
 		_ice.queue_free()
 		_ice = null
@@ -200,6 +203,17 @@ func _supernova() -> void:
 	_reaction_damage(pos, radius, 40.0, Elements.FOGO)
 
 
+## Gelo Explosivo: o gelo do Fogo Verdadeiro quebra em chamas e fere em volta.
+func _burst_ice() -> void:
+	var pos := _target().global_position
+	var radius := 2.0 * Combat.area_mult
+	ElementFx.explosion(_world(), pos, radius, Elements.VAPOR)
+	SheetFx.many(_world(), &"vapor_labareda", SheetFx.ring(pos, radius * 0.7, 1.2), {delay = 0.05})
+	Sfx.at(&"efeito/gelo_explosivo", pos)
+	PixelCamera.shake(2.5, 0.2)
+	_reaction_damage(pos, radius, 32.0, Elements.VAPOR)
+
+
 ## Plasma: consome fogo e choque numa explosão.
 func _overload() -> void:
 	_start_reaction()
@@ -212,6 +226,8 @@ func _overload() -> void:
 	Sfx.at(&"efeito/sobrecarga", pos)
 	PixelCamera.shake(2.0, 0.18)
 	_reaction_damage(pos, radius, 35.0, Elements.PLASMA)
+	if Combat.on(&"plasma/poca"):
+		PlasmaSpells.pool(_world(), ElementFx.on_floor(pos), 1.6 * Combat.area_mult, 2.0, false)
 	if chain:
 		StormSpells.scatter_arcs(_world(), pos, radius + 3.0, 4, Combat.in_radius(_target(), pos, radius), Elements.PLASMA,
 				func(t: Node3D) -> void:
@@ -232,6 +248,8 @@ func _superconduct() -> void:
 			func(t: Node3D) -> void:
 				_hit_reaction(t, 20.0, Elements.TORMENTA)
 				Combat.status(t).apply(Elements.GELO))
+	if Combat.on(&"tormenta/partido"):
+		TempestSpells.sky_break(_world(), ElementFx.on_floor(me.global_position), Combat.area_mult)
 
 
 func _start_reaction() -> void:
@@ -279,7 +297,10 @@ func _process(delta: float) -> void:
 	if frozen > 0.0:
 		frozen -= delta
 		if frozen <= 0.0:
+			var bursts := _was_true and Combat.on(&"vapor/estouro")
 			thaw()
+			if bursts:
+				_burst_ice()
 
 	_update_looks(delta)
 

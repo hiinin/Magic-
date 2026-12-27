@@ -29,6 +29,8 @@ class FrostDisc extends Node3D:
 	const RANGE := 7.5
 	const GO := 0.5        # segundos até a ponta
 	const BACK_SPEED := 17.0
+	const SAW := 0.8       # Disco Serra: quanto ele fica girando na ponta
+	const BITE := 0.16     # e de quanto em quanto tempo corta
 
 	var player: Player
 	var direction := Vector3.FORWARD
@@ -40,6 +42,9 @@ class FrostDisc extends Node3D:
 	var _back := false
 	var _hit := {}
 	var _frost := 0.0
+	var _saw := 0.0        # quanto falta da serra
+	var _bite := 0.0
+	var _bites := 0
 
 	func _ready() -> void:
 		var radius := 0.75 * area
@@ -73,6 +78,14 @@ class FrostDisc extends Node3D:
 			if k >= 1.0 or blocked:
 				_back = true
 				_hit.clear()
+				if Combat.on(&"tormenta/serra"):
+					_saw = SAW
+					Sfx.at(&"ataque/tormenta_serra", global_position)
+		elif _saw > 0.0:
+			_saw -= delta
+			_t = GO  # a volta só começa a contar depois
+			_grind(delta)
+			return
 		else:
 			var home := ElementFx.on_floor(player.global_position) + Vector3.UP * player.attack_height
 			var speed := BACK_SPEED * minf(1.0, 0.25 + (_t - GO) * 3.0)
@@ -96,6 +109,35 @@ class FrostDisc extends Node3D:
 			if _back:
 				StormSpells.scatter_arcs(get_parent(), t.global_position, 2.8 * area, 1, [t], E,
 						func(n: Node3D) -> void: Combat.hit(n, 5.0 * power, RAIO, Vector3.ZERO, true, true))
+
+
+	## Disco Serra: parado na ponta, corta quem estiver em volta.
+	func _grind(delta: float) -> void:
+		_bite -= delta
+		if _bite > 0.0:
+			return
+		_bite = BITE
+		_bites += 1
+		var radius := 1.25 * area
+		var a := _bites * 1.9
+		var edge := Vector3(cos(a), 0.0, sin(a)) * radius
+		LightningArc.spawn(get_parent(), global_position - edge, global_position + edge, E, 0.05, 0.14)
+		SheetFx.play(get_parent(), &"tormenta_estalo", global_position + edge, {stand = 0.0, bias = 0.4})
+		ElementFx.scar(get_parent(), ElementFx.on_floor(global_position), radius, E, 0.5)
+		Combat.area(self, global_position, radius, 4.0 * power, GELO if _bites % 2 == 0 else RAIO, true, true)
+
+
+## Céu Partido: um raio congelante cai em cima de quem disparou a Supercondução. Não
+## deixa marcas: senão um puxaria o outro sem fim.
+static func sky_break(world: Node, pos: Vector3, area: float) -> void:
+	var radius := 1.5 * area
+	ElementFx.telegraph(world, pos, radius, E, 0.25, func() -> void:
+		SheetFx.play(world, &"tormenta_queda", pos, {bias = 0.4})
+		ElementFx.explosion(world, pos, radius, E)
+		SheetFx.many(world, &"gelo_cristal_p", SheetFx.ring(pos, radius * 0.7, 1.0), {time = 0.5, together = true})
+		Sfx.at(&"efeito/ceu_partido", pos)
+		PixelCamera.shake(2.5, 0.16)
+		Combat.area(world, pos, radius, 30.0, E))
 
 
 ## Estacas + raio: cinco cristais cercam a mira e prendem todos numa jaula de raios.
@@ -152,16 +194,18 @@ static func frozen_thunder(world: Node, center: Vector3, area: float) -> void:
 				Combat.status(t).apply(GELO))))
 
 
-## Um ciclone de gelo e raios que avança na direção da mira.
+## Um ciclone de gelo e raios que avança na direção da mira. Sem direção (Olho do
+## Furacão), fica parado em `center` e dura mais.
 static func vortex(world: Node, center: Vector3, dir: Vector3, area: float) -> void:
 	var v := Vortex.new()
 	v.direction = dir
 	v.area = area
 	world.add_child(v)
 	v.global_position = ElementFx.on_floor(center) + dir * 1.6
+	v.time = Vortex.TIME + (1.5 if dir == Vector3.ZERO else 0.0)
 	ElementFx.shockwave(world, v.global_position, 1.8 * area, E, 0.3)
 	Sfx.at(&"magia/tormenta", v.global_position)
-	Sfx.loop(&"magia/tormenta_giro", v, Vortex.TIME + 0.2)
+	Sfx.loop(&"magia/tormenta_giro", v, v.time + 0.2)
 
 
 class Vortex extends Node3D:
@@ -170,6 +214,7 @@ class Vortex extends Node3D:
 
 	var direction := Vector3.FORWARD
 	var area := 1.0
+	var time := TIME
 	var _t := 0.0
 	var _tick := 0.0
 	var _arc := 0.0
@@ -219,7 +264,7 @@ class Vortex extends Node3D:
 				StormSpells.spark(get_parent(), point, E)
 				Combat.hit(t, 13.0, mark, direction, true, _count % 2 != 0)
 		PixelCamera.shake(1.0, 0.05)
-		if _t >= TIME:
+		if _t >= time:
 			ElementFx.explosion(get_parent(), global_position, 2.2 * area, E, false)
 			Sfx.at(&"magia/tormenta_fim", global_position)
 			PixelCamera.shake(4.0, 0.3)

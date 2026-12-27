@@ -75,7 +75,8 @@ static func scatter_arcs(world: Node, pos: Vector3, reach: float, count: int, sk
 		on_hit.call(t)
 
 
-## Um raio grosso cai do teto na mira e se espalha.
+## Um raio grosso cai do teto na mira e se espalha. Trovoada: mais dois caem nos alvos
+## mais perto. Campo Elétrico: o chão continua ligado.
 static func discharge(world: Node, center: Vector3, area: float) -> void:
 	var radius := 1.8 * area
 	var pos := ElementFx.on_floor(center)
@@ -85,8 +86,31 @@ static func discharge(world: Node, center: Vector3, area: float) -> void:
 		ScreenFx.flash(Color(1.0, 0.97, 0.7), 0.35, 0.2)
 		PixelCamera.shake(3.0, 0.2)
 		scatter_arcs(world, pos, 5.0 * area, 4, Combat.in_radius(world, pos, radius), E,
-				func(t: Node3D) -> void: Combat.hit(t, 20.0, E, Combat.away(pos, t))))
+				func(t: Node3D) -> void: Combat.hit(t, 20.0, E, Combat.away(pos, t)))
+		if Combat.on(&"raio/campo"):
+			field(world, pos, radius * 1.25, 3.0)
+		if Combat.on(&"raio/trovoada"):
+			for i in 2:
+				ElementFx.after(world, 0.28 * (i + 1), _follow_bolt.bind(world, pos, i, area)))
 
+
+## Trovoada: um raio menor no alvo da vez; sem alvo, ao lado do primeiro.
+static func _follow_bolt(world: Node, center: Vector3, i: int, area: float) -> void:
+	var near := Combat.in_radius(world, center, 6.0 * area)
+	var spot := center + Vector3.RIGHT.rotated(Vector3.UP, i * PI + 0.6) * 2.2 * area
+	if not near.is_empty():
+		spot = ElementFx.on_floor(near[(i + 1) % near.size()].global_position)
+	Sfx.at(&"magia/raio_queda", spot)
+	strike(world, spot, 1.4 * area, 28.0)
+	PixelCamera.shake(2.5, 0.15)
+
+
+## Chão eletrificado, com arcos correndo dentro.
+static func field(world: Node, pos: Vector3, radius: float, time: float) -> void:
+	ElementFx.scar(world, pos, radius, E, time)
+	ArcField.circle(world, pos, radius, E, time)
+	ArcField.fence(world, SheetFx.ring(pos, radius * 0.95, 1.4), E, time, 0.25)
+	SpellZone.spawn(world, pos, radius, time, 0.4, 7.0, E)
 
 ## Raio do teto até `pos`, com dano em volta.
 static func strike(world: Node, pos: Vector3, radius: float, damage: float) -> void:
@@ -96,10 +120,12 @@ static func strike(world: Node, pos: Vector3, radius: float, damage: float) -> v
 
 
 ## Esfera lenta que dispara raios em quem está perto. Com as Esferas Gêmeas,
-## saem duas, abrindo para os lados.
-static func orb(world: Node, center: Vector3, dir: Vector3, area: float) -> void:
+## saem duas, abrindo para os lados. Com `guard` (Esfera Guardiã) ela gira em volta dele.
+static func orb(world: Node, center: Vector3, dir: Vector3, area: float, guard: Node3D = null) -> void:
 	for angle: float in ([0.4, -0.4] if Combat.on(&"raio/gemeas") else [0.0]):
 		var o := SparkOrb.new()
+		o.guard = guard
+		o.time = 6.0 if guard else SparkOrb.TIME
 		o.direction = dir.rotated(Vector3.UP, angle)
 		o.area = area
 		world.add_child(o)
@@ -109,9 +135,13 @@ static func orb(world: Node, center: Vector3, dir: Vector3, area: float) -> void
 class SparkOrb extends Node3D:
 	const TIME := 3.2
 	const SPEED := 2.8
+	const ORBIT := 2.0       # distância e giro quando guarda o mago
+	const TURN := 2.4
 
 	var direction := Vector3.FORWARD
 	var area := 1.0
+	var time := TIME
+	var guard: Node3D
 	var _t := 0.0
 	var _zap := 0.0
 	var _arc := 0.0
@@ -123,11 +153,15 @@ class SparkOrb extends Node3D:
 		light.light_energy = 3.5
 		light.omni_range = 5.0 * area
 		add_child(light)
-		Sfx.loop(&"magia/raio_e", self, TIME + 0.2)
+		Sfx.loop(&"magia/raio_e", self, time + 0.2)
 
 	func _process(delta: float) -> void:
 		_t += delta
-		global_position += direction * SPEED * delta
+		if is_instance_valid(guard):
+			var out := direction.rotated(Vector3.UP, _t * TURN) * ORBIT * minf(1.0, 0.45 + _t * 2.0)
+			global_position = ElementFx.on_floor(guard.global_position) + Vector3.UP * 0.9 + out
+		else:
+			global_position += direction * SPEED * delta
 		_arc -= delta
 		if _arc <= 0.0:
 			# fios até o chão, na borda do alcance: mostram até onde ela pega
@@ -143,7 +177,7 @@ class SparkOrb extends Node3D:
 				LightningArc.spawn(get_parent(), global_position, point, E, 0.06, 0.15)
 				StormSpells.spark(get_parent(), point, E)
 				Combat.hit(t, 6.0, E, Vector3.ZERO, true, true)
-		if _t >= TIME:
+		if _t >= time:
 			var pos := ElementFx.on_floor(global_position)
 			Sfx.at(&"magia/raio_e_fim", pos)
 			ElementFx.explosion(get_parent(), pos, 1.4 * area, E, false)
@@ -152,7 +186,7 @@ class SparkOrb extends Node3D:
 
 
 ## Chuva de raios em volta do mago por alguns segundos. Com o Olho da Tempestade
-## ela acompanha `follow` e dura mais.
+## ela acompanha `follow` e dura mais. Com o Juízo Final, acaba num raio gigante.
 static func judgment(world: Node, center: Vector3, area: float, follow: Node3D = null) -> void:
 	const STEP := 0.095
 	var bolts := 46 if follow else 30
@@ -168,6 +202,8 @@ static func judgment(world: Node, center: Vector3, area: float, follow: Node3D =
 		rune.create_tween().set_loops().tween_callback(func() -> void:
 			if is_instance_valid(follow):
 				rune.global_position = Vector3(follow.global_position.x, rune.global_position.y, follow.global_position.z)).set_delay(0.016)
+	if Combat.on(&"raio/juizo"):
+		ElementFx.after(world, time - 0.35, _last_bolt.bind(world, pos, 4.0 * area))
 	for i in bolts:
 		ElementFx.after(world, 0.25 + i * STEP, func() -> void:
 			var middle := ElementFx.on_floor(follow.global_position) if is_instance_valid(follow) else pos
@@ -183,6 +219,28 @@ static func judgment(world: Node, center: Vector3, area: float, follow: Node3D =
 			if i % 5 == 0:
 				ScreenFx.flash(Color(0.9, 0.9, 1.0), 0.3, 0.12)
 			PixelCamera.shake(2.5, 0.12))
+
+
+## Juízo Final: um silêncio, e o céu inteiro cai no meio.
+static func _last_bolt(world: Node, pos: Vector3, radius: float) -> void:
+	Sfx.hush(0.45)
+	ElementFx.telegraph(world, pos, radius, E, 0.45, func() -> void:
+		Sfx.at(&"magia/raio_juizo", pos)
+		ScreenFx.flash(Color(1.0, 0.98, 0.85), 0.7, 0.45)
+		PixelCamera.shake(8.0, 0.6)
+		SheetFx.many(world, &"raio_queda", SheetFx.ring(pos, 0.5, 0.9), {bias = 0.6})
+		SheetFx.many(world, &"raio_queda", SheetFx.ring(pos, radius * 0.7, 2.0), {delay = 0.08, bias = 0.3})
+		ElementFx.explosion(world, pos, radius, E)
+		ArcField.fence(world, SheetFx.ring(pos, radius * 0.95, 1.6), E, 0.6, 0.6)
+		Combat.area(world, pos, radius, 120.0, E))
+
+
+## Chegada do Trovão: um raio cai onde o dash termina.
+static func dash_strike(world: Node, to: Vector3, area: float) -> void:
+	var pos := ElementFx.on_floor(to)
+	Sfx.at(&"magia/raio_queda", pos)
+	strike(world, pos, 1.4 * area, 24.0)
+	PixelCamera.shake(3.0, 0.18)
 
 
 ## Fio elétrico que fica um instante no caminho do dash.

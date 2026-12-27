@@ -1,7 +1,7 @@
 // Desenha os ícones das habilidades e as molduras da barra, em pixel art.
 //   node tools/icones/pintar.mjs [nomes...] [--folha <prova.png>]
 // Escreve art/icones/<id>.png (32x32) e as peças de molduras.mjs, cada uma no seu tamanho:
-// moldura_, retrato_ e barra_<tema>, liquido_vida e liquido_mana. Sem nomes, refaz todos. A folha de prova sai 6 vezes maior.
+// moldura_, retrato_ e barra_<tema>, numeros, liquido_vida e liquido_mana. Sem nomes, refaz todos. A folha de prova sai 6 vezes maior.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

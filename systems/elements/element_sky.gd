@@ -3,8 +3,11 @@ extends RefCounted
 ## quais o jogador acendeu.
 ##
 ## Cada estrela é escolhida sozinha e só acende se uma das estrelas às quais ela
-## está presa já estiver acesa (o núcleo de uma fusão pede as duas marcas).
+## está presa já estiver acesa (a primeira de uma fusão pede as duas marcas).
 ## Apagar uma estrela apaga junto só o que ficou solto do centro.
+##
+## Estrela dupla: duas melhorias do mesmo golpe. Só uma fica acesa; acender a outra
+## troca as duas de lugar.
 ##
 ## Um elemento está ligado quando a primeira estrela dele (o ataque) está acesa;
 ## no máximo dois. As estrelas puras só valem com um elemento: com dois elas
@@ -28,9 +31,9 @@ const LINKS := {
 	&"pureza": [&"q", &"dash"], &"e": [&"pureza"], &"mais": [&"pureza"], &"r": [&"e", &"mais"],
 }
 
-## Todas as estrelas, por id ("fogo/marca", "plasma/nucleo"). De cada uma:
-## owner, section, key (o que ela é), name, text, from (a quem está presa) e
-## all (precisa de todas as `from`, não de uma só).
+## Todas as estrelas, por id ("fogo/marca", "plasma/reacao"). De cada uma:
+## owner, section, key (o que ela é), name, text, from (a quem está presa), all
+## (precisa de todas as `from`, não de uma só) e rival (a outra da dupla, ou &"").
 static var stars: Dictionary = _chart()
 
 var _lit: Array[StringName] = []  # na ordem em que foram acesas
@@ -38,6 +41,11 @@ var _lit: Array[StringName] = []  # na ordem em que foram acesas
 
 static func id_of(owner: StringName, star: StringName) -> StringName:
 	return StringName("%s/%s" % [owner, star])
+
+
+## O mesmo com o nome da estrela primeiro, para usar em map(). Sem nome, &"".
+static func id_in(star: StringName, owner: StringName) -> StringName:
+	return &"" if star == &"" else id_of(owner, star)
 
 
 static func _chart() -> Dictionary:
@@ -49,25 +57,22 @@ static func _chart() -> Dictionary:
 			var links: Array = data.get("from", LINKS.get(data.id, []))
 			out[id_of(element, data.id)] = {owner = element, key = data.key, name = data.name, text = data.text,
 					section = Section.BASE if i < 4 else (Section.PURE if i < 8 else Section.ASCENSION),
-					from = [ROOT] if links.is_empty() else links.map(
-							func(star: StringName) -> StringName: return id_of(element, star)), all = false}
+					from = [ROOT] if links.is_empty() else links.map(id_in.bind(element)), all = false,
+					rival = id_in(data.get("rival", &""), element)}
 	for fusion: StringName in Elements.FUSIONS:
 		var data: Dictionary = Elements.FUSIONS[fusion]
 		var pair: Array = data.elements
-		var core := id_of(fusion, &"nucleo")
 		var add := func(star: StringName, key: String, info: Dictionary, from: Array, section := Section.FUSION) -> void:
 			out[id_of(fusion, star)] = {owner = fusion, key = key, name = info.name, text = info.text,
-					section = section, from = from, all = star == &"nucleo"}
-		add.call(&"nucleo", "Reação automática", data.reaction, pair.map(
+					section = section, from = from, all = star == &"ataque", rival = id_in(info.get("rival", &""), fusion)}
+		add.call(&"ataque", "Ataque e dash", data.attack, pair.map(
 				func(e: StringName) -> StringName: return id_of(e, &"marca")))
-		add.call(&"ataque", "Ataque", data.attack, [core])
+		add.call(&"reacao", "Reação automática", data.reaction, [id_of(fusion, &"ataque")])
 		for e: StringName in pair:
-			add.call(e, "muda a Q de %s" % Elements.NAMES[e], data.skills[e], [core])
-		add.call(&"dash", "Dash", data.dash, [id_of(fusion, &"ataque")])
-		add.call(&"r", "Suprema R", data.skill, [id_of(fusion, pair[0]), id_of(fusion, pair[1])])
-		var last := [[id_of(fusion, &"r")], [id_of(fusion, &"dash"), id_of(fusion, &"r")]]
-		for i in 2:
-			add.call(data.more[i].id, data.more[i].key, data.more[i], last[i], Section.FUSION_END)
+			add.call(e, "muda a Q de %s" % Elements.NAMES[e], data.skills[e], [id_of(fusion, &"reacao")])
+		add.call(&"r", "Suprema R", data.skill, pair.map(id_in.bind(fusion)))
+		for star: Dictionary in data.more:
+			add.call(star.id, star.key, star, star.from.map(id_in.bind(fusion)), Section.FUSION_END)
 	return out
 
 
@@ -136,7 +141,13 @@ func _held(id: StringName) -> bool:
 	return from.all(has) if stars[id].all else from.any(has)
 
 
-## Acende ou apaga uma estrela. Falso se ela não pode acender agora.
+## A outra da estrela dupla, ou &"".
+static func rival_of(id: StringName) -> StringName:
+	return &"" if id == ROOT else stars[id].rival
+
+
+## Acende ou apaga uma estrela. Falso se ela não pode acender agora. Numa estrela dupla,
+## a outra se apaga e o que dependia dela continua preso a esta.
 func press(id: StringName) -> bool:
 	if id == ROOT:
 		return false
@@ -150,6 +161,9 @@ func press(id: StringName) -> bool:
 		message.emit(why)
 		return false
 	_lit.append(id)
+	if has(rival_of(id)):
+		_lit.erase(rival_of(id))
+		_drop_loose()
 	changed.emit()
 	return true
 

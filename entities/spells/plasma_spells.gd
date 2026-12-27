@@ -57,13 +57,28 @@ static func scatter_from(world: Node, pos: Vector3, radius: float, area: float) 
 				Combat.status(t).apply(FOGO))
 
 
-## Poça de plasma: chão em brasa com raios estalando dentro.
-static func pool(world: Node, pos: Vector3, radius: float, time: float) -> void:
+## Poça de plasma: chão em brasa com raios estalando dentro. A que nasce de uma
+## Sobrecarga não deixa marcas (`reacts` falso): senão uma puxaria a outra sem fim.
+static func pool(world: Node, pos: Vector3, radius: float, time: float, reacts := true) -> void:
 	ElementFx.ground(world, pos, radius, ElementFx.Ground.FIRE, Elements.color(E), Elements.color(E, "dark"), time)
 	SheetFx.many(world, SheetFx.pick(&"plasma_chama", 0.75),
 			SheetFx.scatter(pos, radius * 0.8, maxi(4, roundi(3.0 * radius * radius))), {time = time})
 	ArcField.circle(world, pos, radius, E, time)
-	SpellZone.spawn(world, pos, radius, time, 0.4, 4.0, E).marks = [FOGO, RAIO]
+	var zone := SpellZone.spawn(world, pos, radius, time, 0.4, 4.0 if reacts else 6.0, E)
+	if reacts:
+		zone.marks = [FOGO, RAIO]
+
+
+## Reator Aberto: a cada habilidade, uma onda de plasma sai do peito do mago.
+static func reactor(world: Node, center: Vector3, area: float) -> void:
+	var radius := 2.7 * area
+	var pos := ElementFx.on_floor(center)
+	ElementFx.explosion(world, pos, radius, E)
+	ElementFx.crowns(world, &"plasma_labareda", pos, radius, 0.16, {}, 1.2)
+	ArcField.fence(world, SheetFx.ring(pos, radius * 0.95, 1.5), E, 0.35, 0.5)
+	Sfx.at(&"magia/plasma_reator", pos)
+	PixelCamera.shake(3.0, 0.2)
+	Combat.area(world, pos, radius, 28.0, E)
 
 
 ## Nova + raio: a coroa de chamas se abre e em seguida descarrega na borda.
@@ -95,13 +110,17 @@ static func beam_time() -> float:
 	return 3.0 if Combat.on(&"plasma/solar") else 2.0
 
 
-## Os dois cajados juntam um feixe que segue a mira.
+## Os dois cajados juntam um feixe que segue a mira. Tesoura de Plasma: dois, em V.
 static func beam(world: Node, player: Node3D, area: float) -> void:
-	var b := PlasmaBeam.new()
-	b.player = player
-	b.area = area * (1.4 if Combat.on(&"plasma/solar") else 1.0)
-	b.time = beam_time()
-	world.add_child(b)
+	var twin := Combat.on(&"plasma/tesoura")
+	for turn: float in ([0.3, -0.3] if twin else [0.0]):
+		var b := PlasmaBeam.new()
+		b.player = player
+		b.turn = turn
+		b.power = 0.65 if twin else 1.0
+		b.area = area * (1.4 if Combat.on(&"plasma/solar") else 1.0)
+		b.time = beam_time()
+		world.add_child(b)
 	Sfx.play(&"magia/plasma")
 
 
@@ -112,6 +131,8 @@ class PlasmaBeam extends Node3D:
 	var player: Node3D
 	var area := 1.0
 	var time := 2.0
+	var turn := 0.0      # quanto ele abre para o lado da mira
+	var power := 1.0
 	var _t := 0.0
 	var _tick := 0.0
 	var _boom := 0.0
@@ -124,7 +145,7 @@ class PlasmaBeam extends Node3D:
 	var _light: OmniLight3D
 
 	func _ready() -> void:
-		_dir = player.aim_direction()
+		_dir = player.aim_direction().rotated(Vector3.UP, turn)
 		_beam = SheetFx.attach(self, SheetFx.pick(&"plasma_feixe", 0.75 * area), Vector3.ZERO,
 				{direction = _dir, stand = 0.0, bias = 0.35})
 		_beam.extra_cull_margin = 16.0
@@ -149,12 +170,12 @@ class PlasmaBeam extends Node3D:
 			var pos := ElementFx.on_floor(_end)
 			Sfx.at(&"magia/plasma_fim", pos)
 			ElementFx.explosion(get_parent(), pos, 2.0 * area, E)
-			Combat.area(self, pos, 2.0 * area, 45.0, RAIO)
+			Combat.area(self, pos, 2.0 * area, 45.0 * power, RAIO)
 			queue_free()
 
 	func _update(delta: float) -> void:
 		# o feixe vira devagar: dá para varrer a área
-		var want: Vector3 = player.aim_direction()
+		var want: Vector3 = player.aim_direction().rotated(Vector3.UP, turn)
 		_dir = _dir.slerp(want, 1.0 - exp(-6.0 * delta)).normalized() if _dir.dot(want) > -0.99 else want
 		var base: Vector3 = ElementFx.on_floor(player.global_position) + Vector3.UP * HEIGHT
 		var from := base + _dir * 0.8
@@ -190,7 +211,7 @@ class PlasmaBeam extends Node3D:
 				to.y = 0.0
 				var along := clampf(to.dot(_dir), 0.0, from.distance_to(_end))
 				if (to - _dir * along).length() <= 0.75 * area:
-					Combat.hit(t, 12.0, mark, _dir, true, _count % 3 != 0)
+					Combat.hit(t, 12.0 * power, mark, _dir, true, _count % 3 != 0)
 
 
 ## O dash deixa chamas de plasma ligadas por um fio.

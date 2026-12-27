@@ -103,12 +103,21 @@ static func spikes(world: Node, center: Vector3, dir: Vector3, area: float) -> v
 	SpellZone.line(world, points, radius, BURN, 0.4, 4.0, E).marks = [FOGO, GELO]
 
 
-## Pira: uma coluna de fogo no meio e uma roda de colunas menores. Prende todos
-## no gelo, queima e estilhaça de uma vez.
-static func pyre(world: Node, center: Vector3, area: float) -> void:
+## Pira: uma coluna de fogo no meio e uma roda de colunas menores. Prende todos no gelo,
+## queima e estilhaça de uma vez. Três Piras: uma menor de cada lado (`dir` = a mira).
+static func pyre(world: Node, center: Vector3, dir: Vector3, area: float) -> void:
+	_pyre(world, center, 3.8 * area, 1.0)
+	if Combat.on(&"vapor/tres"):
+		var side := Vector3(-dir.z, 0.0, dir.x) * 5.2 * area
+		for i in 2:
+			ElementFx.after(world, 0.2 + i * 0.15, _pyre.bind(world, center + side * (1 - 2 * i), 2.2 * area, 0.5))
+
+
+## Uma Pira. A Perpétua queima por mais tempo e deixa o chão aceso.
+static func _pyre(world: Node, center: Vector3, radius: float, power: float) -> void:
 	const WARN := 0.55
-	const BURN := 2.2
-	var radius := 3.8 * area
+	var lasting := Combat.on(&"vapor/perpetua")
+	var burning := 4.0 if lasting else 2.2
 	var pos := ElementFx.on_floor(center)
 	Sfx.at(&"magia/vapor", pos)
 	ElementFx.telegraph(world, pos, radius, E, WARN, func() -> void:
@@ -116,25 +125,27 @@ static func pyre(world: Node, center: Vector3, area: float) -> void:
 		ScreenFx.flash(Color(0.75, 0.88, 1.0), 0.4, 0.3)
 		PixelCamera.shake(5.0, 0.4)
 		ElementFx.shockwave(world, pos, radius, E, 0.4, 0.2)
-		ElementFx.scar(world, pos, radius, E, BURN + 0.6)
-		SheetFx.play(world, &"vapor_pira_g", pos, {time = BURN - 0.3, bias = 0.3})
-		var around := maxi(6, roundi(6.0 * area))
+		ElementFx.scar(world, pos, radius, E, burning + 0.6)
+		SheetFx.play(world, SheetFx.pick(&"vapor_pira", SheetFx.size_of(&"vapor_pira_g") * power), pos, {time = burning - 0.3, bias = 0.3})
+		var around := maxi(3, roundi(radius * 1.58))
 		SheetFx.many(world, &"vapor_pira_p", SheetFx.ring(pos, radius * 0.72, TAU * radius * 0.72 / around, 0.5),
-				{time = BURN - 0.4, together = true}, PackedFloat32Array(range(around).map(func(i: int) -> float: return i * 0.035)))
-		SheetFx.many(world, &"vapor_chama_p", SheetFx.ring(pos, radius * 0.95, 0.8), {time = BURN})
-		ElementFx.light(world, pos + Vector3.UP * 2.0, Elements.color(E), 7.0, 4.0 + radius, BURN)
-		ElementFx.light(world, pos + Vector3.UP * 0.6, Elements.color(E, "dark"), 5.0, 2.0 + radius, BURN)
+				{time = burning - 0.4, together = true}, PackedFloat32Array(range(around).map(func(i: int) -> float: return i * 0.035)))
+		SheetFx.many(world, &"vapor_chama_p", SheetFx.ring(pos, radius * 0.95, 0.8), {time = burning})
+		ElementFx.light(world, pos + Vector3.UP * 2.0, Elements.color(E), 7.0, 4.0 + radius, burning)
+		ElementFx.light(world, pos + Vector3.UP * 0.6, Elements.color(E, "dark"), 5.0, 2.0 + radius, burning)
 		Combat.wave(world, pos, radius, 0.2, func(t: Node3D) -> void:
-			Combat.hit(t, 45.0, FOGO, Combat.away(pos, t))
-			Combat.status(t).ignite_true(BURN))
-		SpellZone.spawn(world, pos, radius, BURN, 0.35, 8.0, E).marks = [FOGO, GELO]
-		ElementFx.after(world, BURN - 0.12, Sfx.hush.bind(0.12))
-		ElementFx.after(world, BURN, func() -> void:
+			Combat.hit(t, 45.0 * power, FOGO, Combat.away(pos, t))
+			Combat.status(t).ignite_true(burning))
+		SpellZone.spawn(world, pos, radius, burning, 0.35, 8.0 * power, E).marks = [FOGO, GELO]
+		ElementFx.after(world, burning - 0.12, Sfx.hush.bind(0.12))
+		ElementFx.after(world, burning, func() -> void:
 			Sfx.at(&"magia/pira_quebra", pos)
 			ElementFx.explosion(world, pos, radius, E)
 			ScreenFx.flash(Color(1.0, 0.85, 0.65), 0.45, 0.3)
 			PixelCamera.shake(6.0, 0.45)
-			Combat.area(world, pos, radius, 70.0, GELO)))
+			Combat.area(world, pos, radius, 70.0 * power, GELO)
+			if lasting:
+				embers(world, pos, radius * 0.9, 3.0, 5.0)))
 
 
 ## O dash deixa chamas frias no caminho.

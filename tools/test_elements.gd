@@ -2,9 +2,10 @@ extends SceneTree
 ## Testa os elementos com o jogo rodando (precisa de janela): cada ataque,
 ## habilidade, fusão, reação, a área, o visual do mago, a árvore e a volta à mana.
 ##   godot --path . --script res://tools/test_elements.gd -- <pasta_de_saída> [partes...]
-## Partes (sem nenhuma, roda todas em fila, ~6 min): engasgo base estrelas raio
-## fogo gelo plasma vapor tormenta. Uma não depende da outra: dá para rodar várias janelas
-## ao mesmo tempo. "engasgo" mede o tempo dos quadros e deve rodar sozinha.
+## Partes (sem nenhuma, roda todas em fila, ~9 min): engasgo base estrelas raio
+## fogo gelo plasma vapor tormenta e, com o que cada estrela da Ascensão muda, pontas_fogo
+## pontas_raio pontas_gelo pontas_fusao. Uma não depende da outra: dá para rodar várias
+## janelas ao mesmo tempo. "engasgo" mede o tempo dos quadros e deve rodar sozinha.
 ## Usa um arquivo de atalhos de teste: não mexe nos atalhos do jogador.
 
 const ElementSky := preload("res://systems/elements/element_sky.gd")
@@ -14,7 +15,8 @@ const FUSED := {&"plasma": [Elements.RAIO, Elements.FOGO], &"vapor": [Elements.F
 const SPOTS := [Vector3(2.5, 0, -2.5), Vector3(4.3, 0, -1.2), Vector3(5.2, 0, -3.2), Vector3(3.6, 0, -4.6), Vector3(6, 0, 0.4), Vector3(1.2, 0, -4.4)]
 ## Em frente à deusa, onde a tecla abre a árvore.
 const AT_GODDESS := Vector3(10.4, 0, -11.2)
-const PARTS: Array[String] = ["engasgo", "base", "estrelas", "raio", "fogo", "gelo", "plasma", "vapor", "tormenta"]
+const PARTS: Array[String] = ["engasgo", "base", "estrelas", "raio", "fogo", "gelo", "plasma", "vapor", "tormenta",
+		"pontas_fogo", "pontas_raio", "pontas_gelo", "pontas_fusao"]
 
 ## Área: um boneco parado entre o tamanho normal e o tamanho 1,5 de cada golpe.
 ## Só pode ser acertado com a área maior. A mira é (5, 0, 0) e o mago está na
@@ -22,12 +24,12 @@ const PARTS: Array[String] = ["engasgo", "base", "estrelas", "raio", "fogo", "ge
 const PROBES := {
 	&"raio": [["ataque", Vector3(4.0, 0, 0.94), 0.8], ["pulo do ataque", Vector3(4.0, 0, 4.67), 0.8, Vector3(4, 0, 0)],
 			["q", Vector3(5, 0, 6.55), 1.0], ["e", Vector3(5, 0, 4.05), 3.8], ["r", Vector3(0, 0, 9.05), 3.6],
-			["dash", Vector3(1.6, 0, 0.87), 1.3]],
+			["dash", Vector3(1.6, 0, 0.87), 1.3], ["melhoria do dash", Vector3(5, 0, 0), 0.8]],
 	&"fogo": [["ataque", Vector3(9, 0, 2.55), 1.4], ["q", Vector3(0, 0, 4.68), 0.8], ["e", Vector3(5, 0, 3.6), 1.5],
-			["r", Vector3(5, 0, 4.68), 2.5], ["dash", Vector3(1.6, 0, 0.87), 1.3]],
+			["r", Vector3(5, 0, 4.68), 2.5], ["dash", Vector3(1.6, 0, 0.87), 1.3], ["melhoria do dash", Vector3(-2.3, 0, 0), 0.8]],
 	&"gelo": [["ataque", Vector3(3.84, 0, -1.187), 0.8], ["estilhaços em volta", Vector3(0, 0, 1.725), 2.6],
 			["q", Vector3(3, 0, 1.24), 0.9], ["e", Vector3(5, 0, 4.05), 2.0], ["r", Vector3(0, 0, 11.55), 2.5],
-			["dash", Vector3(1.6, 0, 0.99), 1.3]],
+			["dash", Vector3(1.6, 0, 0.99), 1.3], ["melhoria do dash", Vector3(-2.5, 0, 0), 1.4]],
 	&"plasma": [["ataque", Vector3(9, 0, 4.8), 1.2], ["q", Vector3(5, 0, 6.55), 1.0], ["e", Vector3(0, 0, 4.8), 1.0],
 			["r", Vector3(4, 0, 0.94), 2.6], ["dash", Vector3(1.6, 0, 0.93), 1.3]],
 	&"vapor": [["ataque", Vector3(7, 0, 0), 0.6], ["q", Vector3(0, 0, 4.93), 1.5], ["e", Vector3(3, 0, 1.8), 2.4],
@@ -62,6 +64,8 @@ var dummies: Array = []
 var homes: Array = []
 var _longest := 0.0     # quadro mais lento desde o último zero, em segundos
 var _last_frame := 0
+var _owners: Array = []  # de quem são as estrelas medidas em _test_ascension
+var _tried: Array = []
 
 
 func _initialize() -> void:
@@ -109,7 +113,8 @@ func _run() -> void:
 			"estrelas":
 				_test_links()
 				await _test_marks()
-				await _test_ascension()
+			"pontas_fogo", "pontas_raio", "pontas_gelo": await _test_ascension([StringName(part.trim_prefix("pontas_"))])
+			"pontas_fusao": await _test_ascension(FUSED.keys())
 			"raio", "fogo", "gelo":
 				await _test_pure(StringName(part))
 				await _test_area(StringName(part), [StringName(part)])
@@ -232,12 +237,16 @@ func _test_base() -> void:
 	var one_by_one := true
 	for star: Dictionary in Elements.NODES[Elements.RAIO]:
 		var had: int = caster.sky.count()
-		await _click(tree._buttons[ElementSky.id_of(Elements.RAIO, star.id)])
-		one_by_one = one_by_one and caster.sky.count() == had + 1
-	_check("clique a clique, as 12 do raio acendem, uma de cada vez", one_by_one and caster.sky.count() == 12)
+		var id := ElementSky.id_of(Elements.RAIO, star.id)
+		var swaps := caster.sky.has(ElementSky.rival_of(id))
+		await _click(tree._buttons[id])
+		one_by_one = one_by_one and caster.sky.has(id) and caster.sky.count() == had + (0 if swaps else 1)
+	_check("clique a clique, as 17 do raio acendem; nas duplas, uma troca a outra", one_by_one and caster.sky.count() == 13)
 	await _press_key(KEY_E)
 	_check("E de novo fecha", not tree.is_open() and not paused)
 	_check("e não solta a habilidade da E", caster.skill_id(&"e") != &"" and caster.cooldown_left(caster.skill_id(&"e")) == 0.0)
+
+	await _test_mana()
 
 	# ---------------- volta à mana pura
 	await _reset([])
@@ -246,6 +255,43 @@ func _test_base() -> void:
 	await _attack(0.1)
 	_check("sem elemento o ataque é a mana de antes", bolts.size() == 1 and not bolts[0] is ElementBolt
 			and Combat.fusion == &"" and Combat.damage_mult == 1.0)
+
+
+## A mana: habilidade gasta, sem mana não sai, e 1 s sem atacar enche tudo de uma vez.
+func _test_mana() -> void:
+	await _reset([Elements.FOGO])
+	player.aim_target_override = Vector3(5, 0, 0)
+	var spent: Array = [player.mana]
+	for slot: StringName in ElementCaster.SLOTS:
+		caster.try_cast(slot)
+		spent.append(player.mana)
+	_check("Q, E e R seguidas gastam 20, 30 e 50 de mana %s" % [spent], spent == [100.0, 80.0, 50.0, 0.0])
+	caster.refresh()
+	player.mana = 10.0
+	var short := [0]
+	var full := [0]
+	var on_short := func() -> void: short[0] += 1
+	var on_full := func() -> void: full[0] += 1
+	caster.out_of_mana.connect(on_short)
+	player.mana_filled.connect(on_full)
+	_check("sem mana a habilidade não sai, não gasta e não entra em recarga", not caster.try_cast(&"q")
+			and player.mana == 10.0 and caster.cooldown_left(&"fogo_q") == 0.0 and short[0] == 1)
+	player.break_rest()
+	await _wait(0.6)
+	await _tap(&"attack")
+	await _wait(0.7)
+	_check("atacar no meio do descanso adia a volta", player.mana == 10.0 and full[0] == 0)
+	for i in 60:
+		if full[0] == 0:
+			await _wait(0.03)
+	_check("1 s sem atacar e a mana volta inteira", player.mana == player.max_mana and full[0] == 1)
+	await _wait_frames(2)
+	var hud: ElementHud = main.element_hud
+	_check("e a barra pisca", hud._blink > 0.0)
+	await _wait(0.8)
+	_check("uma vez só", hud._blink == 0.0 and full[0] == 1)
+	caster.out_of_mana.disconnect(on_short)
+	player.mana_filled.disconnect(on_full)
 
 
 ## Um elemento sozinho.
@@ -387,10 +433,16 @@ func _test_area(tag: StringName, elements: Array) -> void:
 				"dash":
 					if caster._orbit:  # os estilhaços do gelo também pegariam o boneco
 						caster._orbit.process_mode = Node.PROCESS_MODE_DISABLED
+					for e: StringName in elements:  # aqui se mede só o rastro
+						caster.sky.press(ElementSky.id_of(e, &"dash"))
 					Input.action_press(&"move_right")
 					await _wait_frames(2)
 					await _tap(&"dash")
 					Input.action_release(&"move_right")
+				"melhoria do dash":
+					if caster._orbit:
+						caster._orbit.process_mode = Node.PROCESS_MODE_DISABLED
+					caster.dash_finished(Vector3.ZERO, Vector3(3, 0, 0))
 			await _wait(data[2])
 			reached.append(probe.total_damage - before)
 		_check("%s, %s: só alcança o boneco com a área em 1,5 (dano %d e %d)" % [tag, data[0], reached[0], reached[1]],
@@ -409,8 +461,14 @@ func _test_links() -> void:
 	var said: Array[String] = []
 	sky.message.connect(func(text: String) -> void: said.append(text))
 	var all: Array = ElementSky.stars.keys()
-	_check("o céu tem 60 estrelas: 12 por elemento e 8 por fusão", all.size() == 60
-			and Elements.ORDER.all(func(e: StringName) -> bool: return Elements.NODES[e].size() == 12))
+	_check("o céu tem 81 estrelas: 17 por elemento e 10 por fusão", all.size() == 81
+			and Elements.ORDER.all(func(e: StringName) -> bool: return Elements.NODES[e].size() == 17))
+	_check("a primeira de cada constelação é o ataque com o dash", (Elements.ORDER + FUSED.keys()).all(
+			func(o: StringName) -> bool: return ElementSky.stars[ElementSky.id_of(o, &"ataque")].key == "Ataque e dash"))
+	var doubles := all.filter(func(id: StringName) -> bool: return ElementSky.rival_of(id) != &"")
+	_check("36 delas formam 18 duplas, presas à mesma estrela", doubles.size() == 36 and doubles.all(func(id: StringName) -> bool:
+		var other := ElementSky.rival_of(id)
+		return ElementSky.rival_of(other) == id and ElementSky.stars[other].from == ElementSky.stars[id].from))
 	_check("do zero, só as 3 primeiras estão ao alcance", all.filter(sky.can_light) == [&"fogo/ataque", &"raio/ataque", &"gelo/ataque"])
 	_check("estrela solta é recusada e diz qual falta", not sky.press(&"fogo/q") and said == ["Acenda antes: Queimadura."])
 
@@ -425,16 +483,28 @@ func _test_links() -> void:
 			for id: StringName in all:
 				var owner: StringName = ElementSky.stars[id].owner
 				var mine: bool = owner in start or owner in FUSED and FUSED[owner] == start
-				if not mine or not sky.can_light(id) or start.size() == 2 and ElementSky.is_pure_star(id):
+				if not mine or not sky.can_light(id) or sky.has(ElementSky.rival_of(id)) \
+						or start.size() == 2 and ElementSky.is_pure_star(id):
 					continue
 				var from: Array = ElementSky.stars[id].from
 				held = held and (from.all(sky.has) if ElementSky.stars[id].all else from.any(sky.has))
 				var had := sky.count()
 				single = single and sky.press(id) and sky.count() == had + 1
 				more = true
-		var want := 12 if start.size() == 1 else 16
+		var want := 13 if start.size() == 1 else 16
 		_check("%s: dá para acender as %d, uma por clique, sempre presa a uma acesa" % [" + ".join(start), want],
 				single and held and sky.count() == want)
+
+	# estrela dupla: acender uma troca a outra e não derruba o que vem depois
+	sky.fill([&"fogo"])
+	for id: StringName in [&"fogo/cruz", &"fogo/supernova"]:
+		sky.press(id)
+	var before := sky.count()
+	_check("acender a outra da dupla troca as duas", sky.press(&"fogo/marcha") and sky.has(&"fogo/marcha")
+			and not sky.has(&"fogo/cruz") and sky.count() == before)
+	_check("e o ápice preso a elas continua aceso", sky.has(&"fogo/supernova"))
+	sky.press(&"fogo/marcha")
+	_check("apagar a que restou solta o ápice", not sky.has(&"fogo/supernova") and sky.count() == before - 2)
 
 	# apagar leva só o que ficou solto
 	sky.clear()
@@ -451,11 +521,11 @@ func _test_links() -> void:
 	sky.press(&"gelo/ataque")
 	_check("com dois elementos as puras adormecem, sem se perder", sky.has(&"fogo/r") and not sky.awake(&"fogo/r") and sky.awake(&"fogo/q"))
 	_check("e nenhuma pura nova acende", not sky.press(&"fogo/cruz"))
-	_check("fusão pede as duas marcas", not sky.press(&"vapor/nucleo"))
+	_check("fusão pede as duas marcas", not sky.press(&"vapor/ataque"))
 	sky.press(&"gelo/marca")
-	_check("com as duas marcas o núcleo acende", sky.press(&"vapor/nucleo"))
+	_check("com as duas marcas a primeira da fusão acende", sky.press(&"vapor/ataque"))
 	sky.press(&"gelo/ataque")
-	_check("tirar o gelo apaga a fusão e acorda as puras", sky.elements() == [&"fogo"] and not sky.has(&"vapor/nucleo") and sky.awake(&"fogo/r"))
+	_check("tirar o gelo apaga a fusão e acorda as puras", sky.elements() == [&"fogo"] and not sky.has(&"vapor/ataque") and sky.awake(&"fogo/r"))
 
 
 ## O que ainda não foi aceso não funciona.
@@ -473,12 +543,19 @@ func _test_marks() -> void:
 			marked.append(st.burn_stacks + st.chill > 0 or st.shock > 0.0)
 			hurt = hurt and foe.total_damage > before
 		_check("%s: o ataque sempre fere, a marca só vem com a estrela dela" % e, hurt and marked == [false, true])
-		_check("%s: sem as estrelas, sem Q, E, R nem rastro" % e, caster.skill_id(&"q") == &"" and caster.skill_id(&"e") == &""
+		_check("%s: sem as estrelas, sem Q, E nem R" % e, caster.skill_id(&"q") == &"" and caster.skill_id(&"e") == &""
 				and caster.skill_id(&"r") == &"" and not caster.try_cast(&"q"))
 		var zones := _zones()
 		caster.dash_finished(Vector3(1, 0, 0), Vector3(4, 0, 0))
 		await _wait_frames(3)
-		_check("%s: dash sem a estrela não deixa nada" % e, _zones() == zones)
+		_check("%s: a primeira estrela já muda o dash junto com o ataque" % e, _zones() > zones)
+	await _alone([], [])
+	caster.dash_finished(Vector3(1, 0, 0), Vector3(4, 0, 0))
+	await _wait_frames(3)
+	_check("sem elemento o dash não deixa nada", _zones() == 0)
+	await _alone([], [&"fogo/ataque", &"fogo/marca", &"gelo/ataque", &"gelo/marca", &"vapor/ataque"])
+	_check("a primeira da fusão troca o ataque e o dash juntos", caster.attack_id() == Elements.VAPOR
+			and caster.dash_name() == Elements.DASHES[Elements.VAPOR])
 
 	# duas bases sem fusão: revezam o ataque e cada uma guarda a sua Q
 	await _alone([Vector3(4, 0, 0)], [&"fogo/ataque", &"fogo/marca", &"gelo/ataque", &"gelo/marca", &"fogo/q", &"gelo/q"])
@@ -489,10 +566,10 @@ func _test_marks() -> void:
 		await _wait(0.6)
 	_check("dois elementos sem a fusão: os ataques se revezam %s" % [turns], turns.count(Elements.FOGO) == 2 and turns[0] != turns[1])
 	_check("cada um com a sua Q", caster.skill_id(&"q") == &"fogo_q" and caster.skill_id(&"e") == &"gelo_q")
-	_check("sem o núcleo não há reação", Combat.status(foe).reactions == 0 or Combat.fusion == &"")
+	_check("sem a estrela da reação não há reação", Combat.status(foe).reactions == 0 or Combat.fusion == &"")
 
 	# o coração do pedido: queimar e congelar ao mesmo tempo
-	await _alone([Vector3(4, 0, 0)], [&"fogo/ataque", &"fogo/marca", &"gelo/ataque", &"gelo/marca", &"vapor/nucleo"])
+	await _alone([Vector3(4, 0, 0)], [&"fogo/ataque", &"fogo/marca", &"gelo/ataque", &"gelo/marca", &"vapor/ataque", &"vapor/reacao"])
 	var st := Combat.status(foe)
 	Combat.hit(foe, 1.0, Elements.FOGO, Vector3.RIGHT)
 	Combat.hit(foe, 1.0, Elements.GELO, Vector3.RIGHT)
@@ -507,8 +584,10 @@ func _test_marks() -> void:
 	_check("depois o gelo quebra", st.frozen <= 0.0 and st.true_fire <= 0.0)
 
 
-## Cada estrela da ponta muda o golpe: mede com tudo aceso menos ela, e com ela.
-func _test_ascension() -> void:
+## Cada estrela da ponta (e a do dash) muda o golpe: mede com tudo aceso menos ela, e
+## com ela. Só as de `owners`.
+func _test_ascension(owners: Array) -> void:
+	_owners = owners
 	var a: TrainingDummy = dummies[0]
 	var b: TrainingDummy = dummies[1]
 	var spell := func(slot: StringName, time: float) -> int:
@@ -524,9 +603,26 @@ func _test_ascension() -> void:
 		return _total() - before
 	var none := func(x: float, y: float) -> bool: return x == 0.0 and y > 0.0
 	var more := func(x: float, y: float) -> bool: return x > 0.0 and y > x
+	var dash := func() -> int:
+		caster.dash_finished(Vector3(7, 0, 0), Vector3(10, 0, 0))
+		await _wait(1.6)
+		return a.total_damage
+	var react := func(time: float) -> int:
+		Combat.hit(a, 1.0, caster.elements[0], Vector3.RIGHT)
+		Combat.hit(a, 1.0, caster.elements[1], Vector3.RIGHT)
+		await _wait(time)
+		return _total()
 	var ring := range(6).map(func(i: int) -> Vector3: return Vector3(5, 0, 0) + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 6.0) * 4.68)
 
 	await _star(&"fogo/cruz", [Vector3(6.8, 0, 0)], spell.bind(&"e", 1.5), none)
+	await _star(&"fogo/dash", [Vector3(5.7, 0, 0)], dash, none)
+	await _star(&"fogo/dupla", [Vector3(0, 0, 4.7)], spell.bind(&"q", 1.4), none)
+	await _star(&"fogo/brasas", [Vector3(2.4, 0, 0)], spell.bind(&"q", 4.0), more)
+	await _star(&"fogo/marcha", [Vector3(8, 0, 0)], spell.bind(&"e", 2.5), none)
+	await _star(&"fogo/quica", [Vector3(4, 0, 0), Vector3(8, 0, 0)], func() -> int:
+		await shoot.call(3)
+		return b.total_damage, none)
+	await _star(&"fogo/lava", [Vector3(5, 0, 2)], spell.bind(&"r", 8.0), more)
 	await _star(&"fogo/contagio", [Vector3(4, 0, 0), Vector3(6, 0, 0)], func() -> int:
 		Combat.status(a).apply(Elements.FOGO)
 		await _wait(2.2)
@@ -537,6 +633,12 @@ func _test_ascension() -> void:
 			Combat.status(a).apply(Elements.FOGO)
 		await _wait(0.4)
 		return b.total_damage, none)
+	await _star(&"raio/dash", [Vector3(11.3, 0, 0)], dash, none)
+	await _star(&"raio/trovoada", [Vector3(5, 0, 0)], spell.bind(&"q", 2.0), more)
+	await _star(&"raio/campo", [Vector3(5, 0, 0)], spell.bind(&"q", 4.0), more)
+	await _star(&"raio/guardia", [Vector3(-3.5, 0, 0)], spell.bind(&"e", 5.0), none)
+	await _star(&"raio/tridente", [Vector3(4.64, 0, 1.85)], shoot.bind(2), none)
+	await _star(&"raio/juizo", [Vector3(0, 0, 3.4)], spell.bind(&"r", 4.5), func(x: int, y: int) -> bool: return y > x + 100)
 	await _star(&"raio/gemeas", [Vector3(9.1, 0, 6.5)], spell.bind(&"e", 3.8), none)
 	await _star(&"raio/ceu", [Vector3(4, 0, 0)], shoot.bind(8), more)
 	await _star(&"raio/olho", [Vector3(0, 0, 16)], func() -> int:
@@ -549,6 +651,12 @@ func _test_ascension() -> void:
 		caster.try_cast(&"r")
 		await _wait(4.0)
 		return 100.0 - caster.cooldown_left(&"raio_r"), more)
+	await _star(&"gelo/dash", [Vector3(5.7, 0, 0)], dash, none)
+	await _star(&"gelo/leque", [Vector3(3.5, 0, 1.92)], spell.bind(&"q", 1.5), none)
+	await _star(&"gelo/jardim", [Vector3(4, 0, 0)], spell.bind(&"q", 4.0), more)
+	await _star(&"gelo/granizo", [Vector3(5, 0, 1)], spell.bind(&"e", 5.0), more)
+	await _star(&"gelo/semfim", [Vector3(12, 0, 0)], shoot.bind(3), none)
+	await _star(&"gelo/segundo", [Vector3(4, 0, 0)], spell.bind(&"r", 4.5), more)
 	await _star(&"gelo/olho", [Vector3(5, 0, 1)], spell.bind(&"e", 5.0), more)
 	await _star(&"gelo/lasca", [Vector3(3, 0, 0), Vector3(3, 0, 1.25)], func() -> int:
 		if caster._orbit:
@@ -564,6 +672,9 @@ func _test_ascension() -> void:
 		Combat.status(a).freeze(2.0)
 		return Combat.hit(a, 100.0, Elements.GELO, Vector3.RIGHT, false), func(x: int, y: int) -> bool: return x == 210 and y == 280)
 	await _star(&"plasma/solar", [Vector3(4, 0, 0.94)], spell.bind(&"r", 3.6), none)
+	await _star(&"plasma/tesoura", [Vector3(4.78, 0, 1.48)], spell.bind(&"r", 3.0), none)
+	await _star(&"plasma/poca", [Vector3(4, 0, 0)], react.bind(2.6), more)
+	await _star(&"plasma/reator", [Vector3(0, 0, 2.5)], spell.bind(&"r", 3.0), none)
 	await _star(&"plasma/cadeia", [Vector3(4, 0, 0), Vector3(4, 0, 4.2)], func() -> int:
 		Combat.hit(a, 1.0, Elements.FOGO, Vector3.RIGHT)
 		Combat.hit(a, 1.0, Elements.RAIO, Vector3.RIGHT)
@@ -577,8 +688,22 @@ func _test_ascension() -> void:
 		await _wait(1.0)
 		return dummies.slice(1).filter(func(d: Node3D) -> bool: return Combat.status(d).true_fire > 0.0).size(),
 			func(x: int, y: int) -> bool: return x == 0 and y == 2)
+	await _star(&"vapor/tres", [Vector3(5, 0, 5.2)], spell.bind(&"r", 4.0), none)
+	await _star(&"vapor/perpetua", [Vector3(5, 0, 0)], spell.bind(&"r", 8.0), more)
+	await _star(&"vapor/estouro", [Vector3(4, 0, 0), Vector3(5.6, 0, 0)], func() -> int:
+		Combat.status(a).ignite_true()
+		await _wait(4.0)
+		return b.total_damage, none)
+	await _star(&"tormenta/serra", [Vector3(7.5, 0, 0.9)], shoot.bind(4), more)
+	await _star(&"tormenta/furacao", [Vector3(5, 0, 2.6)], spell.bind(&"r", 6.0), none)
+	await _star(&"tormenta/partido", [Vector3(4, 0, 0)], react.bind(1.2), more)
 	await _star(&"tormenta/gemeos", [Vector3(6, 0, 4.2)], spell.bind(&"r", 4.0), none)
 	await _star(&"tormenta/discos", [Vector3(6, 0, 2.2)], shoot.bind(4), none)
+	var missing := ElementSky.stars.keys().filter(func(id: StringName) -> bool:
+		var star: Dictionary = ElementSky.stars[id]
+		return star.owner in _owners and not id in _tried and (String(id).ends_with("/dash")
+				or star.section in [ElementSky.Section.ASCENSION, ElementSky.Section.FUSION_END]))
+	_check("toda estrela da ponta foi medida %s" % [missing], missing.is_empty())
 	Engine.time_scale = 1.0
 	for i in dummies.size():
 		dummies[i].global_position = homes[i]
@@ -587,11 +712,16 @@ func _test_ascension() -> void:
 ## Roda `run` sem e com a estrela `id` e compara os dois números.
 func _star(id: StringName, spots: Array, run: Callable, wants: Callable, extra: Array = []) -> void:
 	var star: Dictionary = ElementSky.stars[id]
+	if not star.owner in _owners:
+		return
+	_tried.append(id)
 	var list: Array = [star.owner] if star.owner in Elements.ORDER else FUSED[star.owner]
 	var got: Array = []
 	Engine.time_scale = 4.0
 	for lit: bool in [false, true]:
 		await _alone(spots, [], list)
+		if not lit and caster.sky.has(id):  # as da base já vêm acesas
+			caster.sky.press(id)
 		for other: StringName in ([star.from[0]] + extra + ([id] if lit else [])):
 			# chega até ela pelas vizinhas, como o jogador faria
 			if not caster.sky.has(other):
@@ -635,7 +765,7 @@ func _reset(elements: Array) -> void:
 	await _wait(1.0)
 	caster.set_elements(elements)
 	_clear_status()
-	caster.reset_cooldowns()
+	caster.refresh()
 	player.global_position = Vector3.ZERO
 	await _wait(0.4)
 

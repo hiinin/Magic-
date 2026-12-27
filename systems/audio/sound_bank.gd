@@ -44,6 +44,7 @@ const ONE := {
 	&"ataque/forte": {db = -4.5},
 	&"ataque/tormenta_voo": {db = -17.0},
 	&"ataque/tormenta_volta": {db = -14.0},
+	&"ataque/tormenta_serra": {db = -13.0},
 	&"acerto/mana_fim": {db = -20.0},
 	&"acerto/raio": {db = -15.0},
 	&"acerto/vapor": {db = -17.0, gap = 0.06},
@@ -61,6 +62,10 @@ const ONE := {
 	&"magia/pira": {db = -1.5, jitter = 0.02},
 	&"magia/pira_quebra": {db = -1.0, sway = 0.0},
 	&"magia/gelo_olho": {db = -4.0},
+	&"magia/gelo_segundo": {db = -2.0, jitter = 0.0, flat = true},
+	&"magia/fogo_lava": {db = -9.0},
+	&"magia/raio_juizo": {db = 0.0, sway = 0.0, flat = true},
+	&"magia/plasma_reator": {db = -7.0},
 	&"magia/tormenta": {db = -2.0},
 	&"magia/tormenta_giro": {db = -8.0},
 	&"magia/tormenta_fim": {db = -1.5},
@@ -71,6 +76,9 @@ const ONE := {
 	&"efeito/sobrecarga": {db = -6.0},
 	&"efeito/fogo_verdadeiro": {db = -8.0, gap = 0.08},
 	&"efeito/supernova": {db = -6.0, gap = 0.08},
+	&"efeito/estatua": {db = -7.0},
+	&"efeito/gelo_explosivo": {db = -7.0, gap = 0.08},
+	&"efeito/ceu_partido": {db = -8.0, gap = 0.08},
 	# passos: o piromante pisa forte, o criomante quase não toca o chão
 	&"passos/fogo": {db = -14.0},
 	&"passos/velho_bengala": {db = -18.0},
@@ -108,6 +116,8 @@ const ONE := {
 	&"ui/estrela": {db = -13.0, jitter = 0.0, sway = 0.0, poly = 4},
 	&"ui/pronta": {db = -19.0},
 	&"ui/suprema_pronta": {db = -11.0},
+	&"ui/mana_cheia": {db = -15.0},
+	&"ui/sem_mana": {db = -14.0, gap = 0.2},
 }
 
 static var _cache := {}

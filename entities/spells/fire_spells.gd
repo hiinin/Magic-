@@ -15,11 +15,20 @@ static func embers(world: Node, pos: Vector3, radius: float, time: float, damage
 	SpellZone.spawn(world, pos, radius, time, 0.5, damage, E)
 
 
-## Anel de fogo que se abre em volta do mago.
+## Anel de fogo que se abre em volta do mago. Nova Dupla: outro, bem maior, logo
+## depois. Terra em Brasa: o chão continua queimando.
 static func nova(world: Node, center: Vector3, area: float) -> void:
-	const TIME := 0.28
 	var radius := 3.5 * area
 	var pos := ElementFx.on_floor(center)
+	_nova_ring(world, pos, radius, 25.0)
+	if Combat.on(&"fogo/dupla"):
+		ElementFx.after(world, 0.45, func() -> void: _nova_ring(world, pos, radius * 1.45, 20.0))
+	if Combat.on(&"fogo/brasas"):
+		ElementFx.after(world, 0.3, func() -> void: embers(world, pos, radius * 0.92, 3.0, 5.0))
+
+
+static func _nova_ring(world: Node, pos: Vector3, radius: float, damage: float) -> void:
+	const TIME := 0.28
 	ElementFx.crowns(world, &"fogo_labareda", pos, radius, TIME)
 	ElementFx.shockwave(world, pos, radius, E, 0.4, 0.2)
 	ElementFx.light(world, pos + Vector3.UP, Elements.color(E), 7.0, 4.0 + radius * 1.2, 0.5)
@@ -27,17 +36,24 @@ static func nova(world: Node, center: Vector3, area: float) -> void:
 	PixelCamera.shake(3.0, 0.25)
 	Sfx.at(&"magia/fogo_q", pos)
 	Combat.wave(world, pos, radius, TIME, func(t: Node3D) -> void:
-		Combat.hit(t, 25.0, E, Combat.away(pos, t))
+		Combat.hit(t, damage, E, Combat.away(pos, t))
 		Combat.status(t).apply(E))
 
 
 ## Parede de chamas atravessada na direção da mira. Com a Muralha em Cruz, sobe
-## outra no sentido da mira.
+## outra no sentido da mira; com a Muralha em Marcha, mais duas à frente.
 static func wall(world: Node, center: Vector3, dir: Vector3, area: float) -> void:
 	var pos := ElementFx.on_floor(center)
 	_wall_line(world, pos, Vector3(-dir.z, 0.0, dir.x).normalized(), area)
 	if Combat.on(&"fogo/cruz"):
 		_wall_line(world, pos, dir, area)
+	if Combat.on(&"fogo/marcha"):
+		for i: int in [1, 2]:
+			ElementFx.after(world, i * 0.5, func() -> void:
+				var next := pos + dir * i * 1.5 * area
+				_wall_line(world, next, Vector3(-dir.z, 0.0, dir.x).normalized(), area)
+				PixelCamera.shake(1.5, 0.15)
+				Sfx.at(&"estouro/fogo", next, -3.0, 0.85))
 	PixelCamera.shake(1.5, 0.2)
 	Sfx.at(&"magia/fogo_e", pos)
 
@@ -88,9 +104,26 @@ static func meteor(world: Node, center: Vector3, area: float) -> void:
 		ScreenFx.flash(Color(1.0, 0.65, 0.3), 0.5, 0.4)
 		PixelCamera.shake(7.0, 0.6)
 		Combat.area(world, pos, radius, 150.0, E)
-		embers(world, pos, radius * 0.7, 3.0, 5.0)
+		if Combat.on(&"fogo/lava"):
+			_lake(world, pos, radius)
+		else:
+			embers(world, pos, radius * 0.7, 3.0, 5.0)
 		if Combat.on(&"fogo/chuva"):
 			_shower(world, pos, radius, area))
+
+
+## Lago de Lava: a cratera inteira ferve, com labaredas que pulam dela.
+static func _lake(world: Node, pos: Vector3, radius: float) -> void:
+	const TIME := 6.0
+	embers(world, pos, radius, TIME, 9.0)
+	ElementFx.light(world, pos + Vector3.UP, Elements.color(E), 5.0, 3.0 + radius * 1.4, TIME)
+	Sfx.at(&"magia/fogo_lava", pos)
+	for i in 14:
+		var a := i * 2.4
+		var spot := pos + Vector3(cos(a), 0.0, sin(a)) * radius * sqrt((i + 0.5) / 14.0) * 0.85
+		ElementFx.after(world, 0.4 + i * 0.38, func() -> void:
+			SheetFx.play(world, &"fogo_labareda", spot)
+			SheetFx.play(world, &"fogo_explosao_p", spot, {bias = 0.2}))
 
 
 ## Chuva de Meteoros: mais cinco pedras, menores, na borda da cratera.
@@ -126,6 +159,35 @@ static func _rock(world: Node, sheet: StringName, pos: Vector3, time: float, del
 	tw.tween_method(func(t: float) -> void:
 		rock.global_position = start.lerp(pos + Vector3.UP * 0.4, t * t), 0.0, 1.0, time)
 	tw.tween_callback(rock.queue_free)
+
+
+## Bola que Quica: do lugar da explosão ela pula para a frente e explode de novo.
+static func bounce(world: Node, from: Vector3, dir: Vector3, reach: float, radius: float, damage: float) -> void:
+	const HOP := 0.3
+	var to := from + dir * reach
+	var ball := Node3D.new()
+	world.add_child(ball)
+	ball.global_position = from + Vector3.UP * 0.4
+	SheetFx.attach(ball, &"fogo_bola", Vector3.ZERO, {direction = dir, stand = 0.0, bias = 0.6})
+	var tw := ball.create_tween()
+	tw.tween_method(func(k: float) -> void:
+		ball.global_position = from.lerp(to, k) + Vector3.UP * (0.4 + sin(k * PI) * 1.1), 0.0, 1.0, HOP)
+	tw.tween_callback(func() -> void:
+		ElementFx.explosion(world, to, radius, E)
+		Sfx.at(&"estouro/fogo", to, -3.0, 1.15)
+		Combat.area(world, to, radius, damage, E)
+		ball.queue_free())
+
+
+## Arranque Explosivo: estoura o lugar de onde o mago saiu no dash.
+static func dash_burst(world: Node, from: Vector3, area: float) -> void:
+	var radius := 1.7 * area
+	var pos := ElementFx.on_floor(from)
+	ElementFx.explosion(world, pos, radius, E)
+	SheetFx.many(world, &"fogo_labareda", SheetFx.ring(pos, radius * 0.7, 1.1), {delay = 0.05})
+	Sfx.at(&"estouro/fogo", pos, 0.0, 0.9)
+	PixelCamera.shake(2.5, 0.18)
+	Combat.area(world, pos, radius, 22.0, E)
 
 
 ## Rastro em chamas entre o começo e o fim do dash.

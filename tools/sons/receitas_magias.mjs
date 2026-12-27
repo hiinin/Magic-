@@ -88,6 +88,15 @@ const attacks = {
     s.add(env(osc(0.96, fit(1975, 0.96)), spin), 0, 0.06);
     s.add(m.buzz({ time: 0.96, rate: 104, wrap: true }), 0, 0.22);
   }),
+  // Disco Serra: parado na ponta, morde o ar cinco vezes
+  'ataque/tormenta_serra': one(1.1, (s) => {
+    for (let i = 0; i < 5; i++) {
+      s.add(m.metal({ f: 1500 + i * 60, time: 0.24, n: 7, hard: 0.9 }), i * 0.16, 0.4);
+      s.add(m.zap({ time: 0.09, from: 6500, to: 1500, rough: 170 }), i * 0.16, 0.4);
+      s.add(m.boom({ from: 180, to: 90, fall: 0.012, time: 0.08 }), i * 0.16, 0.4);
+    }
+    s.add(m.whoosh({ time: 0.9, from: 1800, top: 3600, to: 2200, q: 2.4, at: 0.5 }), 0, 0.6);
+  }, { n: 2 }),
   'ataque/tormenta_volta': one(0.4, (s) => {
     s.add(m.metal({ f: range(1900, 2300), time: 0.3, n: 6, hard: 0.8 }), 0, 0.5);
     s.add(m.zap({ time: 0.06, from: 4500, to: 1500, rough: 160 }), 0, 0.4);
@@ -172,6 +181,18 @@ const skills = {
     s.add(m.crackle(1.6, (t) => 70 * Math.exp(-t / 0.6)), 0.2, 0.5);
     s.reverb(1.6, 0.14, 0.8);
   }),
+  // Lago de Lava: a rocha derrete e fica borbulhando, grossa, até secar
+  'magia/fogo_lava': one(6, (s) => {
+    const all = path([[0, 0], [0.3, 1], [4.8, 0.85], [6, 0]]);
+    s.add(m.fire({ time: 5.9, low: 90, high: 620, grit: 3.2, flutter: 5, shape: all }), 0, 0.8);
+    s.add(m.howl({ time: 5.6, f: (t) => 48 + 5 * Math.sin(t * 2.3), growl: 13, dirt: 3, shape: all }), 0.1, 0.32);
+    for (let i = 0; i < 26; i++) {
+      const at = range(0.25, 5), f = range(70, 150);
+      s.add(env(osc(0.16, glide(f, f * 2.3, 0.14)), perc(0.01, 0.13)), at, range(0.3, 0.6), range(-0.6, 0.6));
+      s.add(m.crack({ time: 0.01, low: 400 }), at + 0.13, 0.14);
+    }
+    s.add(m.crackle(5.5, (t) => 26 * all(t)), 0.2, 0.45);
+  }, { stereo: true }),
   // a parede sobe labareda por labareda
   'magia/fogo_e': one(2, (s) => {
     s.add(m.grind({ time: 0.35, f: 170, shape: burst(0.02, 0.4) }), 0, 0.4);
@@ -237,6 +258,15 @@ const skills = {
     s.add(m.shatter({ time: 0.7, f: 2400, rate: 90, fall: 0.16 }), 0.5, 0.4);
     s.reverb(1.6, 0.16, 1.4);
   }, { rate: 32000 }),
+  // Segundo Inverno: os cacos correm de volta e o gelo sobe outra vez, mais agudo
+  'magia/gelo_segundo': one(1.5, (s) => {
+    s.add(m.whoosh({ time: 0.5, from: 5200, top: 5600, to: 700, q: 1.8, at: 0.1 }), 0, 0.7);
+    s.add(m.rain(0.35, 70, () => m.glass({ f: range(2600, 6000), time: 0.08, n: 3 })), 0, 0.3);
+    s.add(m.boom({ from: 150, to: 40, fall: 0.06, time: 0.9 }), 0.05, 0.8);
+    for (let i = 0; i < 11; i++) s.add(m.iceGrow({ f: 2700 - i * 130, time: 0.5 }), 0.05 + i * 0.024, 0.4, (i % 2 ? 1 : -1) * 0.5);
+    s.add(m.wind({ time: 1.2, low: 500, high: 1500, q: 5, speed: 3, whistle: 0.8, shape: burst(0.1, 1.2) }), 0.1, 0.6);
+    s.reverb(1.6, 0.18, 1.4);
+  }, { stereo: true, rate: 32000 }),
   // tudo congela até a borda (0,45 s), o gelo range... e o ar some (1,95 s)
   'magia/gelo_r': one(1.95, (s) => {
     s.add(m.crack({ time: 0.03, low: 1400, dirt: 4 }), 0, 0.6);
@@ -299,6 +329,16 @@ const skills = {
     s.wide(() => m.buzz({ time: 3.6, rate: 60, shape: all }), 0.1, 0.24);
     s.reverb(2, 0.14, 0.6);
   }, { stereo: true }),
+  // Juízo Final: 0,45 s de ar puxado e o céu inteiro desce de uma vez
+  'magia/raio_juizo': one(3, (s) => {
+    s.add(m.crack({ time: 0.05, low: 900, dirt: 6 }), 0, 0.9);
+    s.wide(() => m.thunder({ time: 2.8, near: range(9, 15), height: 420, forks: 4 }), 0, 0.8);
+    s.add(m.blast({ size: 1.4, time: 2, dirt: 4 }), 0, 0.85);
+    s.add(m.taiko({ f: 44, time: 1.5, hard: 1.4 }), 0, 0.9);
+    s.wide(() => env(m.choir({ notes: [98, 146.8, 155.6, 196], time: 2.2, vowel: 'a', breath: 0.1 }), burst(0.02, 2.2)), 0.02, 0.45);
+    for (let i = 0; i < 9; i++) s.add(m.zap({ time: 0.13, from: range(6000, 9500), to: 600, rough: 85 }), 0.05 + i * 0.05, 0.3, range(-0.8, 0.8));
+    s.reverb(2.2, 0.16, 0.7);
+  }, { stereo: true, rate: 32000 }),
   'magia/raio_queda': one(1.3, (s) => {
     s.add(m.crack({ time: 0.022, low: 1500, dirt: 5 }), 0, 0.75);
     s.add(m.thunder({ time: 1.2, near: range(16, 30), height: 260, forks: 2 }), 0, 0.9);
@@ -307,6 +347,13 @@ const skills = {
   }, { n: 4, rate: 32000 }),
 
   // ---- plasma
+  // Reator Aberto: uma turbina que destampa no peito do mago
+  'magia/plasma_reator': one(1.1, (s) => {
+    s.add(m.blast({ size: 0.8, time: 0.8, dirt: 3.6 }), 0, 0.75);
+    s.add(m.jet({ time: 0.6, f: glide(130, 420, 0.5), scream: 1.6, shape: burst(0.01, 0.6) }), 0, 0.55);
+    for (let i = 0; i < 6; i++) s.add(m.zap({ time: 0.1, from: range(5500, 9000), to: 800, rough: 95 }), 0.04 + i * 0.03, 0.34);
+    s.add(m.buzz({ time: 0.5, rate: 132, shape: burst(0.01, 0.5) }), 0.03, 0.5);
+  }, { n: 2 }),
   'magia/plasma_raio': one(2.3, (s) => {
     s.add(m.crack({ time: 0.03, low: 1000, dirt: 5 }), 0, 0.7);
     s.add(m.thunder({ time: 1.3, near: 24, height: 260, forks: 2 }), 0, 0.7);
@@ -526,6 +573,30 @@ const marks = {
     s.add(m.crackle(1.2, (t) => 70 * Math.exp(-t / 0.4)), 0.08, 0.6);
     s.reverb(1.1, 0.12);
   }, { n: 2 }),
+  // Estátua de Gelo: um estalo no vidro e ela arrebenta de dentro para fora
+  'efeito/estatua': one(1.2, (s) => {
+    s.add(m.crack({ time: 0.03, low: 1100, dirt: 4 }), 0, 0.7);
+    s.add(m.blast({ size: 0.7, time: 0.8, dirt: 2.4 }), 0, 0.6);
+    s.add(m.shatter({ time: 1, f: 1700, rate: 230, fall: 0.17 }), 0, 0.85);
+    for (let i = 0; i < 4; i++) s.add(m.iceGrow({ f: 1500 - i * 220, time: 0.4 }), 0.02 + i * 0.03, 0.4);
+    s.reverb(1, 0.14, 1.5);
+  }, { n: 2, rate: 32000 }),
+  // Gelo Explosivo: o gelo parte e a chama que estava presa sai de uma vez
+  'efeito/gelo_explosivo': one(1.5, (s) => {
+    s.add(m.shatter({ time: 0.6, f: 2500, rate: 210, fall: 0.1 }), 0, 0.7);
+    s.add(m.blast({ size: 0.95, time: 1.2, dirt: 3.6 }), 0.04, 0.85);
+    s.add(m.fire({ time: 1.2, low: 210, high: 1800, grit: 2.8, shape: burst(0.03, 1.2) }), 0.05, 0.5);
+    s.add(m.choir({ notes: [466.2, 622.3], time: 0.9, vowel: 'a', breath: 0.1, shape: burst(0.03, 0.9) }), 0.05, 0.18);
+    s.reverb(1, 0.12);
+  }, { n: 2, rate: 32000 }),
+  // Céu Partido: trovão curto que congela no ar
+  'efeito/ceu_partido': one(1.3, (s) => {
+    s.add(m.crack({ time: 0.025, low: 1400, dirt: 5 }), 0, 0.75);
+    s.add(m.thunder({ time: 1, near: range(18, 28), height: 260, forks: 2 }), 0, 0.7);
+    s.add(m.metal({ f: 1150, time: 0.8, n: 7, hard: 0.8 }), 0.01, 0.25);
+    for (let i = 0; i < 5; i++) s.add(m.iceGrow({ f: 2400 - i * 260, time: 0.4 }), 0.03 + i * 0.025, 0.4);
+    s.reverb(0.9, 0.14, 1.4);
+  }, { n: 2, rate: 32000 }),
   'efeito/sobrecarga': one(1.5, (s) => {
     s.add(m.blast({ size: 0.95, time: 1.2, dirt: 4 }), 0, 0.85);
     s.add(m.howl({ time: 0.7, f: (t) => 120 - 70 * t, shape: burst(0.02, 0.7) }), 0, 0.3);

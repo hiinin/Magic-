@@ -2,21 +2,25 @@ class_name ElementHud
 extends CanvasLayer
 ## Barra do canto de baixo, à esquerda: o retrato do mago e as habilidades (Q, E, R) em
 ## molduras do elemento, com a vida e a mana por cima. Pronta, a habilidade fica erguida e
-## colorida; em recarga, desce e fica cinza. Também mostra avisos curtos e as teclas do
-## cristal, do portão e da deusa.
+## colorida; em recarga, desce e fica cinza, com os segundos que faltam; sem mana para ela,
+## fica azul escura. A barra de mana pisca quando enche. Também mostra avisos curtos e as
+## teclas do cristal, do portão e da deusa.
 
 const Sfx := preload("res://systems/audio/sfx.gd")
 const MageView := preload("res://systems/ui/mage_view.gd")
 const DESIGN := Vector2(1920, 1080)
 const SLOT := 144.0
 const LEFT := 36.0           # do canto da tela até a barra
-const TOP := 879.0           # alto da moldura com a habilidade pronta
+const TOP := 879.0           # alto do retrato
+const SLOT_Y := TOP - 6.0    # alto da moldura com a habilidade pronta
 const DOWN := 24.0           # quanto ela desce na recarga
 const LIFE_Y := TOP - 84.0
 const MANA_Y := TOP - 42.0
 const BG := Color("140b1c")
 const TEXT := Color("f3e9d2")
 const MUTED := Color("a99ec0")
+const NO_MANA := Color(0.36, 0.44, 0.9)   # o ícone de quem não tem mana para sair
+const BLINK := 0.5                        # quanto dura a piscada da mana cheia
 
 var player: Player
 ## Cristal do meio do mapa: perto dele aparece a tecla de interagir.
@@ -29,6 +33,9 @@ var goddess: Node3D
 var _canvas: Control
 var _face: MageView
 var _life := 1.0   # vida na barra, de 0 a 1: acompanha a do mago aos poucos
+var _mana := 1.0
+var _blink := 0.0  # segundos que faltam da piscada: a mana encheu
+var _lack := 0.0   # 1 = acabou de faltar mana; o vazio da barra fica vermelho
 var _toast := ""
 var _toast_left := 0.0
 var _lift := {}    # espaço -> 0 embaixo, 1 erguido
@@ -54,6 +61,11 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	player.caster.message.connect(show_message)
+	player.caster.out_of_mana.connect(func() -> void: _lack = 1.0)
+	player.mana_filled.connect(func() -> void:
+		_blink = BLINK
+		if visible:
+			Sfx.play(&"ui/mana_cheia"))
 	player.caster.changed.connect(func() -> void:
 		# cada estrela acesa também avisa; só troca de elemento merece letreiro
 		var list := player.caster.elements
@@ -87,6 +99,10 @@ func _fit() -> void:
 func _process(delta: float) -> void:
 	_toast_left = maxf(0.0, _toast_left - delta)
 	_life = lerpf(_life, float(player.health) / player.max_health, 1.0 - exp(-10.0 * delta))
+	var mana := player.mana / player.max_mana
+	_mana = maxf(mana, lerpf(_mana, mana, 1.0 - exp(-10.0 * delta)))  # sobe junto, desce aos poucos
+	_blink = maxf(0.0, _blink - delta)
+	_lack = maxf(0.0, _lack - delta * 2.5)
 	if not get_tree().paused:
 		_face.mage.animate(delta, 0.0, 1.0)
 	for slot: StringName in ElementCaster.SLOTS:
@@ -114,7 +130,7 @@ func _draw_hud() -> void:
 	var fused := caster.fusion()
 	var look: StringName = fused if fused != &"" else (&"mana" if caster.elements.is_empty() else caster.elements[0])
 	_bar(LIFE_Y, look, &"vida", _life)
-	_bar(MANA_Y, look, &"mana", 1.0)  # só o desenho: a mana ainda não existe no jogo
+	_bar(MANA_Y, look, &"mana", _mana, _is_blinking(), _lack)
 	var x := LEFT
 	_canvas.draw_texture_rect(_face.get_texture(), Rect2(Vector2(x, TOP) + UiIcons.FACE_AT, UiIcons.FACE), false)
 	_canvas.draw_texture_rect(UiIcons.portrait(look), Rect2(Vector2(x, TOP), UiIcons.PORTRAIT), false)
@@ -122,7 +138,7 @@ func _draw_hud() -> void:
 	for slot: StringName in ElementCaster.SLOTS:
 		var id := caster.skill_id(slot)
 		var theme: StringName = Elements.of_skill(id) if id != &"" else &""
-		_slot(font, x, ElementCaster.ACTIONS[slot], id, theme, caster.cooldown_left(id),
+		_slot(font, x, ElementCaster.ACTIONS[slot], id, theme, caster.cooldown_left(id), not caster.has_mana(slot),
 				_lift.get(slot, 0.0), _flash.get(slot, 0.0))
 		x += SLOT
 
@@ -137,16 +153,26 @@ func _draw_hud() -> void:
 		_label(font, _toast, Vector2(0, 960), wide, 34, Color(TEXT, minf(1.0, _toast_left * 2.0)))
 
 
-## Barra de vida ou de mana. `part`: quanto está cheia, de 0 a 1.
-func _bar(y: float, theme: StringName, what: StringName, part: float) -> void:
+## A piscada da mana cheia: dois clarões secos, sem meio-tom.
+func _is_blinking() -> bool:
+	var part := 1.0 - _blink / BLINK
+	return _blink > 0.0 and (part < 0.35 or (part > 0.55 and part < 0.85))
+
+
+## Barra de vida ou de mana. `part`: quanto está cheia, de 0 a 1. `white` = tudo aceso;
+## `red` = quanto o vazio está vermelho.
+func _bar(y: float, theme: StringName, what: StringName, part: float, white := false, red := 0.0) -> void:
 	var inside := Rect2(Vector2(LEFT, y) + UiIcons.LIQUID_AT, UiIcons.LIQUID)
-	_canvas.draw_rect(inside, BG)
+	_canvas.draw_rect(inside, BG.lerp(Color("c22840"), 0.85 * red))
 	var full := UiIcons.liquid(what)
 	# anda de pixel em pixel da arte
 	var filled := Vector2(roundf(full.get_width() * part), full.get_height())
 	if filled.x > 0.0:
 		_canvas.draw_texture_rect_region(full, Rect2(inside.position, Vector2(inside.size.x * filled.x / full.get_width(), inside.size.y)), Rect2(Vector2.ZERO, filled))
-	_canvas.draw_texture_rect(UiIcons.bar(theme), Rect2(Vector2(LEFT, y), UiIcons.BAR), false)
+	if white:
+		_canvas.draw_rect(inside, Color("eafaff"))
+	_canvas.draw_texture_rect(UiIcons.bar(theme), Rect2(Vector2(LEFT, y), UiIcons.BAR), false,
+			Color(2.2, 2.2, 2.2) if white else Color.WHITE)
 
 
 func _on_screen(point: Vector3) -> Vector2:
@@ -173,26 +199,38 @@ func _cap(font: Font, key: String, pos: Vector2, size: Vector2, letter: int, col
 	_canvas.draw_string(font, pos + Vector2(0, size.y * 0.5 + letter * 0.33 - 2), key, HORIZONTAL_ALIGNMENT_CENTER, size.x, letter, color)
 
 
-## `lift`: 1 erguida e colorida, 0 embaixo e cinza.
-func _slot(font: Font, x: float, action: StringName, icon: StringName, theme: StringName, left: float, lift: float, flash: float) -> void:
+## `left`: segundos que faltam; `poor`: falta mana; `lift`: 1 erguida e colorida, 0 embaixo e cinza.
+func _slot(font: Font, x: float, action: StringName, icon: StringName, theme: StringName, left: float, poor: bool,
+		lift: float, flash: float) -> void:
 	var empty := icon == &""
 	if empty:  # só desce quem está recarregando
 		lift = 1.0
 	# sobe passando um pouco do ponto
 	var k := lift + 0.35 * sin(lift * PI) * lift
-	var pos := Vector2(x, TOP + DOWN * (1.0 - k)).round()
+	var pos := Vector2(x, SLOT_Y + DOWN * (1.0 - k)).round()
 	var grey := left > 0.0 or empty
 	var inside := Rect2(pos + UiIcons.ICON_AT, Vector2.ONE * UiIcons.SIZE)
 	if not empty:
-		_canvas.draw_texture_rect(UiIcons.icon(icon, grey), inside, false)
+		_canvas.draw_texture_rect(UiIcons.icon(icon, grey), inside, false, NO_MANA if poor and not grey else Color.WHITE)
 	_canvas.draw_texture_rect(UiIcons.frame(theme, grey), Rect2(pos, UiIcons.FRAME), false)
 	if left > 0.0:
-		_label(font, str(ceili(left)), Vector2(inside.position.x, inside.get_center().y + 15), inside.size.x, 44, TEXT)
+		_number(ceili(left), inside.get_center())
 	elif flash > 0.0:
 		_canvas.draw_rect(inside, Color(Elements.color(theme, "core"), 0.75 * flash))
 	var key := _key(action)
 	var wide := maxf(34.0, font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 18.0)
-	_cap(font, key, pos + Vector2((SLOT - wide) * 0.5, 138), Vector2(wide, 33), 20, MUTED if grey else TEXT)
+	_cap(font, key, pos + Vector2((SLOT - wide) * 0.5, 132), Vector2(wide, 33), 20, MUTED if grey or poor else TEXT)
+
+
+## Número em pixel art, no mesmo pixel dos ícones, com o meio em `at`.
+func _number(value: int, at: Vector2) -> void:
+	var text := str(value)
+	var size := UiIcons.DIGIT * UiIcons.PIXEL
+	var step := size.x - UiIcons.PIXEL  # um contorno entra no outro
+	var pos := (at - Vector2(step * (text.length() - 1) + size.x, size.y) * 0.5).round()
+	for i in text.length():
+		_canvas.draw_texture_rect_region(UiIcons.digits(), Rect2(pos + Vector2(step * i, 0), size),
+				Rect2(Vector2(UiIcons.DIGIT.x * int(text[i]), 0), UiIcons.DIGIT))
 
 
 func _label(font: Font, text: String, pos: Vector2, width: float, size: int, color: Color,
