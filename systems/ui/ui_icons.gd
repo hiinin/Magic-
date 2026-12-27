@@ -1,8 +1,7 @@
 class_name UiIcons
 extends RefCounted
-## Ícones das habilidades e molduras da barra. São imagens de art/icones, pintadas por
-## tools/icones/pintar.mjs no dobro do tamanho em que aparecem, para ficarem nítidas em
-## telas maiores. A versão cinza (recarga) é tirada da colorida na primeira vez.
+## Ícones das habilidades e molduras da barra: pixel art de art/icones (ícone 32x32, moldura
+## 48x56), desenhada por tools/icones/pintar.mjs e mostrada 3 vezes maior. A versão cinza (recarga) é tirada da colorida na primeira vez.
 ##
 ## Um ícone novo é um desenho em tools/icones/icones.mjs com o id da habilidade.
 
@@ -41,8 +40,6 @@ static func _picture(path: String, grey: bool, light: float) -> Texture2D:
 	var key := path + "/cinza"
 	if not _kept.has(key):
 		var img: Image = _kept[path].get_image()
-		img.clear_mipmaps()
 		img.adjust_bcs(light, 1.0, 0.0)
-		img.generate_mipmaps()
 		_kept[key] = ImageTexture.create_from_image(img)
 	return _kept[key]

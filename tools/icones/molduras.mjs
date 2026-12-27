@@ -1,68 +1,45 @@
-// As molduras da barra (144 x 168): ferro batido com filete de latão, uma pedra do elemento em
-// cada canto, runas nos lados e um enfeite no alto. O ícone aparece pelo buraco de 96 x 96.
-import { FIRE, TRUE_FIRE, PLASMA, clamp, fbm, mix, ridge, smooth } from "./tinta.mjs";
+// As molduras da barra (48 x 56): ferro escuro com filetes claros, rebites nos cantos e um
+// enfeite do elemento no alto. O ícone aparece pelo buraco de 32 x 32 em (8, 16).
+import { ARCANE, FIRE, GOLD, ICE, INK, PLASMA, STORM, TRUE, VOLT } from "./pixel.mjs";
 
-const CX = 72, CY = 96, IN = 48, OUT = 60; // meio, meio lado do buraco e de fora
-const YELLOW = [1.9, 1.05, 0.1], BRASS = [0.62, 0.36, 0.1];
-const box = (x, y, half, r) => { const a = Math.abs(x - CX) - half + r, b = Math.abs(y - CY) - half + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r; };
+const flames = (T, cor, list) => list.forEach(([x, h, w, s]) => T.flame(23.5 + x, 14, -90 + x * 0.7, h, w, cor, { seed: s, hot: 1, lean: 0.14 }));
+const both = (fn) => [1, -1].forEach(fn);
+const X = (v, s) => 23.5 + v * s;
+const zap = (T, pts, near) => both((s) => T.bolt(pts.map(([x, y]) => [X(x, s), y]), 0.4, GOLD[5], near, -1, { ink: INK }));
+const spike = (T, x, u, v, w) => both((s) => T.shard(X(x, s), 15, X(u, s), v, w));
 
-function bolts(T, list, far) { const m = T.mask(); for (const [p, w, s] of list) T.bolt(m, p, w, { seed: s, rough: 0.2, fork: 0.35, taper: 0.35 }); T.spark(m, YELLOW, far, 0.9); }
-const both = (fn) => [-1, 1].forEach(fn);
-
+// ferro: do escuro ao claro; gema: três tons
 const THEMES = {
-  mana: { iron: [0.07, 0.1, 0.24], gem: [0.3, 0.9, 1.8], rune: [[0, -6, 0, 6], [-3, 0, 3, 0], [-2, -4, 2, -4]],
-    top(T) { both((s) => { T.shard(CX + 26 * s, 44, CX + 37 * s, 16, 13, { seed: 4 + s }); T.shard(CX + 13 * s, 44, CX + 18 * s, 12, 13, { seed: 8 + s }); }); T.shard(CX, 46, CX, 3, 19, { seed: 5 }); } },
-  fogo: { iron: [0.2, 0.05, 0.035], gem: [2.0, 0.55, 0.06], rune: [[0, 6, 0, -6], [0, -6, 3, -2], [0, 0, -3, 3]],
-    top(T) { for (const [x, h, w, s] of [[-46, 24, 15, 2], [46, 24, 15, 3], [-31, 31, 18, 4], [31, 31, 18, 5], [-16, 37, 20, 6], [16, 37, 20, 7], [0, 40, 24, 9]]) T.flame(CX + x, 44, -90 + x * 0.35, h, w, { cor: FIRE, seed: s, hot: 0.9 }); } },
-  raio: { iron: [0.12, 0.06, 0.3], gem: [1.9, 1.3, 0.25], rune: [[2, -6, -2, 0], [-2, 0, 2, 0], [2, 0, -2, 6]],
-    top(T) { bolts(T, [-1, 1].flatMap((s) => [[[[CX + 8 * s, 40], [CX + 26 * s, 22], [CX + 36 * s, 27], [CX + 66 * s, 4]], 4.6, 5 + s], [[[CX + 28 * s, 40], [CX + 44 * s, 30], [CX + 66 * s, 26]], 2.6, 9 + s]]), [0.4, 0.12, 1.1]); T.shard(CX, 46, CX, 5, 17, { seed: 7 }); } },
-  gelo: { iron: [0.05, 0.12, 0.28], gem: [0.35, 1.1, 2.0], rune: [[0, -6, 0, 6], [-3, -3, 3, 3], [3, -3, -3, 3]],
-    top(T) { both((s) => { T.shard(CX + 48 * s, 46, CX + 64 * s, 17, 13, { seed: 14 + s }); T.shard(CX + 31 * s, 46, CX + 39 * s, 15, 14, { seed: 4 + s }); T.shard(CX + 15 * s, 46, CX + 19 * s, 9, 15, { seed: 8 + s }); }); T.shard(CX, 47, CX, 2, 19, { seed: 5 }); } },
-  plasma: { iron: [0.2, 0.04, 0.17], gem: [1.9, 0.4, 0.7], rune: [[0, -6, 3, 0], [3, 0, 0, 6], [0, 6, -3, 0], [-3, 0, 0, -6]],
-    top(T) { for (const [x, h, w, s] of [[-40, 28, 18, 2], [40, 28, 18, 3], [-20, 34, 20, 4], [20, 34, 20, 5], [0, 39, 24, 9]]) T.flame(CX + x, 44, -90 + x * 0.35, h, w, { cor: PLASMA, seed: s, hot: 0.95 }); bolts(T, [-1, 1].map((s) => [[[CX + 14 * s, 40], [CX + 26 * s, 22], [CX + 34 * s, 26], [CX + 48 * s, 4]], 3.4, 5 + s]), [0.7, 0.1, 0.6]); } },
-  vapor: { iron: [0.08, 0.09, 0.24], gem: [0.3, 0.7, 2.0], rune: [[0, 6, 0, -6], [0, -6, 3, -2], [-3, -3, 3, 3]],
-    top(T) { both((s) => { T.shard(CX + 48 * s, 46, CX + 63 * s, 14, 14, { seed: 14 + s, warm: 0.4 }); T.shard(CX + 33 * s, 46, CX + 41 * s, 12, 13, { seed: 4 + s, warm: 0.4 }); }); for (const [x, h, w, s] of [[-20, 32, 19, 4], [20, 32, 19, 5], [0, 39, 26, 9]]) T.flame(CX + x, 44, -90 + x * 0.35, h, w, { cor: TRUE_FIRE, seed: s }); } },
-  tormenta: { iron: [0.04, 0.15, 0.2], gem: [0.2, 1.6, 1.4], rune: [[2, -6, -2, 0], [-2, 0, 2, 0], [2, 0, -2, 6], [-3, -4, -3, 4]],
-    top(T) { bolts(T, [-1, 1].map((s) => [[[CX + 8 * s, 40], [CX + 22 * s, 20], [CX + 30 * s, 25], [CX + 44 * s, 3]], 4, 5 + s]), [0.1, 0.6, 1.0]); both((s) => { T.shard(CX + 46 * s, 46, CX + 62 * s, 14, 14, { seed: 14 + s }); T.shard(CX + 28 * s, 46, CX + 32 * s, 22, 12, { seed: 4 + s }); }); T.shard(CX, 47, CX, 3, 18, { seed: 5 }); } },
-  vazia: { iron: [0.07, 0.065, 0.09], gem: null, rune: [], top() {} },
+  mana: { iron: [0x1a1238, 0x2c2058, 0x4a3a8c, 0x7a6cc8], gem: [ARCANE[2], ARCANE[4], ARCANE[6]], top(T) { spike(T, 11, 14, 5, 4.6); spike(T, 5, 6.5, 3, 5); T.shard(23.5, 15, 23.5, 0, 6.4); } },
+  fogo: { iron: [0x260c20, 0x451630, 0x7c2c3e, 0xb8584c], gem: [FIRE[3], FIRE[5], FIRE[7]], top(T) { flames(T, FIRE, [[-17, 9, 6, 1], [17, 9, 6, 3], [-11, 12, 7, 4], [11, 12, 7, 6], [-5.5, 13, 7, 2], [5.5, 13, 7, 5], [0, 15, 8, 3]]); } },
+  raio: { iron: [0x1e0e36, 0x361a5c, 0x5c3096, 0x9a62d4], gem: [GOLD[2], GOLD[3], GOLD[5]], top(T) { zap(T, [[4, 12], [8, 7], [11, 9], [15, 4], [17, 6], [21, 1]], GOLD[3]); zap(T, [[12, 13], [16, 10], [18, 12], [22, 8]], VOLT[4]); T.shard(23.5, 15, 23.5, 1, 6, VOLT); } },
+  gelo: { iron: [0x101a3e, 0x1c2e62, 0x32569a, 0x66a0d8], gem: [ICE[2], ICE[4], ICE[6]], top(T) { spike(T, 17, 21, 6, 5); spike(T, 11, 13.5, 4, 5); spike(T, 5.5, 7, 2, 5); T.shard(23.5, 15, 23.5, 0, 6.6); } },
+  plasma: { iron: [0x280a30, 0x48124c, 0x862a74, 0xc85c9c], gem: [PLASMA[3], PLASMA[5], PLASMA[7]], top(T) { flames(T, PLASMA, [[-14, 11, 7, 1], [14, 11, 7, 3], [-7, 13, 7.6, 4], [7, 13, 7.6, 6], [0, 15, 8.4, 3]]); zap(T, [[9, 12], [13, 7], [15, 9], [20, 2]], VOLT[4]); } },
+  vapor: { iron: [0x141440, 0x232468, 0x3c4aa4, 0x7a8ce0], gem: [TRUE[2], TRUE[3], ICE[6]], top(T) { spike(T, 17, 21, 5, 5); spike(T, 11.5, 14, 4, 5); flames(T, TRUE, [[-6.5, 12, 7.4, 4], [6.5, 12, 7.4, 6], [0, 15, 9, 3]]); } },
+  tormenta: { iron: [0x0c2034, 0x143a50, 0x226c78, 0x54b8ac], gem: [STORM[2], STORM[4], STORM[6]], top(T) { spike(T, 17, 21, 5, 5); spike(T, 10, 11.5, 6, 4.6); zap(T, [[4, 12], [7, 7], [10, 9], [15, 1]], GOLD[3]); T.shard(23.5, 15, 23.5, 0, 6); } },
+  vazia: { iron: [0x18121e, 0x261c30, 0x3a2e46, 0x544662], gem: null, top() {} },
 };
 
-/** Pedra lapidada num engaste de latão. */
-function gem(T, x, y, r, col) {
-  T.each(x - r - 4, y - r - 4, x + r + 4, y + r + 4, (px, py, i) => {
-    const dx = px - x, dy = py - y, d = (Math.abs(dx) + Math.abs(dy)) * 0.62 + Math.hypot(dx, dy) * 0.4, m = r + 2.6; if (d > m + 0.9) return;
-    if (d > m) { T.over(i, 0.004, 0.003, 0.008, smooth(m + 0.9, m, d) * 0.9); return; }
-    if (d > r || !col) { const h = 1 - Math.abs((d - r - 1.2) / 1.5), l = clamp(0.35 - (dx + dy) / (m * 2.4)) * (0.5 + h * 0.7) * (col ? 1 : 0.3), n = 1 + 0.35 * fbm(px, py, 3); T.over(i, 0.02 + BRASS[0] * l * 2.6 * n, 0.012 + BRASS[1] * l * 2.6 * n, 0.01 + BRASS[2] * l * 2.4 * n, 1); return; }
-    const up = dy < -Math.abs(dx) * 0.4, le = dx < 0, f = up ? 1 : le ? 0.62 : 0.28, core = 1 - d / r, k = 0.12 + f * 0.6 + core * 0.7; T.over(i, col[0] * k * 0.8, col[1] * k * 0.8, col[2] * k * 0.8, 1);
-    if (Math.hypot(dx + r * 0.28, dy + r * 0.34) < r * 0.2) T.over(i, 2.2, 2.3, 2.4, 0.9);
-  });
-  if (col) T.glow(x, y, r * 2.6, col, 0.5);
-}
-
-function frame({ iron, gem: jewel, rune, top }) {
+function frame({ iron, gem, top }) {
+  const [deep, dark, mid, light] = iron;
   return (T) => {
-    if (jewel) T.glow(CX, 40, 60, jewel, 0.28, 0.6);
     top(T);
-    T.each(CX - OUT - 3, CY - OUT - 3, CX + OUT + 3, CY + OUT + 3, (x, y, i) => {
-      const o = box(x, y, OUT, 9), n = box(x, y, IN, 4);
-      if (o > 1.6) return;
-      if (o > 0) { T.over(i, 0.004, 0.003, 0.008, smooth(1.6, 0.2, o)); return; }
-      if (n < 0) { // a borda faz sombra no ícone
-        const s = smooth(-7, 0, n), top = smooth(-13, 0, box(x, y + 4, IN, 4)); T.over(i, 0.002, 0.001, 0.005, jewel ? Math.max(s * 0.62, top * 0.5) : 0.94); return;
-      }
-      const t = n / (n - o), gx = Math.abs(x - CX) > Math.abs(y - CY) ? Math.sign(x - CX) : 0, gy = gx ? 0 : Math.sign(y - CY); // 0 no buraco, 1 fora
-      const slope = t < 0.2 ? mix(1, -0.6, t / 0.2) : t < 0.34 ? -0.9 : t < 0.8 ? mix(-0.18, 0.22, (t - 0.34) / 0.46) : mix(0.5, 1.3, (t - 0.8) / 0.2);
-      const h = fbm(x / 3.2, y / 3.2, 4), dent = fbm(x / 7 + 9, y / 7, 3), scr = smooth(0.86, 1, ridge(x / 5 + y / 9, y / 14 - x / 16, 2)) * 0.5;
-      const lit = clamp(0.42 + (gx * slope * -0.42 + gy * slope * -0.62) + dent * 0.2 + h * 0.2 + scr * 0.3), trim = t < 0.27, c = trim ? BRASS : iron, k = trim ? 0.1 + lit * lit * 2.4 : 0.14 + lit * lit * 3.4, bump = trim ? 1 + 0.3 * h : 1;
-      const dim = jewel || !trim ? 1 : 0.22; T.over(i, 0.006 + c[0] * k * bump * dim, 0.005 + c[1] * k * bump * dim, 0.01 + c[2] * k * bump * dim, 1);
-      if (Math.abs(t - 0.3) < 0.045) T.over(i, 0.003, 0.002, 0.006, 0.85);
+    const L = 3, R = 44, U = 11, D = 52; // por fora; o buraco começa 5 para dentro
+    T.each((x, y) => {
+      const dx = Math.min(x - L, R - x), dy = Math.min(y - U, D - y), e = Math.min(dx, dy), up = dy <= dx && y < 32, down = dy < dx && y > 32, left = dx < dy && x < 24;
+      if (e < 0 || dx + dy < 2) return;
+      const cut = dx + dy - 10; // cantos do buraco em chanfro
+      if (e >= 6 && cut >= 7) return gem ? -1 : INK; if (e >= 5 && cut >= 5) return e === 5 || cut < 7 ? INK : gem ? -1 : INK;
+      if (e === 0) return INK; if (e === 1) return up ? light : left ? mid : down ? dark : mid;
+      if (e >= 4 || cut >= 3) { const c = down || (!up && !left) ? light : mid; return cut < 5 && e >= 5 ? c : e === 4 || cut <= 4 ? c : INK; }
+      return e === 2 ? deep : (x * 3 + y * 5) % 11 === 0 ? mid : dark;
     });
-    if (jewel) both((s) => { // runas acesas, gravadas nos lados
-      const m = T.mask(); for (const y of [72, 96, 120]) for (const [a, b, c, d] of rune) T.stroke(m, [CX + 55 * s + a, y + b], [CX + 55 * s + c, y + d], 0.62);
-      T.spark(m, jewel, jewel.map((v) => v * 0.6), 0.85, jewel.map((v) => v * 0.6 + 0.9));
-    });
-    both((sx) => both((sy) => gem(T, CX + 54 * sx, CY + 54 * sy, 5.4, jewel)));
-    if (jewel) gem(T, CX, CY - 54, 8, jewel);
+    // entalhes: pares de tracinhos no alto e embaixo, elos nos lados
+    for (const x of [15, 16, 17, 30, 31, 32]) { T.dot(x, 13, mid); T.dot(x, 14, light); T.dot(x, 49, mid); T.dot(x, 50, deep); }
+    both((s) => { for (const y of [24, 31, 38]) { const x = s > 0 ? 42 : 5; T.dot(x, y, gem ? gem[1] : mid); T.dot(x, y + 1, gem ? gem[0] : dark); T.dot(x + (s > 0 ? -1 : 1), y, gem ? gem[0] : dark); T.dot(x, y - 1, deep); T.dot(x, y + 2, deep); } });
+    // rebites quadrados nos cantos, com a pedra no meio
+    for (const [cx, cy] of [[6, 14], [41, 14], [6, 49], [41, 49]]) T.each((x, y) => { const a = x - cx, b = y - cy; if (a < -4 || a > 4 || b < -4 || b > 4 || Math.abs(a) + Math.abs(b) > 6) return; const m = Math.max(Math.abs(a), Math.abs(b)); if (m === 4) return Math.abs(a) + Math.abs(b) > 5 ? undefined : INK; if (m === 3) return Math.abs(a) + Math.abs(b) > 5 ? INK : b === -3 || a === -3 ? light : mid; if (m === 2) return deep; if (!gem) return dark; return a + b < -1 ? gem[2] : a + b < 1 ? gem[1] : gem[0]; });
+    if (gem) T.each((x, y) => { const a = Math.abs(x - 23.5), b = Math.abs(y - 13.5), d = a + b; return d > 5 ? -1 : d > 4 ? INK : d > 3 ? light : d > 2 ? deep : x < 24 && y < 14 ? gem[2] : x < 24 || y < 14 ? gem[1] : gem[0]; });
   };
 }
 
