@@ -202,7 +202,7 @@ nascem sozinhos.
 | Fogo puro | 47 em área | ~75 queimando | 72 |
 | Gelo puro | 40 (mais lanças de perto) | ~60 congelado | 75 |
 | Plasma | 38 em área | ~67 | 166 |
-| Fogo Verdadeiro | 35 em todos no cone | ~78 | 72 (só 1 estava no cone) |
+| Fogo Verdadeiro | 35 em todos no cone | 73 (medido) | 72 (só 1 estava no cone) |
 | Tormenta | 38 em todos na linha | ~55, e mais em grupo | 201 |
 
 Quem leva uma reação espera 1,2 s para disparar a sua. Sem isso, num grupo grande
