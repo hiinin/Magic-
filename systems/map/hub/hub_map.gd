@@ -17,6 +17,7 @@ const ROOMS := [
 	[-10.4, -9.4, 5.9, 5.0],   # forja
 	[0.0, -11.4, 4.8, 3.6],    # portão
 	[14.6, -1.8, 4.5, 4.0],    # entrada da passagem do mercador
+	[13.5, -5.0, 3.4, 2.6],    # canto entre a capela da deusa e essa passagem
 	[-28.0, 1.0, 6.8, 6.2],    # calabouço
 	[8.6, 4.9, 6.2, 5.4],      # onde os magos nascem
 ]

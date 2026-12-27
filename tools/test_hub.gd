@@ -2,8 +2,8 @@ extends SceneTree
 ## Teste do lobby, no jogo de verdade (precisa de janela):
 ##   godot --path . --script res://tools/test_hub.gd
 ## Confere: dá para chegar em cada NPC e ele percebe o mago, o mercador abre o
-## casaco, a porta do calabouço abre e fecha, nada é atravessado, não há interface de loja, o cristal está escondido, a
-## sala de tralhas tem o meio livre e montes sólidos nas paredes, a capela fica atrás do portão e o desempenho.
+## casaco, a porta do calabouço abre e fecha, nada é atravessado, não há interface de loja, o cristal está escondido, a barra
+## (retrato, vida, recarga), o caminho reto da deusa ao mercador, a sala de tralhas tem o meio livre e montes sólidos nas paredes, a capela fica atrás do portão e o desempenho.
 
 const Vendor := preload("res://entities/vendors/vendor.gd")
 const HubProps := preload("res://systems/map/hub/hub_props.gd")
@@ -67,6 +67,15 @@ func _run() -> void:
 			_check(v._open < 0.01, "mercador: fecha quando o mago sai")
 	_check(main.get_children().all(func(n: Node) -> bool: return n.name != "HubLabels"), "nenhuma placa ou interface de loja")
 
+	# da deusa ao mercador, em linha reta, sem parede no caminho
+	var from := Vector3(12.0, 0, -8.6)
+	var to := Vector3(17.0, 0, -3.4)
+	var stuck := 0
+	for i in 21:
+		if _closest(free, from.lerp(to, i / 20.0)) > 0.35:
+			stuck += 1
+	_check(stuck == 0, "deusa ao mercador: caminho reto livre (%d de 21 pontos presos)" % stuck)
+
 	# 2. corpo a corpo: correr contra o portão e contra a mesa não atravessa
 	for t: Array in [["portão", Vector3(0, 0, -10.6), &"move_up", 2, -12.9], ["mesa da Morte", Vector3(-28, 0, 5.4), &"move_up", 2, 2.7]]:
 		player.global_position = t[1]
@@ -102,6 +111,17 @@ func _run() -> void:
 	# a barra: a de recarga desce, as prontas ficam erguidas, e há ícone para tudo
 	await create_timer(0.3).timeout
 	_check(main.element_hud._lift[&"e"] == 0.0 and main.element_hud._lift[&"q"] == 1.0, "barra: E em recarga embaixo, Q pronta em cima")
+	for combo: Array in [[], [&"fogo"], [&"raio"], [&"gelo"], [&"raio", &"fogo"], [&"fogo", &"gelo"], [&"gelo", &"raio"]]:
+		caster.set_elements(combo)
+		var look: StringName = &"mana" if combo.is_empty() else (combo[0] if combo.size() == 1 else caster.fusion())
+		_check(UiIcons.portrait(look) != null and UiIcons.bar(look) != null and main.element_hud._face.mage.elements == caster.elements,
+				"barra: retrato e molduras de %s" % look)
+	_check(player.health == player.max_health and main.element_hud._life > 0.99, "barra: vida cheia no começo")
+	player.health = 30
+	await create_timer(1.0).timeout
+	_check(absf(main.element_hud._life - 0.3) < 0.01, "barra: a vida acompanha a do mago (%.2f)" % main.element_hud._life)
+	player.health = 999
+	_check(player.health == player.max_health, "a vida não passa do máximo")
 	for id: StringName in Elements.COOLDOWNS.keys() + [&"mana", &"fogo", &"raio", &"gelo", &"plasma_ataque", &"vapor_ataque", &"tormenta_ataque"]:
 		_check(UiIcons.has_icon(id) and UiIcons.icon(id, true) != null, "ícone de %s" % id)
 	# trocar uma das duas teclas não tira a outra, porque o portão divide a E

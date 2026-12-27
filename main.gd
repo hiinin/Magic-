@@ -41,6 +41,7 @@ func _ready() -> void:
 	element_tree.name = "ElementTree"
 	element_tree.player = player
 	element_tree.hud = element_hud
+	element_tree.goddess = world.get_node("Deusa")
 	add_child(element_tree)
 	basic_tree = BasicTree.new()
 	basic_tree.name = "BasicTree"
@@ -59,6 +60,7 @@ func _ready() -> void:
 	add_child(crystal_menu)
 	element_hud.crystal = crystal_menu.crystal
 	element_hud.gate = world.get_node("PortaoPartida")
+	element_hud.goddess = element_tree.goddess
 
 
 ## O som vem antes das telas: elas já nascem com os botões ligados nele.

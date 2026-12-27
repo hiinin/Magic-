@@ -32,9 +32,9 @@ const ACTIONS := [
 	{id = &"skill_e", name = "Habilidade 2", keys = [KEY_E], button = JOY_BUTTON_RIGHT_SHOULDER},
 	{id = &"ultimate", name = "Suprema / Fusão", keys = [KEY_R], button = JOY_BUTTON_Y},
 	{id = &"interact", name = "Interagir (cristal)", keys = [KEY_F], button = JOY_BUTTON_B},
-	# só vale perto do portão, no lugar da habilidade: por isso pode repetir a tecla
+	# só valem perto do portão e da deusa, no lugar da habilidade: por isso podem repetir a tecla
 	{id = &"start_game", name = "Iniciar o jogo (portão)", keys = [KEY_E], button = JOY_BUTTON_B, shared = true},
-	{id = &"elements_menu", name = "Árvore de elementos", keys = [KEY_TAB], button = JOY_BUTTON_BACK},
+	{id = &"goddess", name = "Árvore de elementos (deusa)", keys = [KEY_E], button = JOY_BUTTON_B, shared = true},
 	{id = &"toggle_fullscreen", name = "Tela cheia", keys = [KEY_F11]},
 ]
 

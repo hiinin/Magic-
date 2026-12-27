@@ -67,7 +67,7 @@ func _run() -> void:
 	for part in (chosen if not chosen.is_empty() else PARTS):
 		lines.append("== " + part)
 		match part:
-			"menu": await _test_menu(world.get_node("TreeCrystal"))
+			"menu": await _test_menu(world)
 			"regras": await _test_rules()
 			"dash": await _test_dash()
 			"tiro": await _test_attack()
@@ -83,7 +83,8 @@ func _run() -> void:
 	quit(0 if fails == 0 else 1)
 
 
-func _test_menu(crystal: Node3D) -> void:
+func _test_menu(world: Node) -> void:
+	var crystal: Node3D = world.get_node("TreeCrystal")
 	var menu: CanvasLayer = main.crystal_menu
 	_check("interagir é F e aparece nos atalhos", InputSetup.event_text(InputSetup.get_binding(&"interact", 0)) == "F")
 	await _shot("01_inicio")
@@ -117,8 +118,8 @@ func _test_menu(crystal: Node3D) -> void:
 	_check("clicar em Elementos abre a de elementos", main.element_tree.is_open() and not menu.is_open())
 	await _wait(0.2)
 	await _shot("05_elementos")
-	await _press_key(KEY_TAB)
-	_check("Tab fecha tudo e volta ao jogo", not main.element_tree.is_open() and not menu.is_open() and not paused
+	await _press_key(KEY_F)
+	_check("F fecha tudo e volta ao jogo", not main.element_tree.is_open() and not menu.is_open() and not paused
 			and main.element_hud.visible and not main.pause_menu.is_open())
 	await _wait(0.8)
 	_check("o cristal se fecha e a câmera volta ao mago", crystal.openness() == 0.0
@@ -128,9 +129,15 @@ func _test_menu(crystal: Node3D) -> void:
 	await _press_key(KEY_ESCAPE)
 	_check("Esc na escolha volta ao jogo sem abrir o menu", not menu.is_open() and not paused
 			and not main.pause_menu.is_open())
-	await _press_key(KEY_TAB)
+	var by_crystal := player.global_position
+	player.global_position = (world.get_node("Deusa") as Node3D).global_position + Vector3(0, 0, 3.6)
+	await _wait(0.2)
+	await _press_key(KEY_E)
+	_check("na deusa, E abre a árvore de elementos", main.element_tree.is_open() and paused)
 	await _press_key(KEY_ESCAPE)
-	_check("aberta pelo Tab, o Esc volta direto ao jogo", not menu.is_open() and not paused)
+	_check("aberta na deusa, o Esc volta direto ao jogo", not main.element_tree.is_open() and not menu.is_open() and not paused)
+	player.global_position = by_crystal
+	await _wait(0.2)
 
 	# clica nos nós de verdade
 	await _press_key(KEY_F)

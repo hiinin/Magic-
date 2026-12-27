@@ -1,22 +1,23 @@
 // Desenha os ícones das habilidades e as molduras da barra, em pixel art.
 //   node tools/icones/pintar.mjs [nomes...] [--folha <prova.png>]
-// Escreve art/icones/<id>.png (32x32) e art/icones/moldura_<tema>.png (48x56). Sem nomes, refaz
-// todos. A folha de prova sai 6 vezes maior.
+// Escreve art/icones/<id>.png (32x32) e as peças de molduras.mjs, cada uma no seu tamanho:
+// moldura_, retrato_ e barra_<tema>, liquido_vida e liquido_mana. Sem nomes, refaz todos. A folha de prova sai 6 vezes maior.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Grade, enlarge, png } from "./pixel.mjs";
 import { ICONS } from "./icones.mjs";
-import { FRAMES } from "./molduras.mjs";
+import { PIECES } from "./molduras.mjs";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "art", "icones");
-const all = { ...ICONS, ...Object.fromEntries(Object.entries(FRAMES).map(([k, f]) => ["moldura_" + k, f])) };
+const all = { ...ICONS, ...PIECES };
 
 const args = process.argv.slice(2), at = args.indexOf("--folha"), sheet = at < 0 ? null : args.splice(at, 2)[1];
 const ids = args.length ? args : Object.keys(all), lost = ids.filter((id) => !all[id]); if (lost.length) { console.error("não existe: " + lost.join(", ")); process.exit(1); }
 mkdirSync(OUT, { recursive: true }); const done = {};
 for (const id of ids) {
-  const rim = id.startsWith("moldura_"), T = rim ? new Grade(48, 56) : new Grade(); all[id](T); if (!rim) T.window();
+  const piece = PIECES[id], T = piece ? new Grade(piece[0], piece[1]) : new Grade();
+  if (piece) piece[2](T); else { ICONS[id](T); T.window(); }
   done[id] = T.picture(); writeFileSync(join(OUT, id + ".png"), png(done[id]));
 }
 console.log(`${ids.length} desenhados`);

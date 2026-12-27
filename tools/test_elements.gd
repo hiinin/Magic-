@@ -12,6 +12,8 @@ const FUSED := {&"plasma": [Elements.RAIO, Elements.FOGO], &"vapor": [Elements.F
 		&"tormenta": [Elements.GELO, Elements.RAIO]}
 ## Onde os bonecos ficam no teste: assim ele não depende do mapa.
 const SPOTS := [Vector3(2.5, 0, -2.5), Vector3(4.3, 0, -1.2), Vector3(5.2, 0, -3.2), Vector3(3.6, 0, -4.6), Vector3(6, 0, 0.4), Vector3(1.2, 0, -4.4)]
+## Em frente à deusa, onde a tecla abre a árvore.
+const AT_GODDESS := Vector3(10.4, 0, -11.2)
 const PARTS: Array[String] = ["engasgo", "base", "estrelas", "raio", "fogo", "gelo", "plasma", "vapor", "tormenta"]
 
 ## Área: um boneco parado entre o tamanho normal e o tamanho 1,5 de cada golpe.
@@ -145,8 +147,8 @@ func _test_hitches() -> void:
 
 func _test_base() -> void:
 	_check("há 6 bonecos para testar", dummies.size() == 6)
-	_check("teclas: Q, E, R e Tab padrão", _key(&"skill_q") == "Q" and _key(&"skill_e") == "E"
-			and _key(&"ultimate") == "R" and _key(&"elements_menu") == "Tab")
+	_check("teclas: Q, E, R e E na deusa", _key(&"skill_q") == "Q" and _key(&"skill_e") == "E"
+			and _key(&"ultimate") == "R" and _key(&"goddess") == "E")
 	_check("começa sem elemento, com um cajado", caster.elements.is_empty() and player.model.staff_count() == 1)
 
 	# ---------------- 1, 2 e 3 não escolhem mais nada
@@ -177,8 +179,15 @@ func _test_base() -> void:
 	# ---------------- árvore de elementos
 	await _reset([])
 	var tree: ElementTree = main.element_tree
-	await _tap(&"elements_menu")
-	_check("Tab abre a árvore e pausa", tree.is_open() and paused)
+	await _press_key(KEY_TAB)
+	await _press_key(KEY_E)
+	_check("longe da deusa, nem Tab nem E abrem a árvore", not tree.is_open() and not paused)
+	player.global_position = AT_GODDESS
+	await _wait(0.2)
+	await _press_key(KEY_TAB)
+	_check("na deusa, Tab também não abre", not tree.is_open() and not paused)
+	await _tap(&"goddess")
+	_check("na deusa, a tecla abre a árvore e pausa", tree.is_open() and paused)
 	await _wait_frames(20)
 	await _shot_full("arvore_0_mana")
 	for id: StringName in [&"fogo/ataque", &"fogo/marca", &"fogo/q"]:
@@ -208,8 +217,10 @@ func _test_base() -> void:
 	caster.set_elements([Elements.FOGO])
 	await _press_key(KEY_Q)
 	_check("apertar Q de verdade solta a Nova", caster.cooldown_left(&"fogo_q") > 0.0)
-	await _press_key(KEY_TAB)
-	_check("apertar Tab de verdade abre a árvore", tree.is_open())
+	player.global_position = AT_GODDESS
+	await _wait(0.2)
+	await _press_key(KEY_E)
+	_check("apertar E de verdade na deusa abre a árvore", tree.is_open())
 	var gelo: Control = tree._buttons[&"gelo/ataque"]
 	await _click(gelo)
 	_check("clique do mouse numa estrela liga o gelo", Elements.GELO in caster.elements)
@@ -224,8 +235,9 @@ func _test_base() -> void:
 		await _click(tree._buttons[ElementSky.id_of(Elements.RAIO, star.id)])
 		one_by_one = one_by_one and caster.sky.count() == had + 1
 	_check("clique a clique, as 12 do raio acendem, uma de cada vez", one_by_one and caster.sky.count() == 12)
-	await _press_key(KEY_TAB)
-	_check("Tab de novo fecha", not tree.is_open() and not paused)
+	await _press_key(KEY_E)
+	_check("E de novo fecha", not tree.is_open() and not paused)
+	_check("e não solta a habilidade da E", caster.skill_id(&"e") != &"" and caster.cooldown_left(caster.skill_id(&"e")) == 0.0)
 
 	# ---------------- volta à mana pura
 	await _reset([])
@@ -655,7 +667,7 @@ func _dash_through() -> void:
 ## Aperta uma ação. A árvore e o menu ouvem eventos; o jogo lê o estado.
 func _tap(action: StringName) -> void:
 	await process_frame
-	var by_event := action == &"elements_menu" or action == InputSetup.PAUSE
+	var by_event := action == &"goddess" or action == InputSetup.PAUSE
 	for down: bool in [true, false]:
 		if by_event:
 			var event := InputEventAction.new()

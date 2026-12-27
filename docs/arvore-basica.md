@@ -16,7 +16,7 @@ No lobby, aos pés da deusa, há um cristal. Perto dele, **F** abre a escolha en
 |---|---|
 | **F** (B no controle) | Perto do cristal, abre a escolha. Dentro de uma árvore, volta ao jogo |
 | **Esc** | Volta um passo: árvore, escolha, jogo |
-| **Tab** | Atalho direto para a árvore de elementos, de qualquer lugar |
+| **E**, na deusa | Abre direto a árvore de elementos |
 | **Clique num nó** | Sobe um nível. No máximo, volta a zero |
 
 A tecla F pode ser trocada em Esc > Configurações > Atalhos.

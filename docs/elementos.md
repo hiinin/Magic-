@@ -35,7 +35,7 @@ transformada, cada elemento usa a Q dele (a do primeiro na Q, a do segundo na E)
 
 | Tecla | O que faz |
 |---|---|
-| **Tab** | Abre esta árvore direto (pausa o jogo) |
+| **E**, perto da deusa | Abre esta árvore (pausa o jogo). De novo, fecha. Ali a E não solta a habilidade |
 | **Clique** | Ataque (com 2 elementos, é outro) |
 | **Q / E** | Habilidades (com 2 elementos, são outras) |
 | **R** | Suprema (1 elemento) ou fusão (2 elementos) |
@@ -59,8 +59,14 @@ reações estouram sozinhas.
 
 ## A barra de poderes
 
-Fica sempre no meio, embaixo. Cada poder tem ícone próprio e uma moldura do
-elemento (chamas, cristais, raios). **Pronto, ele fica erguido e
+Fica no canto de baixo, à esquerda, como no seu desenho: a **vida** (vermelha) e a
+**mana** (azul) em cima, e embaixo o **retrato do mago** com Q, E e R. O retrato é o
+mago de verdade, vivo, e troca junto com o elemento.
+
+- **Vida:** já acompanha a do mago (`health`, no `player.gd`; cheia = 100). Nada fere ele ainda.
+- **Mana:** por enquanto é só o desenho, sempre cheia. Nenhum poder gasta mana.
+
+Cada poder tem ícone próprio e uma moldura do elemento (chamas, cristais, raios). **Pronto, ele fica erguido e
 colorido; em recarga, desce, fica cinza e mostra os segundos.** Quando volta, sobe
 com um clarão.
 
@@ -68,7 +74,7 @@ com um clarão.
 
 ![Todos os ícones](imagens/icones_poderes.png)
 
-Os ícones (32x32) e as molduras (48x56) são pixel art, desenhada por `tools/icones/` em
+Os ícones (32x32), as molduras (48x56), o retrato (56x53) e as barras (200x12) são pixel art, desenhada por `tools/icones/` em
 `art/icones/` e mostrada 3 vezes maior. Para mudar um, mexa no desenho dele em
 `tools/icones/icones.mjs` (ou `molduras.mjs`) e rode:
 

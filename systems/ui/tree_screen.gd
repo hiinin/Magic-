@@ -3,12 +3,13 @@ extends CanvasLayer
 ## o jogo, encaixa o desenho de 1920x1080 na janela e tem as peças prontas
 ## (nós, textos, painel da direita com o mago).
 ##
-## Aberta pelo cristal, o Esc volta para a escolha; Tab, a tecla de interagir
-## e o botão "Testar no jogo" fecham tudo.
+## Aberta pelo cristal, o Esc volta para a escolha; a tecla de interagir e o
+## botão "Testar no jogo" fecham tudo.
 ##
 ## Sem class_name de propósito: quem usa estende ou faz preload deste arquivo.
 
 const Sfx := preload("res://systems/audio/sfx.gd")
+const MageView := preload("res://systems/ui/mage_view.gd")
 const DESIGN := Vector2(1920, 1080)
 const BG := Color("120a1a")
 const PANEL := Color("1d1430")
@@ -193,7 +194,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(InputSetup.PAUSE):
 		get_viewport().set_input_as_handled()
 		go_back()
-	elif event.is_action_pressed(&"elements_menu") or event.is_action_pressed(&"interact"):
+	elif event.is_action_pressed(&"interact"):
 		get_viewport().set_input_as_handled()
 		close()
 
@@ -218,7 +219,9 @@ func _show_info(title: String, sub: String, text: String, color: Color) -> void:
 ## `x` e `wide` = onde ele começa e a largura; `zoom` = tamanho do mago nele.
 func _side_panel(on_clear: Callable, x := 1280.0, wide := 610.0, zoom := 4.0) -> void:
 	_panel(Rect2(x, 24, wide, 1032))
-	_preview_view = _make_preview()
+	var view := MageView.new(Vector2i(110, 100), 2.35, 0.95)
+	_preview_view = view
+	_preview = view.mage
 	_preview_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_frame.add_child(_preview_view)
 	var picture := TextureRect.new()
@@ -305,40 +308,6 @@ func _button(text: String, on_press: Callable) -> Button:
 	b.pressed.connect(on_press)
 	_frame.add_child(b)
 	return b
-
-
-## O mago numa cena própria, desenhado pequeno e ampliado (mesmo pixel).
-func _make_preview() -> SubViewport:
-	var view := SubViewport.new()
-	view.size = Vector2i(110, 100)
-	view.own_world_3d = true
-	view.transparent_bg = false
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.07, 0.04, 0.11)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.3, 0.32, 0.46)
-	env.glow_enabled = true
-	env.glow_intensity = 0.3
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	var world_env := WorldEnvironment.new()
-	world_env.environment = env
-	view.add_child(world_env)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-45, 30, 0)
-	sun.light_color = Color(1.0, 0.9, 0.78)
-	sun.light_energy = 0.9
-	view.add_child(sun)
-	_preview = MageModel.new()
-	view.add_child(_preview)
-	var cam := Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 2.35
-	cam.rotation_degrees = Vector3(-18, 0, 0)
-	cam.position = Vector3(0, 0.95, 0) + Basis.from_euler(Vector3(deg_to_rad(-18), 0, 0)).z * 8.0
-	view.add_child(cam)
-	cam.current = true
-	return view
 
 
 func _fit() -> void:

@@ -1,6 +1,6 @@
 class_name ElementTree
 extends "res://systems/ui/tree_screen.gd"
-## Tela da árvore de elementos (cristal ou Tab): um céu com seis constelações em
+## Tela da árvore de elementos (aberta na deusa): um céu com seis constelações em
 ## volta da Mana Pura. Cada estrela é escolhida sozinha: clique acende, se ela
 ## estiver presa a uma que já está acesa; clique de novo apaga, e leva junto só o
 ## que ficou solto. À direita, o mago como está agora e a estrela apontada.
@@ -54,6 +54,9 @@ const RING_NAMES := [["BASE", "1 ou 2 elementos"], ["PURO", "só com 1"], ["ASCE
 ## Estrelas maiores que as outras, em pixels do céu.
 const SIZES := {&"ataque": 5, &"pureza": 5, &"r": 6, &"nucleo": 6, &"supernova": 7, &"furia": 7, &"era": 7}
 
+## A deusa do lobby: perto dela, a tecla abre esta tela.
+var goddess: Node3D
+
 var _sky_view: SubViewport
 var _picture: TextureRect
 var _nebula: ShaderMaterial
@@ -83,12 +86,16 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
-	if not visible:
-		# com o menu do Esc aberto, o Tab é do menu
-		if event.is_action_pressed(&"elements_menu") and not get_tree().paused:
+	# vinda do cristal, quem fecha é a tecla dele
+	if event.is_action_pressed(&"goddess") and _back == null:
+		if visible:
+			get_viewport().set_input_as_handled()
+			close()
+			return
+		if goddess and goddess.near and not get_tree().paused:
 			get_viewport().set_input_as_handled()
 			open()
-		return
+			return
 	super(event)
 
 
@@ -420,6 +427,8 @@ func _fit() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
+	if goddess:
+		player.caster.claim(&"goddess", goddess.near)
 	if not visible:
 		return
 	_t += delta

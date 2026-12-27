@@ -50,8 +50,7 @@ var elements: Array[StringName] = []
 ## Área a mais de um golpe só: 0.3 = 30% maior, por cima da área geral.
 var area_bonus := {}
 
-## Ação que manda na tecla agora (o portão): se ela foi apertada, nada de magia.
-var busy_action := &""
+var _claimed := {}     # ações que mandam na tecla agora (veja claim)
 
 var _cooldowns := {}
 var _shot := 0         # ataques já feitos com estes elementos
@@ -69,6 +68,15 @@ func _init() -> void:
 ## A estrela está acesa e valendo?
 func on(star: StringName) -> bool:
 	return Combat.on(star)
+
+
+## O portão e a deusa dividem a tecla com uma habilidade: com `held`, apertar a tecla
+## de `action` é só para eles, nada de magia.
+func claim(action: StringName, held: bool) -> void:
+	if held:
+		_claimed[action] = true
+	else:
+		_claimed.erase(action)
 
 
 func is_pure() -> bool:
@@ -463,7 +471,7 @@ func _process(delta: float) -> void:
 		_slow_left -= delta
 		if _slow_left <= 0.0:
 			player.move_mult = 1.0
-	if busy_action != &"" and Input.is_action_just_pressed(busy_action):
+	if _claimed.keys().any(func(action: StringName) -> bool: return Input.is_action_just_pressed(action)):
 		return
 	for slot: StringName in SLOTS:
 		if Input.is_action_just_pressed(ACTIONS[slot]):

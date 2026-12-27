@@ -9,13 +9,14 @@ com cada coisa no canto que você marcou, e o gamble numa sala separada.
 |---|---|
 | Ferreiro, em cima à esquerda | Forja com o titã. Atrás dele sobe um paredão de basalto com a fornalha acesa, uma cabeça de pedra que cospe a lava, engrenagens, chaminés e armas gigantes penduradas |
 | Start game, em cima no meio | Portão de pedra com luz na fresta. Perto dele aparece **E: Iniciar o jogo**; a tecla abre as duas folhas e mostra a passagem. **A partida ainda não começa**; ele fecha quando o mago vai embora |
-| NPC da árvore elemental, em cima à direita | A deusa, numa capela recuada com **dois andares de vitrais**, separados por um balcão com lampiões e hera: a ponta das janelas fica um pouco atrás do portão |
+| NPC da árvore elemental, em cima à direita | A deusa, numa capela recuada com **dois andares de vitrais**, separados por um balcão com lampiões e hera: a ponta das janelas fica um pouco atrás do portão. Perto dela aparece **E: Árvore de elementos** |
 | Dummy | Os seis bonecos de treino, embaixo à esquerda, perto dos braseiros |
 | Gamble, numa sala separada à esquerda | O calabouço da Morte, no fim de um corredor com porta |
 | Spawn, embaixo à direita | O círculo dos magos, com onze fachos de luz azul, grossos e finos, entrando na diagonal, de baixo à direita |
 
 O **mercador** não estava no desenho: fica na **sala de tralhas**, no fim da
-passagem à direita, na frente das estantes. A sala é redonda, com parede curva.
+passagem à direita, na frente das estantes. Da deusa dá para ir direto até lá: não
+há mais parede na frente da capela. A sala é redonda, com parede curva.
 As estantes acompanham o fundo da sala, da entrada até a direita, com até nove
 prateleiras cheias e uma escada encostada.
 Os montes de coisas (baús, relógio, roda, livros, frascos) acompanham a parede
@@ -45,9 +46,9 @@ A sala tem um filtro amarelado bem leve, que some na passagem. A força dele é
 | **Penhorista** | Mercador de capuz, chifres e pernas de bode, com uma mochila que tem olho e dentes. **Quando o mago chega perto, abre o casaco** e mostra a mercadoria |
 | **A Morte** | Cuida da aposta. Manto rasgado, foice e uma ampulheta na cintura. Três dados de osso giram na frente dela e, a cada 5 segundos, rolam e param |
 
-- **Sem interface por enquanto.** Eles só olham para o mago e reagem; nenhuma loja abre e não aparece placa com nome.
+- **Quase sem interface por enquanto.** A deusa abre a árvore de elementos com E. Os outros só olham para o mago e reagem; nenhuma loja abre e não aparece placa com nome.
 - **O cristal das árvores está escondido por enquanto.** Não aparece, não segura o mago e não abre com F. Para trazer de volta, ligue `visible` no nó `TreeCrystal` de `hub.tscn`.
-- **As teclas 1, 2 e 3 saíram**, junto com os três quadrados da barra. Os elementos se escolhem só pela árvore (Tab).
+- **As teclas 1, 2 e 3 saíram**, junto com os três quadrados da barra. Os elementos se escolhem só na deusa; o Tab não abre mais a árvore.
 
 ## O calabouço
 

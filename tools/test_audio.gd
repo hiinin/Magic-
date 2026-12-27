@@ -237,6 +237,7 @@ func _test_poderes() -> void:
 # ---------------------------------------------------------------- telas
 
 func _test_telas() -> void:
+	player.caster.set_elements([])  # a parte dos poderes deixa um aceso
 	player.global_position = Vector3(0, 0, -1)
 	_take_history()
 	var hub: Node = main.get_node("HubAudio")

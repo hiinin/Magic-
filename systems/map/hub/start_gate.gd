@@ -78,7 +78,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(_hum):
 			_hum.finish()
 	near = away < REACH and not _want
-	(player as Player).caster.busy_action = &"start_game" if near else &""
+	(player as Player).caster.claim(&"start_game", near)
 	if near and Input.is_action_just_pressed(&"start_game"):
 		open()
 	var before := _open

@@ -11,6 +11,10 @@ extends CharacterBody3D
 @export var friction := 38.0
 @export var turn_speed := 14.0
 
+@export_group("Vida")
+## Vida cheia. Nada fere o mago ainda; a barra já mostra `health`.
+@export var max_health := 100
+
 @export_group("Dash")
 ## Distância percorrida no dash, em blocos.
 @export var dash_distance := 3.2
@@ -63,6 +67,11 @@ const PLANT_SPEED := 0.35
 
 @onready var model: MageModel = $Mage
 
+## Vida agora, de 0 a max_health.
+var health := 0:
+	set(value):
+		health = clampi(value, 0, max_health)
+
 var _dash_left := 0.0
 var _dash_dir := Vector3.FORWARD
 var _iframes_left := 0.0
@@ -105,6 +114,7 @@ var aim_target_override: Variant = null
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	health = max_health
 	model.footsteps = true
 	_puff = _make_puff()
 	add_child(_puff)
