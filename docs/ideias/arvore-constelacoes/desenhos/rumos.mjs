@@ -57,6 +57,24 @@ export const DRAW = {
     T.shape((x, y) => { const c = SKULL[y - 7]?.[x - 7]; return c && c !== "." ? M[c] : undefined; }); 
     [[6, 31, -112, 7, 5], [26, 31, -68, 7, 5]].forEach(([x, y, d, l, w], i) => e.s(T, x, y, d, l, w, i, 1.08)); T.sparks(8, e.sp, { seed: 2, box: [3, 2, 28, 12] });
   },
+  rapido(T, e, k) { // a flecha que corta o ar
+    T.bg(e.bg, { cx: 20, cy: 12, r: 21, seed: 12 });
+    [[17, 9, 141, 15, 6], [23, 15, 129, 15, 6]].forEach(([x, y, d, l, w], i) => e.s(T, x, y, d, l, w, i + 1, .8));
+    e.s(T, 21, 11, 135, 25, 9.5, k === "raio" ? 1 : 0, 1.05);
+    const D = (x, y) => [(x - 28.5 - (y - 3.5)) * .7071, (x - 28.5 + y - 3.5) * .7071]; // u: na direcao do voo, v: de lado
+    T.shape((x, y) => { const [u, v] = D(x, y), a = Math.abs(v); if (u > 0 || u < -15) return; const aba = 1 + -u * .62, dentro = u < -9.5 ? (-9.5 - u) * 1.35 : -1; if (a > aba || a < dentro) return; return a > aba - 1.3 ? (v < 0 ? GOLD[5] : GOLD[2]) : a < .7 ? GOLD[5] : v < 0 ? GOLD[4] : GOLD[3]; });
+    T.each((x, y) => { const [u, v] = D(x, y); return u > -9.6 && u < -5 && Math.abs(v) < 1.5 - Math.abs(u + 7.3) * .45 ? hi(e.r, 4)[v < 0 ? 2 : 0] : -1; });
+    [[5, 9, 5], [3, 14, 4], [23, 26, 5], [18, 29, 4]].forEach(([x, y, l]) => { for (let i = 0; i < l; i++) T.dot(x + i, y - i, i > l - 2 ? W : hi(e.r, 4)[Math.min(2, i >> 1)]); });
+    T.star(28, 3, 1, W, GOLD[4]); T.sparks(7, e.sp, { seed: 8, dir: [-1, 1] });
+  },
+  quantia(T, e, k) { // uma chuva deles, todos de uma vez
+    T.bg(e.bg, { cx: 16, cy: 16, r: 21, seed: 15 });
+    const O = [[22.5, 9, 12, 5, 2.6], [6, 12, 11, 5, 2.6], [26, 20, 17, 7, 3.6], [6.5, 23.5, 17, 7, 3.6], [16, 24, 23, 10, 5]];
+    O.forEach(([x, y, l, w, r], i) => { const alt = i === 2 || i === 3, q = k === "mana" && alt ? VOLT.slice(1) : k === "vapor" && alt ? ICE : hi(e.orb || e.r, i === 4 ? 6 : 5);
+      e.s(T, x + r * .25, y - r * .45, -62, l, w, k === "vapor" || k === "mana" ? (alt ? 1 : 0) : k === "tormenta" ? (alt ? 1 : 0) : k === "plasma" ? [0, 1, 2, 2, 3][i] : i, .9);
+      T.shape((X, Y) => Math.hypot(X - x, Y - y) < r + .3 ? INK : undefined); T.orb(x, y, r, q, { hot: 1.14 }); if (r > 3) T.star(x - r * .3, y - r * .3, i === 4 ? 1 : 0, W, W); });
+    T.sparks(8, e.sp, { seed: 3 });
+  },
 };
 
 const MAGE = ["......k....", ".....kk....", "....kkk....", "....kkkk...", "...kkkkk...", ".kkkkkkkkk.", "...kkkkk...", "....kkk..o.", "...kkkkk.k.", "..kkkkkkkk.", "..kkkkk..k.", "...kkkk..k.", "..kkkkkk.k.", "..kkkkkk.k.", ".kkkkkkkkk."];
@@ -71,6 +89,6 @@ for (const k in MANA) { const T = new Grade(); MANA[k](T); T.window(); writeFile
 const px = [], RO = Object.keys(DRAW), EL = Object.keys(E);
 for (const el of EL) for (const r of RO) { const T = new Grade(); DRAW[r](T, E[el], el); T.window(); const p = T.picture(); writeFileSync(`r_${el}_${r}.png`, png(p)); px.push(enlarge(p, 6)); }
 for (const k in MANA) { const T = new Grade(); MANA[k](T); T.window(); px.push(enlarge(T.picture(), 6)); }
-const cw = 200, w = cw * 5, h = cw * (EL.length + 1), out = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i++) out.set([34, 26, 46, 255], i * 4);
-px.forEach((p, k) => { const X = (k % 5) * cw + 4, Y = Math.floor(k / 5) * cw + 4; for (let y = 0; y < p.h; y++) out.set(p.px.subarray(y * p.w * 4, (y + 1) * p.w * 4), ((Y + y) * w + X) * 4); });
+const cw = 200, w = cw * 7, h = cw * (EL.length + 1), out = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i++) out.set([34, 26, 46, 255], i * 4);
+px.forEach((p, k) => { const X = (k % 7) * cw + 4, Y = Math.floor(k / 7) * cw + 4; for (let y = 0; y < p.h; y++) out.set(p.px.subarray(y * p.w * 4, (y + 1) * p.w * 4), ((Y + y) * w + X) * 4); });
 writeFileSync("folha.png", png({ w, h, px: out }));

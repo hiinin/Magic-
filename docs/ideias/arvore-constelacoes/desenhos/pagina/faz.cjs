@@ -1,0 +1,5 @@
+const fs=require('fs'),b=f=>{for(const d of['ic/','../v2/'])if(fs.existsSync(d+f+'.png'))return'data:image/png;base64,'+fs.readFileSync(d+f+'.png').toString('base64');throw f};const I={};
+for(const e of['fogo','raio','gelo','mana','plasma','vapor','tormenta']){I['moldura_'+e]=b('moldura_'+e);for(const r of['dash','rapido','velocidade','dano','quantia'])I[`r_${e}_${r}`]=b(`r_${e}_${r}`)}
+for(const n of'fogo fogo_q fogo_e fogo_r raio raio_q raio_e raio_r gelo gelo_q gelo_e gelo_r mana mana_q mana_e mana_r plasma_ataque plasma_raio plasma_fogo plasma vapor_ataque vapor_fogo vapor_gelo vapor tormenta_ataque tormenta_gelo tormenta_raio tormenta'.split(' '))I[n]=b(n);
+let h=fs.readFileSync('modelo.html','utf8');const R={FONTE:'data:font/woff2;base64,'+fs.readFileSync('os.woff2').toString('base64'),IMG:JSON.stringify(I),DADOS:fs.readFileSync('ramos.js','utf8'),TEXTOS:'',MAPA:fs.readFileSync('mapa.js','utf8'),JOGO:fs.readFileSync('jogo.js','utf8')};
+for(const k in R)h=h.replace('@@'+k+'@@',()=>R[k]);fs.writeFileSync('arvore.html',h);console.log((h.length/1024|0)+' KB');
