@@ -10,6 +10,7 @@ extends CanvasLayer
 
 const Sfx := preload("res://systems/audio/sfx.gd")
 const MageView := preload("res://systems/ui/mage_view.gd")
+const UiFonts := preload("res://systems/ui/ui_fonts.gd")
 const DESIGN := Vector2(1920, 1080)
 const BG := Color("120a1a")
 const PANEL := Color("1d1430")
@@ -235,20 +236,20 @@ func _side_panel(on_clear: Callable, x := 1280.0, wide := 610.0, zoom := 4.0) ->
 	var left := x + 30.0
 	var inner := wide - 58.0
 	var top := 44.0 + picture.size.y
-	_summary_title = _label(Vector2(x + 20, top), Vector2(wide - 40, 44), "", 34, GOLD, true)
-	_summary = _label(Vector2(left, top + 56), Vector2(inner, 250), "", 21, TEXT)
-	_info_title = _label(Vector2(left, top + 328), Vector2(inner, 36), "Passe o mouse num nó", 28, GOLD)
-	_info_sub = _label(Vector2(left, top + 368), Vector2(inner, 26), "", 19, MUTED)
-	_info_text = _label(Vector2(left, top + 402), Vector2(inner, 100), "", 21, TEXT)
-	_status = _label(Vector2(left, 948), Vector2(inner, 30), "", 20, GOLD)
-	_hint = _label(Vector2(40, 112), Vector2(520, 30), "", 22, MUTED)
+	_summary_title = _label(Vector2(x + 20, top), Vector2(wide - 40, 44), "", UiFonts.TITLE, GOLD, true)
+	_summary = _label(Vector2(left, top + 48), Vector2(inner, 250), "", UiFonts.TEXT, TEXT)
+	_info_title = _label(Vector2(left, top + 360), Vector2(inner, 43), "Passe o mouse num nó", UiFonts.TITLE, GOLD)
+	_info_sub = _label(Vector2(left, top + 406), Vector2(inner, 21), "", UiFonts.SMALL, MUTED)
+	_info_text = _label(Vector2(left, top + 430), Vector2(inner, 100), "", UiFonts.TEXT, TEXT)
+	_status = _label(Vector2(left, 958), Vector2(inner, 21), "", UiFonts.SMALL, GOLD)
+	_hint = _label(Vector2(40, 140), Vector2(520, 21), "", UiFonts.SMALL, MUTED)
 
 	var clear := _button("Limpar", on_clear)
 	clear.position = Vector2(left, 984)
-	clear.size.x = minf(170.0, inner * 0.36)
+	clear.size.x = minf(170.0, inner * 0.33)
 	var back := _button("Testar no jogo", close)
-	back.position = Vector2(left + clear.size.x + 20.0, 984)
-	back.size.x = inner - clear.size.x - 20.0
+	back.position = Vector2(left + clear.size.x + 12.0, 984)
+	back.size.x = inner - clear.size.x - 12.0
 
 
 func _node(center: Vector2, side: float, shape: Shape, color: Color) -> TreeNode:
@@ -278,10 +279,11 @@ func _label(pos: Vector2, size: Vector2, text: String, font_size: int, color: Co
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
-	l.add_theme_font_size_override("font_size", font_size)
+	UiFonts.apply(l, font_size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", BG)
 	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_constant_override("line_spacing", 0)
 	_frame.add_child(l)
 	return l
 
@@ -303,7 +305,7 @@ func _button(text: String, on_press: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.size = Vector2(170, 56)
-	b.add_theme_font_size_override("font_size", 26)
+	UiFonts.apply(b, UiFonts.TEXT)
 	Sfx.wire(b)
 	b.pressed.connect(on_press)
 	_frame.add_child(b)

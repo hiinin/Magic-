@@ -23,6 +23,7 @@ window/size/viewport_height=1080
 [gui]
 
 common/auto_focus_strategy=1
+theme/custom_font="res://art/fontes/Jacquard12-Regular.ttf"
 
 [input_devices]
 

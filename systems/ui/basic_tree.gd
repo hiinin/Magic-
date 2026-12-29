@@ -61,21 +61,21 @@ func _clear() -> void:
 
 
 func _build() -> void:
-	_label(Vector2(40, 24), Vector2(520, 50), "Árvore de passivas", 42, GOLD)
-	_label(Vector2(40, 80), Vector2(700, 30), "Clique sobe um nível · no máximo 2 nós finais", 22, MUTED)
+	_label(Vector2(40, 8), Vector2(900, 86), "Árvore de passivas", UiFonts.HUGE, GOLD)
+	_label(Vector2(40, 96), Vector2(1100, 42), "Clique sobe um nível · no máximo 2 nós finais", UiFonts.TEXT, MUTED)
 
 	var root := _node(ROOT, 70, Shape.TRIANGLE, Color("8f5cf0"))
 	root.state = 1
 	root.pressed.connect(_clear)
 	_hook_info(root, "O Mago", "Início", "Como ele joga. Clique para desligar tudo.", Color("b59cff"))
-	_label(ROOT + Vector2(-110, 40), Vector2(220, 30), "O Mago", 22, Color("b59cff"), true)
+	_label(ROOT + Vector2(-110, 40), Vector2(220, 30), "O Mago", UiFonts.TEXT, Color("b59cff"), true)
 	_add(Talents.VIDA, ROOT + BODY_SIDE * Vector2(-1, 1), 68, Shape.CIRCLE, Talents.BODY)
 	_add(Talents.MANA, ROOT + BODY_SIDE, 68, Shape.CIRCLE, Talents.BODY)
 
 	for branch: Dictionary in Talents.BRANCHES:
 		var x: float = BRANCH_X[branch.id]
-		_label(Vector2(x - 190, 170), Vector2(380, 44), branch.name, 34, branch.color, true)
-		_label(Vector2(x - 190, 216), Vector2(380, 30), "escolha 1 dos 2", 19, MUTED, true)
+		_label(Vector2(x - 190, 170), Vector2(380, 44), branch.name, UiFonts.TITLE, branch.color, true)
+		_label(Vector2(x - 190, 216), Vector2(380, 30), "escolha 1 dos 2", UiFonts.SMALL, MUTED, true)
 		var row := {Talents.Kind.SMALL: 0, Talents.Kind.MIDDLE: 0, Talents.Kind.FINAL: 0}
 		for id: StringName in Talents.NODES:
 			var data: Dictionary = Talents.NODES[id]
@@ -87,7 +87,7 @@ func _build() -> void:
 				Talents.Kind.SMALL: _add(id, Vector2(x + 88.0 * side, SMALL_Y), 68, Shape.CIRCLE, branch)
 				Talents.Kind.MIDDLE: _add(id, Vector2(x, MIDDLE_Y), 84, Shape.DIAMOND_BIG, branch)
 				Talents.Kind.FINAL: _add(id, Vector2(x + 95.0 * side, FINAL_Y), 104, Shape.STAR, branch)
-	_side_panel(_clear)
+	_side_panel(_clear, 1280.0, 610.0, 3.0)
 
 
 func _add(id: StringName, at: Vector2, side: float, shape: Shape, branch: Dictionary) -> void:
@@ -107,7 +107,7 @@ func _add(id: StringName, at: Vector2, side: float, shape: Shape, branch: Dictio
 		spot = Vector2(side * 0.5 + 16.0, -14.0 if ready else -26.0)
 	elif data.kind == Talents.Kind.FINAL:
 		spot = Vector2(-90, -side * 0.5 - (30.0 if ready else 58.0))
-	_label(at + spot, Vector2(180, 24), data.name if ready else data.name + "\n(em breve)", 18,
+	_label(at + spot, Vector2(180, 24), data.name if ready else data.name + "\n(em breve)", UiFonts.SMALL,
 			TEXT if ready else MUTED, data.kind != Talents.Kind.MIDDLE)
 	if _first == null:
 		_first = node
@@ -135,7 +135,6 @@ func _refresh() -> void:
 		"Ataques por segundo: %.1f" % (1.0 / player.attack_interval),
 		"Alcance do ataque: +%d%%" % roundi((talents.reach_mult() - 1.0) * 100.0),
 		"Segundo tiro: %s" % second,
-		"",
 		"Nós finais: %d de %d" % [talents.finals().size(), Talents.MAX_FINALS],
 	]).replace(".", ",")
 

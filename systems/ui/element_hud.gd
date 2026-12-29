@@ -8,6 +8,7 @@ extends CanvasLayer
 
 const Sfx := preload("res://systems/audio/sfx.gd")
 const MageView := preload("res://systems/ui/mage_view.gd")
+const UiFonts := preload("res://systems/ui/ui_fonts.gd")
 const DESIGN := Vector2(1920, 1080)
 const SLOT := 144.0
 const LEFT := 36.0           # do canto da tela até a barra
@@ -79,7 +80,7 @@ func _ready() -> void:
 		if list.is_empty():
 			show_message("Mana pura")
 		elif list.size() == 1:
-			show_message("%s: elemento PURO" % Elements.TITLES[list[0]])
+			show_message("%s: elemento puro" % Elements.TITLES[list[0]])
 		else:
 			var f := player.caster.fusion()
 			show_message("%s: %s + %s" % [Elements.TITLES[f], Elements.NAMES[list[0]], Elements.NAMES[list[1]]]))
@@ -127,7 +128,7 @@ func _process(delta: float) -> void:
 
 func _draw_hud() -> void:
 	var caster := player.caster
-	var font := ThemeDB.fallback_font
+	var font := UiFonts.TEXT_FONT
 	var fused := caster.fusion()
 	var look: StringName = fused if fused != &"" else (&"mana" if caster.elements.is_empty() else caster.elements[0])
 	_bar(LIFE_Y, look, &"vida", _life)
@@ -144,7 +145,7 @@ func _draw_hud() -> void:
 		x += SLOT
 
 	if crystal and crystal.near and PixelView.current:
-		_label(font, "%s: abrir o cristal" % _key(&"interact"), _on_screen(crystal.global_position + Vector3.UP * 2.3) - Vector2(250, 0), 500, 30, TEXT)
+		_label(font, "%s: abrir o cristal" % _key(&"interact"), _on_screen(crystal.global_position + Vector3.UP * 2.3) - Vector2(250, 0), 500, UiFonts.TEXT, TEXT)
 	if gate and gate.near and PixelView.current:
 		_prompt(font, _key(&"start_game"), "Iniciar o jogo", _on_screen(gate.global_position + Vector3(0, 0, 0.7)))
 	if goddess and goddess.near and PixelView.current:
@@ -153,7 +154,7 @@ func _draw_hud() -> void:
 		_prompt(font, _key(&"fountain"), "Árvore de passivas", _on_screen(fountain.global_position + Vector3(0, 0, 1.2)))
 	if _toast_left > 0.0:
 		var wide := get_viewport().get_visible_rect().size.x / _canvas.scale.x
-		_label(font, _toast, Vector2(0, 960), wide, 34, Color(TEXT, minf(1.0, _toast_left * 2.0)))
+		_label(UiFonts.TITLE_FONT, _toast, Vector2(0, 960), wide, UiFonts.TITLE, Color(TEXT, minf(1.0, _toast_left * 2.0)))
 
 
 ## A piscada da mana cheia: dois clarões secos, sem meio-tom.
@@ -184,13 +185,13 @@ func _on_screen(point: Vector3) -> Vector2:
 
 ## Tecla e o que ela faz, numa plaquinha centrada em `at`.
 func _prompt(font: Font, key: String, text: String, at: Vector2) -> void:
-	var cap := maxf(44.0, font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 22.0)
-	var wide := cap + 16.0 + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+	var cap := maxf(44.0, font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, UiFonts.TEXT).x + 22.0)
+	var wide := cap + 16.0 + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiFonts.TEXT).x
 	var box := Rect2(at - Vector2(wide * 0.5 + 16, 34), Vector2(wide + 32, 68)).abs()
 	_canvas.draw_rect(box, Color(BG, 0.9))
 	_canvas.draw_rect(box.grow(-3), Color("8f6cff"), false, 3.0)
-	_cap(font, key, Vector2(box.position.x + 16, at.y - 22), Vector2(cap, 44), 28, TEXT)
-	_label(font, text, Vector2(box.position.x + 32 + cap, at.y + 10), wide, 28, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	_cap(font, key, Vector2(box.position.x + 16, at.y - 22), Vector2(cap, 44), UiFonts.TEXT, TEXT)
+	_label(font, text, Vector2(box.position.x + 32 + cap, at.y + 10), wide, UiFonts.TEXT, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 
 
 ## Desenho de uma tecla.
@@ -221,19 +222,17 @@ func _slot(font: Font, x: float, action: StringName, icon: StringName, theme: St
 	elif flash > 0.0:
 		_canvas.draw_rect(inside, Color(Elements.color(theme, "core"), 0.75 * flash))
 	var key := _key(action)
-	var wide := maxf(34.0, font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 18.0)
-	_cap(font, key, pos + Vector2((SLOT - wide) * 0.5, 132), Vector2(wide, 33), 20, MUTED if grey or poor else TEXT)
+	# nome comprido ("Clique dir.") não cabe embaixo da moldura na letra grande
+	var letter := UiFonts.TEXT if font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, UiFonts.TEXT).x < SLOT - 24.0 else UiFonts.SMALL
+	var wide := maxf(42.0, font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, letter).x + 18.0)
+	_cap(font, key, pos + Vector2((SLOT - wide) * 0.5, 130), Vector2(wide, 42), letter, MUTED if grey or poor else TEXT)
 
 
-## Número em pixel art, no mesmo pixel dos ícones, com o meio em `at`.
+## Número com o meio em `at`, no mesmo pixel dos ícones: a Jacquard 12 no triplo.
 func _number(value: int, at: Vector2) -> void:
-	var text := str(value)
-	var size := UiIcons.DIGIT * UiIcons.PIXEL
-	var step := size.x - UiIcons.PIXEL  # um contorno entra no outro
-	var pos := (at - Vector2(step * (text.length() - 1) + size.x, size.y) * 0.5).round()
-	for i in text.length():
-		_canvas.draw_texture_rect_region(UiIcons.digits(), Rect2(pos + Vector2(step * i, 0), size),
-				Rect2(Vector2(UiIcons.DIGIT.x * int(text[i]), 0), UiIcons.DIGIT))
+	const BIG := UiFonts.SMALL * 3
+	var pos := Vector2(at.x - UiIcons.FRAME.x * 0.5, at.y + BIG * 0.27).round()
+	_label(UiFonts.TEXT_FONT, str(value), pos, UiIcons.FRAME.x, BIG, Color.WHITE)
 
 
 func _label(font: Font, text: String, pos: Vector2, width: float, size: int, color: Color,

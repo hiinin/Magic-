@@ -20,9 +20,6 @@ const FACE_AT := Vector2(15, 15)
 const BAR := Vector2(600, 36)
 const LIQUID := Vector2(522, 18)
 const LIQUID_AT := Vector2(39, 9)
-## Um número da recarga na tira de dez, em pixels da arte, e quantas vezes ele é aumentado.
-const DIGIT := Vector2(9, 13)
-const PIXEL := 3.0
 
 ## caminho (com "/cinza" na versão apagada) -> imagem. Guardadas porque a barra desenha
 ## só com a referência: sem ninguém segurando, a imagem some antes de aparecer.
@@ -58,10 +55,6 @@ static func liquid(what: StringName) -> Texture2D:
 
 
 ## A tira com os números de 0 a 9.
-static func digits() -> Texture2D:
-	return _picture(FOLDER + "numeros.png")
-
-
 static func _picture(path: String, grey := false, light := 1.0) -> Texture2D:
 	if not _kept.has(path):
 		_kept[path] = load(path)

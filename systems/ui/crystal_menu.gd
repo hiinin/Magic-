@@ -34,7 +34,6 @@ class Card extends Button:
 
 	func _draw() -> void:
 		var hot := is_hovered() or has_focus()
-		var font := get_theme_default_font()
 		var rect := Rect2(Vector2.ZERO, size)
 		draw_rect(rect, Color(PANEL.lightened(0.06) if hot else PANEL, 0.96))
 		draw_rect(rect.grow(-3), color if hot else GOLD.darkened(0.4), false, 7.0 if hot else 4.0)
@@ -50,9 +49,9 @@ class Card extends Button:
 				continue
 			draw_circle(d[0], d[1], BG)
 			draw_circle(d[0], d[1] - 4.0, d[2] if hot else (d[2] as Color).darkened(0.25))
-		draw_string(font, Vector2(0, 470), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, color)
-		draw_multiline_string(font, Vector2(35, 516), about, HORIZONTAL_ALIGNMENT_CENTER, size.x - 70, 23, -1, TEXT)
-		draw_string(font, Vector2(0, size.y - 34), now, HORIZONTAL_ALIGNMENT_CENTER, size.x, 23, GOLD)
+		draw_string(UiFonts.TITLE_FONT, Vector2(0, 470), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, UiFonts.TITLE, color)
+		draw_multiline_string(UiFonts.TEXT_FONT, Vector2(15, 524), about, HORIZONTAL_ALIGNMENT_CENTER, size.x - 30, UiFonts.TEXT, -1, TEXT)
+		draw_string(UiFonts.TEXT_FONT, Vector2(0, size.y - 34), now, HORIZONTAL_ALIGNMENT_CENTER, size.x, UiFonts.TEXT, GOLD)
 
 	func _star(at: Vector2, r: float, tint: Color) -> void:
 		draw_circle(at, r * 1.9, Color(tint, 0.16))
@@ -109,9 +108,9 @@ func _pick(tree: CanvasLayer) -> void:
 
 
 func _build() -> void:
-	_label(Vector2(460, 40), Vector2(1000, 60), "Cristal do Mago", 52, GOLD, true)
-	_label(Vector2(460, 108), Vector2(1000, 34), "Escolha uma árvore", 26, TEXT, true)
-	_label(Vector2(460, 1010), Vector2(1000, 34), "Esc: voltar ao jogo", 22, MUTED, true)
+	_label(Vector2(460, 14), Vector2(1000, 86), "Cristal do Mago", UiFonts.HUGE, GOLD, true)
+	_label(Vector2(460, 108), Vector2(1000, 34), "Escolha uma árvore", UiFonts.TEXT, TEXT, true)
+	_label(Vector2(460, 1010), Vector2(1000, 34), "Esc: voltar ao jogo", UiFonts.TEXT, MUTED, true)
 
 	var elements := _card(150, "Elementos", "O que o mago lança:\nataque, habilidades e fusões.", Color("b59cff"), element_tree)
 	# um pedaço do céu: três constelações saindo da mesma estrela

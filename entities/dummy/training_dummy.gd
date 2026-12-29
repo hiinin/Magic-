@@ -49,6 +49,7 @@ func _warm_up() -> void:
 	var num := DamageNumber.spawn(self, global_position + Vector3.UP, 0)
 	num.remove_from_group(DamageNumber.GROUP)
 	num.modulate = Color(1, 1, 1, 0)
+	num.outline_modulate = num.modulate
 	get_tree().create_timer(0.3).timeout.connect(func() -> void:
 		straw.queue_free()
 		if is_instance_valid(num):

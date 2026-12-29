@@ -10,6 +10,8 @@ extends CanvasLayer
 ## A tela é desenhada em 1920x1080 e escalada para caber na janela.
 
 const Sfx := preload("res://systems/audio/sfx.gd")
+const UiFonts := preload("res://systems/ui/ui_fonts.gd")
+const ACTION_WIDE := 440.0  # coluna dos nomes, nos atalhos
 const DESIGN := Vector2(1920, 1080)
 ## Canais da aba Som: [canal, nome, o que entra nele].
 const VOLUMES := [
@@ -271,7 +273,12 @@ func _build() -> void:
 	header.columns = 3
 	header.add_theme_constant_override("h_separation", 16)
 	for t in ["Ação", "Principal", "Alternativa"]:
-		header.add_child(_cell_label(t, C_GOLD))
+		var label := _cell_label(t, C_GOLD)
+		label.custom_minimum_size.x = ACTION_WIDE if t == "Ação" else 0.0
+		if t != "Ação":
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		header.add_child(label)
 	keys_tab.add_child(header)
 
 	var scroll := ScrollContainer.new()
@@ -287,10 +294,12 @@ func _build() -> void:
 	scroll.add_child(_grid)
 
 	for a: Dictionary in InputSetup.ACTIONS:
-		_grid.add_child(_cell_label(a.name, C_TEXT))
+		var action := _cell_label(a.name, C_TEXT)
+		action.custom_minimum_size.x = ACTION_WIDE
+		_grid.add_child(action)
 		for i in InputSetup.SLOTS:
 			var b := Button.new()
-			b.custom_minimum_size = Vector2(320, 46)
+			b.custom_minimum_size = Vector2(280, 46)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			Sfx.wire(b)
 			b.pressed.connect(_start_capture.bind(a.id, i))
@@ -301,7 +310,6 @@ func _build() -> void:
 	var hint := Label.new()
 	hint.text = "Clique para trocar  ·  botão direito apaga  ·  Esc é sempre o menu"
 	hint.add_theme_color_override("font_color", C_MUTED)
-	hint.add_theme_font_size_override("font_size", 24)
 	keys_tab.add_child(hint)
 	tabs.add_child(_sound_tab())
 	tabs.tab_changed.connect(_on_tab_changed)
@@ -309,7 +317,6 @@ func _build() -> void:
 	_status = Label.new()
 	_status.custom_minimum_size = Vector2(0, 40)
 	_status.add_theme_color_override("font_color", C_GOLD)
-	_status.add_theme_font_size_override("font_size", 26)
 	sbox.add_child(_status)
 
 	var bottom := HBoxContainer.new()
@@ -337,7 +344,7 @@ func _sound_tab() -> Control:
 		text.add_theme_constant_override("separation", 0)
 		text.add_child(_cell_label(v[1], C_TEXT))
 		var about := _cell_label(v[2], C_MUTED)
-		about.add_theme_font_size_override("font_size", 20)
+		UiFonts.apply(about, UiFonts.SMALL)
 		text.add_child(about)
 		row.add_child(text)
 		var slider := HSlider.new()
@@ -381,7 +388,7 @@ func _title(text: String) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 60)
+	UiFonts.apply(l, UiFonts.HUGE)
 	l.add_theme_color_override("font_color", C_GOLD)
 	l.add_theme_color_override("font_outline_color", C_BG)
 	l.add_theme_constant_override("outline_size", 10)
@@ -408,7 +415,8 @@ func _cell_label(text: String, color: Color) -> Label:
 
 func _make_theme() -> Theme:
 	var t := Theme.new()
-	t.default_font_size = 32
+	t.default_font = UiFonts.TEXT_FONT
+	t.default_font_size = UiFonts.TEXT
 
 	var panel := _box(C_PANEL, C_GOLD, 4)
 	panel.content_margin_left = 48

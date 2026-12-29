@@ -53,7 +53,7 @@ const CHARTS := {
 const PAIR_GAP := 19.0
 ## As faixas do céu, do centro para fora: meio eixo da elipse de cada anel.
 const RINGS := [Vector2(322, 207), Vector2(570, 366), Vector2(812, 520)]
-const RING_NAMES := [["BASE", "1 ou 2 elementos"], ["PURO", "só com 1"], ["ASCENSÃO", "só com 1"]]
+const RING_NAMES := [["Base", "1 ou 2 elementos"], ["Puro", "só com 1"], ["Ascensão", "só com 1"]]
 ## Estrelas maiores que as outras, em pixels do céu.
 const SIZES := {&"ataque": 6, &"pureza": 5, &"r": 6, &"supernova": 7, &"furia": 7, &"era": 7,
 		&"reator": 7, &"estouro": 7, &"partido": 7}
@@ -79,6 +79,7 @@ var _looks := {}        # estrela -> Look
 var _shine := {}        # estrela -> 0 apagada, 1 acesa (acompanha aos poucos)
 var _born := {}         # estrela -> segundos desde que acendeu
 var _force := {}        # constelação -> quanto a nuvem dela está acesa
+var _note: Label         # a quem a estrela está presa e o que o clique faz
 var _hover: StringName = &""
 var _t := 0.0
 var _worn := []         # elementos que o mago da direita está vestindo
@@ -233,7 +234,8 @@ func _show_star(id: StringName) -> void:
 	_hover = id
 	_refresh_names()
 	if id == ElementSky.ROOT:
-		_show_info("Mana Pura", "O centro do céu", "O começo do mago, sempre acesa.\n\nClique para apagar todas as outras.", Elements.color(&"mana"))
+		_show_info("Mana Pura", "O centro do céu", "O começo do mago, sempre acesa.", Elements.color(&"mana"))
+		_note.text = "Clique para apagar todas as outras."
 		return
 	var star: Dictionary = ElementSky.stars[id]
 	var sky := player.caster.sky
@@ -252,8 +254,9 @@ func _show_star(id: StringName) -> void:
 			var gone := sky.would_drop(id).size() - 1
 			note = "Acesa. Clique para apagar%s." % ("" if gone == 0 else
 					(", junto com a que depende dela" if gone == 1 else ", junto com as %d que dependem dela" % gone))
-	_show_info(star.name, "%s · %s" % [Elements.NAMES[star.owner], star.key], "%s\n\n%s" % [star.text, note],
+	_show_info(star.name, "%s · %s" % [Elements.NAMES[star.owner], star.key], star.text,
 			Elements.color(star.owner).lightened(0.15))
+	_note.text = note
 
 
 # ---------------------------------------------------------------- montagem
@@ -296,24 +299,23 @@ func _build() -> void:
 	add_child(_picture)
 	move_child(_picture, _frame.get_index())  # atrás dos textos
 
-	_label(Vector2(40, 24), Vector2(520, 50), "Céu dos elementos", 42, GOLD)
-	_label(Vector2(40, 80), Vector2(560, 30), "Clique acende e apaga uma estrela · até 2 elementos", 20, MUTED)
+	_label(Vector2(40, 8), Vector2(640, 86), "Céu dos elementos", UiFonts.HUGE, GOLD)
+	_label(Vector2(40, 96), Vector2(560, 21), "Clique acende e apaga uma estrela · até 2 elementos", UiFonts.SMALL, MUTED)
 	for i in RINGS.size():
 		var inner: float = RINGS[i - 1].x if i > 0 else 130.0
 		var at := CENTER + Vector2((inner + minf(RINGS[i].x, 720.0)) * 0.5, -16)
-		_label(at - Vector2(90, 14), Vector2(180, 26), RING_NAMES[i][0], 20, Color(GOLD, 0.8), true)
-		_label(at - Vector2(90, -12), Vector2(180, 20), RING_NAMES[i][1], 14, Color(MUTED, 0.8), true)
+		_label(at - Vector2(90, 32), Vector2(180, 43), RING_NAMES[i][0], UiFonts.TITLE, Color(GOLD, 0.8), true)
+		_label(at - Vector2(90, -12), Vector2(180, 21), RING_NAMES[i][1], UiFonts.SMALL, Color(MUTED, 0.8), true)
 
 	_star_button(ElementSky.ROOT, CENTER, 64)
 	for owner: StringName in CHARTS:
 		_chart(owner)
-	_side_panel(_clear, PANEL_X, 434.0, 3.0)
-	_summary_title.add_theme_font_size_override("font_size", 28)
-	for label: Label in [_summary, _info_text]:
-		label.add_theme_font_size_override("font_size", 19)
-	_info_title.add_theme_font_size_override("font_size", 25)
+	_side_panel(_clear, PANEL_X, 434.0, 2.0)
+	# este painel é estreito: o resumo vai na letra pequena e a estrela, na grande
+	UiFonts.apply(_summary, UiFonts.SMALL)
 	for label: Label in [_info_title, _info_sub, _info_text]:
-		label.position.y += 14.0
+		label.position.y -= 80.0
+	_note = _label(Vector2(_info_text.position.x, 870), Vector2(_info_text.size.x, 63), "", UiFonts.SMALL, MUTED)
 	_info_title.text = "Aponte uma estrela"
 	_first = _buttons[ElementSky.id_of(Elements.FOGO, &"ataque")]
 
@@ -343,14 +345,14 @@ func _chart(owner: StringName) -> void:
 		var points := PackedVector2Array(line.map(func(p: Array) -> Vector2: return place.call(p) / ZOOM))
 		strokes.append(_smooth(points) if chart.smooth else points)
 	_figures[owner] = strokes
-	var title := _label(chart.name_at - Vector2(170, 20), Vector2(340, 40), Elements.NAMES[owner].to_upper(), 24,
+	var title := _label(chart.name_at - Vector2(170, 22), Vector2(340, 43), Elements.NAMES[owner], UiFonts.TITLE,
 			Elements.color(owner), true)
 	_titles[owner] = title
 
 
 func _name_star(id: StringName, at: Vector2, side: String) -> void:
 	const WIDE := 190.0
-	var label := _label(Vector2.ZERO, Vector2(WIDE, 20), ElementSky.stars[id].name, 15, TEXT)
+	var label := _label(Vector2.ZERO, Vector2(WIDE, 20), ElementSky.stars[id].name, UiFonts.SMALL, TEXT)
 	label.horizontal_alignment = {"R": HORIZONTAL_ALIGNMENT_LEFT, "L": HORIZONTAL_ALIGNMENT_RIGHT}.get(side, HORIZONTAL_ALIGNMENT_CENTER)
 	label.position = at + {"R": Vector2(22, -11), "L": Vector2(-22 - WIDE, -11), "U": Vector2(-WIDE * 0.5, -42),
 			"D": Vector2(-WIDE * 0.5, 18)}[side]

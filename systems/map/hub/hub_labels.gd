@@ -4,6 +4,7 @@ extends CanvasLayer
 ## interface. Para usar, ponha um CanvasLayer com este script no main.tscn.
 
 const Vendor := preload("res://entities/vendors/vendor.gd")
+const UiFonts := preload("res://systems/ui/ui_fonts.gd")
 const INK := Color("0d0a12")
 const TEXT := Color("f3e9d2")
 const GOLD := Color("e8b13a")
@@ -61,17 +62,16 @@ func shown() -> String:
 
 
 func _draw_plate() -> void:
-	var font := ThemeDB.fallback_font
 	var s := get_viewport().get_visible_rect().size.y / 1080.0
-	var rows := [[_title, 34, TEXT]]
+	var rows := [[_title, UiFonts.TITLE, TEXT]]
 	if _job != "":
-		rows.append([_job, 22, GOLD])
+		rows.append([_job, UiFonts.TEXT, GOLD])
 	if _line != "":
-		rows.append([_line, 22, Color(TEXT, 0.8)])
+		rows.append([_line, UiFonts.TEXT, Color(TEXT, 0.8)])
 	var wide := 0.0
 	var high := 18.0 * s
 	for r: Array in rows:
-		wide = maxf(wide, font.get_string_size(r[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(r[1] * s)).x)
+		wide = maxf(wide, UiFonts.of(r[1]).get_string_size(r[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(r[1] * s)).x)
 		high += r[1] * 1.3 * s
 	wide += 56.0 * s
 	# nunca sai da tela
@@ -94,5 +94,5 @@ func _draw_plate() -> void:
 	var y := -high + 8.0 * s
 	for r: Array in rows:
 		y += r[1] * 1.12 * s
-		_plate.draw_string(font, Vector2(-wide * 0.5, y), r[0], HORIZONTAL_ALIGNMENT_CENTER, wide, int(r[1] * s), r[2])
+		_plate.draw_string(UiFonts.of(r[1]), Vector2(-wide * 0.5, y), r[0], HORIZONTAL_ALIGNMENT_CENTER, wide, int(r[1] * s), r[2])
 		y += r[1] * 0.18 * s
