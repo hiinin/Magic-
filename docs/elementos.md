@@ -81,9 +81,11 @@ Cada poder tem ícone próprio e uma moldura do elemento. **Pronto, ele fica erg
 colorido; em recarga, desce, fica cinza e mostra os segundos em números de pixel.** Quando
 volta, sobe com um clarão.
 
-Embaixo de cada um está a tecla dele, desenhada como tecla de verdade. As teclas têm letra
-própria, reta: na letra gótica do resto do jogo o E parece um C. Vale também para os avisos
-do mapa, a lista de atalhos e as árvores.
+Embaixo de cada um está a tecla dele, na mesma letra gótica do resto do jogo (Jacquard). Só o
+**E** maiúsculo é desenho nosso, porque o da fonte parecia um C. Para mexer nele, mude o desenho
+em `tools/fontes/letra_e.mjs` e rode:
+
+    node tools/fontes/letra_e.mjs
 
 ![A barra com um poder em recarga](imagens/barra_poderes.png)
 
@@ -339,7 +341,6 @@ versão maior do mesmo efeito (`_p`, `_m`, `_g`) e mais cópias.
 | `systems/combat/` | dano, marcas e reações |
 | `systems/fx/sheet_fx.gd` | toca as animações no mundo |
 | `systems/ui/element_tree.gd` | a tela do céu (posição das estrelas em `CHARTS`) |
-| `systems/ui/key_font.gd` | a letra e o desenho das teclas |
 
 Testes: `tools/test_elements.gd` (dá para rodar uma parte só, como `plasma` ou `estrelas`). GIFs:
 `tools/elements_gif.gd` e `tools/make_gif.js`.

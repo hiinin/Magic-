@@ -2,7 +2,6 @@ extends RefCounted
 ## As letras do jogo: Jacquard 24 nos títulos e Jacquard 12 em todo o resto (que é a
 ## fonte padrão do projeto, em gui/theme/custom_font). São desenhadas em pixel, então só
 ## ficam nítidas nestes tamanhos: múltiplos de 21 na 12 e de 43 na 24.
-## O nome das teclas é a exceção: gótico ele não se lê, então vem de key_font.gd.
 
 const TITLE_FONT := preload("res://art/fontes/Jacquard24-Regular.ttf")
 const TEXT_FONT := preload("res://art/fontes/Jacquard12-Regular.ttf")

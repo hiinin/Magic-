@@ -11,7 +11,6 @@ extends CanvasLayer
 const Sfx := preload("res://systems/audio/sfx.gd")
 const MageView := preload("res://systems/ui/mage_view.gd")
 const UiFonts := preload("res://systems/ui/ui_fonts.gd")
-const KeyFont := preload("res://systems/ui/key_font.gd")
 const DESIGN := Vector2(1920, 1080)
 const BG := Color("120a1a")
 const PANEL := Color("1d1430")
@@ -153,7 +152,7 @@ func open(from: Node = null) -> void:
 	if _status:
 		_status.text = ""
 	if _hint:
-		_hint.text = "%s outra árvore" % KeyFont.inline("Esc") if from else ""
+		_hint.text = "Esc: outra árvore" if from else ""
 	_refresh()
 	if _first:
 		_first.grab_focus.call_deferred()

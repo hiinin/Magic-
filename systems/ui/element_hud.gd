@@ -9,14 +9,12 @@ extends CanvasLayer
 const Sfx := preload("res://systems/audio/sfx.gd")
 const MageView := preload("res://systems/ui/mage_view.gd")
 const UiFonts := preload("res://systems/ui/ui_fonts.gd")
-const KeyFont := preload("res://systems/ui/key_font.gd")
 const DESIGN := Vector2(1920, 1080)
 const SLOT := 144.0
 const LEFT := 36.0           # do canto da tela até a barra
 const TOP := 879.0           # alto do retrato
 const SLOT_Y := TOP - 6.0    # alto da moldura com a habilidade pronta
 const DOWN := 24.0           # quanto ela desce na recarga
-const KEY_Y := 150.0         # do alto da moldura até o meio da tecla
 const LIFE_Y := TOP - 84.0
 const MANA_Y := TOP - 42.0
 const BG := Color("140b1c")
@@ -24,7 +22,6 @@ const TEXT := Color("f3e9d2")
 const MUTED := Color("a99ec0")
 const NO_MANA := Color(0.36, 0.44, 0.9)   # o ícone de quem não tem mana para sair
 const BLINK := 0.5                        # quanto dura a piscada da mana cheia
-const PRESS := 1.1                        # de quanto em quanto a tecla dos avisos se aperta
 
 var player: Player
 ## Cristal do meio do mapa: perto dele aparece a tecla de interagir.
@@ -142,12 +139,12 @@ func _draw_hud() -> void:
 	for slot: StringName in ElementCaster.SLOTS:
 		var id := caster.skill_id(slot)
 		var theme: StringName = Elements.of_skill(id) if id != &"" else &""
-		_slot(x, ElementCaster.ACTIONS[slot], id, theme, caster.cooldown_left(id), not caster.has_mana(slot),
+		_slot(font, x, ElementCaster.ACTIONS[slot], id, theme, caster.cooldown_left(id), not caster.has_mana(slot),
 				_lift.get(slot, 0.0), _flash.get(slot, 0.0))
 		x += SLOT
 
 	if crystal and crystal.near and PixelView.current:
-		_prompt(font, _key(&"interact"), "Abrir o cristal", _on_screen(crystal.global_position + Vector3.UP * 2.3))
+		_label(font, "%s: abrir o cristal" % _key(&"interact"), _on_screen(crystal.global_position + Vector3.UP * 2.3) - Vector2(250, 0), 500, UiFonts.TEXT, TEXT)
 	if gate and gate.near and PixelView.current:
 		_prompt(font, _key(&"start_game"), "Iniciar o jogo", _on_screen(gate.global_position + Vector3(0, 0, 0.7)))
 	if goddess and goddess.near and PixelView.current:
@@ -185,21 +182,28 @@ func _on_screen(point: Vector3) -> Vector2:
 	return (PixelView.current.world_to_screen(point) - _canvas.position) / _canvas.scale
 
 
-## Tecla e o que ela faz, numa plaquinha centrada em `at`. A tecla desce e sobe, como quem
-## a aperta: é um pedido, não um texto.
+## Tecla e o que ela faz, numa plaquinha centrada em `at`.
 func _prompt(font: Font, key: String, text: String, at: Vector2) -> void:
-	var cap := KeyFont.cap_size(key)
-	var wide := cap.x + 16.0 + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiFonts.TEXT).x
-	var box := Rect2(at - Vector2(wide * 0.5 + 16, 38), Vector2(wide + 32, 76)).abs()
+	var cap := maxf(44.0, font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, UiFonts.TEXT).x + 22.0)
+	var wide := cap + 16.0 + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiFonts.TEXT).x
+	var box := Rect2(at - Vector2(wide * 0.5 + 16, 34), Vector2(wide + 32, 68)).abs()
 	_canvas.draw_rect(box, Color(BG, 0.9))
 	_canvas.draw_rect(box.grow(-3), Color("8f6cff"), false, 3.0)
-	var pressed := fposmod(Time.get_ticks_msec() * 0.001, PRESS) < 0.18
-	KeyFont.cap(_canvas, key, Vector2(box.position.x + 16 + cap.x * 0.5, at.y), 400.0, false, pressed)
-	_label(font, text, Vector2(box.position.x + 32 + cap.x, at.y + 10), wide, UiFonts.TEXT, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	_cap(font, key, Vector2(box.position.x + 16, at.y - 22), Vector2(cap, 44), UiFonts.TEXT, TEXT)
+	_label(font, text, Vector2(box.position.x + 32 + cap, at.y + 10), wide, UiFonts.TEXT, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+
+
+## Desenho de uma tecla.
+func _cap(font: Font, key: String, pos: Vector2, size: Vector2, letter: int, color: Color) -> void:
+	_canvas.draw_rect(Rect2(pos, size), BG)
+	_canvas.draw_rect(Rect2(pos + Vector2(3, 3), size - Vector2(6, 9)), Color("453a5c"))
+	_canvas.draw_rect(Rect2(pos + Vector2(3, 3), Vector2(size.x - 6, 3)), Color("7a6c9c"))
+	_canvas.draw_rect(Rect2(pos + Vector2(3, size.y - 6), Vector2(size.x - 6, 3)), Color("2a2238"))
+	_canvas.draw_string(font, pos + Vector2(0, size.y * 0.5 + letter * 0.33 - 2), key, HORIZONTAL_ALIGNMENT_CENTER, size.x, letter, color)
 
 
 ## `left`: segundos que faltam; `poor`: falta mana; `lift`: 1 erguida e colorida, 0 embaixo e cinza.
-func _slot(x: float, action: StringName, icon: StringName, theme: StringName, left: float, poor: bool,
+func _slot(font: Font, x: float, action: StringName, icon: StringName, theme: StringName, left: float, poor: bool,
 		lift: float, flash: float) -> void:
 	var empty := icon == &""
 	if empty:  # só desce quem está recarregando
@@ -216,7 +220,11 @@ func _slot(x: float, action: StringName, icon: StringName, theme: StringName, le
 		_number(ceili(left), inside.get_center())
 	elif flash > 0.0:
 		_canvas.draw_rect(inside, Color(Elements.color(theme, "core"), 0.75 * flash))
-	KeyFont.cap(_canvas, _key(action), pos + Vector2(SLOT * 0.5, KEY_Y), SLOT - 6.0, grey or poor)
+	var key := _key(action)
+	# nome comprido ("Clique dir.") não cabe embaixo da moldura na letra grande
+	var letter := UiFonts.TEXT if font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, UiFonts.TEXT).x < SLOT - 24.0 else UiFonts.SMALL
+	var wide := maxf(42.0, font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, letter).x + 18.0)
+	_cap(font, key, pos + Vector2((SLOT - wide) * 0.5, 130), Vector2(wide, 42), letter, MUTED if grey or poor else TEXT)
 
 
 ## Número com o meio em `at`, no mesmo pixel dos ícones: a Jacquard 12 no triplo.
