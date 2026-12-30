@@ -486,9 +486,14 @@ func _make_theme() -> Theme:
 	return t
 
 
-## Um desenho de art/pergaminho no tamanho da tela.
+## Um desenho de art/pergaminho no tamanho da tela. Lê o PNG direto: numa cópia do
+## projeto que o Godot ainda não importou, load() falha, o menu não é montado e o Esc
+## só congela o jogo. No jogo exportado o PNG não vai junto, e aí vale o importado.
 func _art(id: String) -> ImageTexture:
-	var img := (load(ART + id + ".png") as Texture2D).get_image()
+	var path := ART + id + ".png"
+	var img := Image.new()
+	if not FileAccess.file_exists(path) or img.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
+		img = (load(path) as Texture2D).get_image()
 	img.resize(img.get_width() * PIXEL, img.get_height() * PIXEL, Image.INTERPOLATE_NEAREST)
 	return ImageTexture.create_from_image(img)
 
