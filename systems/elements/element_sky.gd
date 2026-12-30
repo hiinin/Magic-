@@ -1,224 +1,208 @@
 extends RefCounted
-## O céu dos elementos: todas as estrelas da árvore, quem está ligada a quem e
-## quais o jogador acendeu.
+## O que o jogador acendeu no céu dos elementos: as classes escolhidas e as estrelas de
+## cada habilidade. O que cada uma faz está em constellations.gd.
 ##
-## Cada estrela é escolhida sozinha e só acende se uma das estrelas às quais ela
-## está presa já estiver acesa (a primeira de uma fusão pede as duas marcas).
-## Apagar uma estrela apaga junto só o que ficou solto do centro.
-##
-## Estrela dupla: duas melhorias do mesmo golpe. Só uma fica acesa; acender a outra
-## troca as duas de lugar.
-##
-## Um elemento está ligado quando a primeira estrela dele (o ataque) está acesa;
-## no máximo dois. As estrelas puras só valem com um elemento: com dois elas
-## adormecem, continuam escolhidas mas sem efeito, e voltam sozinhas depois.
+## As regras:
+##  - No máximo 2 elementos. Escolher o segundo abre a fusão dos dois.
+##  - Escolhida a classe, as seis habilidades já funcionam. As estrelas só melhoram.
+##  - Cada habilidade tem 4 caminhos de 3 estrelas, acesas em ordem. Acender qualquer uma
+##    escolhe a classe junto.
+##  - Dá para ter LIMIT estrelas acesas, onde quiser: uma habilidade só ou um pouco de cada.
+##  - Harmonia: melhorar habilidades diferentes dá dano em tudo (harmony).
+##  - Com a fusão, valem as habilidades dela e as marcas dos dois elementos. As outras
+##    estrelas deles adormecem: continuam escolhidas e voltam com um elemento só.
 ##
 ## Sem class_name de propósito: quem usa faz preload deste arquivo.
 
 signal changed
 signal message(text: String)
 
-## O centro do céu: a Mana Pura, sempre acesa.
-const ROOT := &"mana"
+const Constellations := preload("res://systems/elements/constellations.gd")
 const MAX_ELEMENTS := 2
+const LIMIT := 20
 
-enum Section { BASE, PURE, ASCENSION, FUSION, FUSION_END }
+enum Look { LOCKED, READY, LIT, ASLEEP }
 
-## A que está presa cada estrela da base e do puro, igual nos três elementos. As
-## da Ascensão dizem isso em Elements.NODES (`from`).
-const LINKS := {
-	&"marca": [&"ataque"], &"q": [&"marca"], &"dash": [&"marca"],
-	&"pureza": [&"q", &"dash"], &"e": [&"pureza"], &"mais": [&"pureza"], &"r": [&"e", &"mais"],
-}
-
-## Todas as estrelas, por id ("fogo/marca", "plasma/reacao"). De cada uma:
-## owner, section, key (o que ela é), name, text, from (a quem está presa), all
-## (precisa de todas as `from`, não de uma só) e rival (a outra da dupla, ou &"").
-static var stars: Dictionary = _chart()
-
-var _lit: Array[StringName] = []  # na ordem em que foram acesas
+var _elements: Array[StringName] = []   # na ordem em que foram escolhidos
+var _lit := {}                          # "fogo/q" -> [0, 2, 3, 0]: quantas em cada caminho
 
 
-static func id_of(owner: StringName, star: StringName) -> StringName:
-	return StringName("%s/%s" % [owner, star])
-
-
-## O mesmo com o nome da estrela primeiro, para usar em map(). Sem nome, &"".
-static func id_in(star: StringName, owner: StringName) -> StringName:
-	return &"" if star == &"" else id_of(owner, star)
-
-
-static func _chart() -> Dictionary:
-	var out := {}
-	for element: StringName in Elements.NODES:
-		var list: Array = Elements.NODES[element]
-		for i in list.size():
-			var data: Dictionary = list[i]
-			var links: Array = data.get("from", LINKS.get(data.id, []))
-			out[id_of(element, data.id)] = {owner = element, key = data.key, name = data.name, text = data.text,
-					section = Section.BASE if i < 4 else (Section.PURE if i < 8 else Section.ASCENSION),
-					from = [ROOT] if links.is_empty() else links.map(id_in.bind(element)), all = false,
-					rival = id_in(data.get("rival", &""), element)}
-	for fusion: StringName in Elements.FUSIONS:
-		var data: Dictionary = Elements.FUSIONS[fusion]
-		var pair: Array = data.elements
-		var add := func(star: StringName, key: String, info: Dictionary, from: Array, section := Section.FUSION) -> void:
-			out[id_of(fusion, star)] = {owner = fusion, key = key, name = info.name, text = info.text,
-					section = section, from = from, all = star == &"ataque", rival = id_in(info.get("rival", &""), fusion)}
-		add.call(&"ataque", "Ataque e dash", data.attack, pair.map(
-				func(e: StringName) -> StringName: return id_of(e, &"marca")))
-		add.call(&"reacao", "Reação automática", data.reaction, [id_of(fusion, &"ataque")])
-		for e: StringName in pair:
-			add.call(e, "muda a Q de %s" % Elements.NAMES[e], data.skills[e], [id_of(fusion, &"reacao")])
-		add.call(&"r", "Suprema R", data.skill, pair.map(id_in.bind(fusion)))
-		for star: Dictionary in data.more:
-			add.call(star.id, star.key, star, star.from.map(id_in.bind(fusion)), Section.FUSION_END)
-	return out
+static func key(owner: StringName, skill: StringName) -> StringName:
+	return StringName("%s/%s" % [owner, skill])
 
 
 # ---------------------------------------------------------------- estado
 
-func has(id: StringName) -> bool:
-	return id == ROOT or id in _lit
-
-
-func count() -> int:
-	return _lit.size()
-
-
-## Os elementos ligados, na ordem em que foram acesos.
 func elements() -> Array[StringName]:
-	var list: Array[StringName] = []
-	for id in _lit:
-		var star: Dictionary = stars[id]
-		if star.section == Section.BASE and star.from == [ROOT]:
-			list.append(star.owner)
-	return list
+	return _elements.duplicate()
 
 
-static func is_pure_star(id: StringName) -> bool:
-	return id != ROOT and stars[id].section in [Section.PURE, Section.ASCENSION]
+## A classe de agora: o elemento, a fusão dos dois ou &"".
+func class_id() -> StringName:
+	match _elements.size():
+		0: return &""
+		1: return _elements[0]
+	return Elements.fusion_of(_elements[0], _elements[1])
 
 
-## Acesa e valendo: uma estrela pura adormece enquanto há dois elementos.
-func awake(id: StringName) -> bool:
-	return has(id) and not (is_pure_star(id) and elements().size() > 1)
+## A constelação está escolhida? A fusão está quando os dois elementos dela estão.
+func has(owner: StringName) -> bool:
+	return owner in _elements or owner == class_id() and owner != &""
 
 
-## Todas as que estão valendo, para quem precisa consultar rápido.
+## Quantas estrelas acesas em cada caminho de uma habilidade.
+func levels(owner: StringName, skill: StringName) -> Array:
+	return _lit.get(key(owner, skill), [0, 0, 0, 0])
+
+
+func level(owner: StringName, skill: StringName, path: int) -> int:
+	return levels(owner, skill)[path]
+
+
+## Estrelas acesas: todas, as de uma constelação ou as de uma habilidade.
+func count(owner := &"", skill := &"") -> int:
+	var sum := 0
+	for id: StringName in _lit:
+		if _inside(id, owner, skill):
+			for n: int in _lit[id]:
+				sum += n
+	return sum
+
+
+static func _inside(id: StringName, owner: StringName, skill: StringName) -> bool:
+	return owner == &"" or id == key(owner, skill) or skill == &"" and String(id).begins_with(owner + "/")
+
+
+## As estrelas desta habilidade estão valendo? Na fusão, as dos elementos dormem, menos as
+## das marcas.
+func awake(owner: StringName, skill: StringName) -> bool:
+	return owner == class_id() or skill == Elements.MARK and owner in _elements
+
+
+## Harmonia: o dano a mais, em %, por melhorar habilidades diferentes. Só conta o que está valendo.
+func harmony() -> int:
+	var ready := 0
+	for id: StringName in _lit:
+		var owner := StringName(String(id).get_slice("/", 0))
+		var skill := StringName(String(id).get_slice("/", 1))
+		if awake(owner, skill) and count(owner, skill) >= Constellations.HARMONY_FROM:
+			ready += 1
+	return Constellations.HARMONY * maxi(0, ready - 1)
+
+
+## As terceiras estrelas que estão valendo, para Combat.on().
 func awake_set() -> Dictionary:
 	var out := {}
-	var asleep := elements().size() > 1
-	for id in _lit:
-		if not (asleep and is_pure_star(id)):
+	for id: StringName in Constellations.ends:
+		var star: Dictionary = Constellations.ends[id]
+		if awake(star.owner, star.skill) and level(star.owner, star.skill, star.path) == Constellations.STEPS:
 			out[id] = true
 	return out
 
 
-## Dá para acender agora?
-func can_light(id: StringName) -> bool:
-	return not has(id) and _refusal(id) == ""
+## Por que as estrelas de uma constelação não acendem ("" = acendem; a classe vem junto).
+func refusal(owner: StringName) -> String:
+	if has(owner):
+		return ""
+	if owner in Elements.FUSIONS:
+		return "Escolha antes: %s." % " e ".join(Elements.FUSIONS[owner].map(_name))
+	return "" if _elements.size() < MAX_ELEMENTS else "Só dá para ter 2 elementos: apague um primeiro."
 
 
-## Por que a estrela não acende ("" = acende).
-func _refusal(id: StringName) -> String:
-	var star: Dictionary = stars[id]
-	var on := elements()
-	if star.section == Section.BASE and not star.owner in on and on.size() >= MAX_ELEMENTS:
-		return "Só dá para ter 2 elementos: apague um primeiro."
-	if not _held(id):
-		var names: Array = star.from.filter(func(f: StringName) -> bool: return not has(f)).map(
-				func(f: StringName) -> String: return stars[f].name)
-		return "Acenda antes: %s." % (" e " if star.all else " ou ").join(names)
-	if is_pure_star(id) and on.size() > 1:
-		return "Estrela pura: só acende com 1 elemento."
+func look(owner: StringName, skill: StringName, path: int, step: int) -> Look:
+	var lit := level(owner, skill, path)
+	if step < lit:
+		return Look.LIT if awake(owner, skill) else Look.ASLEEP
+	return Look.READY if step == lit and refusal_star(owner, skill, path, step) == "" else Look.LOCKED
+
+
+## O mesmo, para uma estrela que ainda não está acesa.
+func refusal_star(owner: StringName, skill: StringName, path: int, step: int) -> String:
+	var why := refusal(owner)
+	if why != "":
+		return why
+	if has(owner) and not awake(owner, skill):
+		return "Com dois elementos valem as habilidades da fusão."
+	var lit := level(owner, skill, path)
+	if step > lit:
+		return "Acenda antes: %s." % Constellations.star(owner, skill, path, lit).name
+	if count() >= LIMIT:
+		return "As %d estrelas já foram usadas: apague uma para trocar." % LIMIT
 	return ""
 
 
-## Alguma das estrelas às quais ela está presa está acesa (ou todas, no núcleo).
-func _held(id: StringName) -> bool:
-	var from: Array = stars[id].from
-	return from.all(has) if stars[id].all else from.any(has)
+static func _name(id: StringName) -> String:
+	return Elements.NAMES[id]
 
 
-## A outra da estrela dupla, ou &"".
-static func rival_of(id: StringName) -> StringName:
-	return &"" if id == ROOT else stars[id].rival
+# ---------------------------------------------------------------- escolhas
 
-
-## Acende ou apaga uma estrela. Falso se ela não pode acender agora. Numa estrela dupla,
-## a outra se apaga e o que dependia dela continua preso a esta.
-func press(id: StringName) -> bool:
-	if id == ROOT:
-		return false
-	if has(id):
-		_lit.erase(id)
-		_drop_loose()
+## Escolhe ou larga a classe de um elemento. Falso se não dá.
+func press_class(owner: StringName) -> bool:
+	if owner in _elements:
+		_elements.erase(owner)
+		for id: StringName in _lit.keys():
+			if not has(StringName(String(id).get_slice("/", 0))):
+				_lit.erase(id)
 		changed.emit()
 		return true
-	var why := _refusal(id)
+	var why := refusal(owner)
 	if why != "":
 		message.emit(why)
+	if why != "" or has(owner):  # a fusão vem dos dois elementos: não se escolhe
 		return false
-	_lit.append(id)
-	if has(rival_of(id)):
-		_lit.erase(rival_of(id))
-		_drop_loose()
+	_elements.append(owner)
 	changed.emit()
 	return true
 
 
-## As que apagariam junto com esta, ela inclusive.
-func would_drop(id: StringName) -> Array[StringName]:
-	var before := _lit.duplicate()
-	_lit.erase(id)
-	_drop_loose()
-	var gone: Array[StringName] = []
-	for star: StringName in before:
-		if not star in _lit:
-			gone.append(star)
-	_lit = before
-	return gone
+## Quantas estrelas se apagam ao largar uma classe, contando as da fusão que ela segura.
+func would_drop(owner: StringName) -> int:
+	var fused := class_id() if _elements.size() == 2 and owner in _elements else &""
+	return count(owner) + (count(fused) if fused != &"" else 0)
 
 
-## Tira o que não chega mais ao centro.
-func _drop_loose() -> void:
-	var before := _lit
-	_lit = []
-	# recomeça do centro e vai pondo de volta quem ainda se segura
-	var again := true
-	while again:
-		again = false
-		for id in before:
-			if not id in _lit and _held(id):
-				_lit.append(id)
-				again = true
-	# a ordem em que foram acesas não muda: ela decide o que é Q e o que é E
-	_lit.sort_custom(func(a: StringName, b: StringName) -> bool: return before.find(a) < before.find(b))
+## Acende a próxima estrela de um caminho, ou apaga uma acesa e as seguintes. Falso se não dá.
+func press(owner: StringName, skill: StringName, path: int, step: int) -> bool:
+	var now := levels(owner, skill).duplicate()
+	if step < now[path]:
+		now[path] = step
+	else:
+		var why := refusal_star(owner, skill, path, step)
+		if why != "":
+			message.emit(why)
+			return false
+		if not has(owner):
+			_elements.append(owner)
+		now[path] = step + 1
+	_lit[key(owner, skill)] = now
+	changed.emit()
+	return true
 
 
-func clear() -> void:
-	if _lit.is_empty():
-		return
+## Apaga tudo (e larga as classes), só uma constelação ou só uma habilidade.
+func clear(owner := &"", skill := &"") -> void:
+	var before := count(owner, skill)
+	for id: StringName in _lit.keys():
+		if _inside(id, owner, skill):
+			_lit.erase(id)
+	if owner == &"" and not _elements.is_empty():
+		_elements.clear()
+		before += 1
+	if before > 0:
+		changed.emit()
+
+
+## Recomeça só com estas classes, sem estrela nenhuma. Para testes e ferramentas.
+func fill(list: Array) -> void:
 	_lit.clear()
+	_elements.assign(list)
 	changed.emit()
 
 
-## Acende de uma vez tudo dos elementos pedidos, menos a Ascensão e as pontas das
-## fusões. Para testes e ferramentas: o jogador acende uma por uma.
-func fill(list: Array) -> void:
-	_lit.clear()
-	for id: StringName in stars:
-		var star: Dictionary = stars[id]
-		var pair: Array = Elements.FUSIONS[star.owner].elements if star.owner in Elements.FUSIONS else []
-		var want: bool = star.section == Section.BASE and star.owner in list \
-				or star.section == Section.PURE and list == [star.owner] \
-				or star.section == Section.FUSION and pair.all(func(e: StringName) -> bool: return e in list)
-		if want:
-			_lit.append(id)
-	# na ordem pedida: o primeiro elemento manda na Q, o segundo na E
-	_lit.sort_custom(func(a: StringName, b: StringName) -> bool:
-		var x := list.find(stars[a].owner)
-		var y := list.find(stars[b].owner)
-		return (x if x >= 0 else 9) < (y if y >= 0 else 9))
+## Acende um caminho até a estrela `lit`, sem olhar o limite. Para testes e ferramentas.
+func light(owner: StringName, skill: StringName, path: int, lit := Constellations.STEPS) -> void:
+	var now := levels(owner, skill).duplicate()
+	now[path] = lit
+	_lit[key(owner, skill)] = now
 	changed.emit()

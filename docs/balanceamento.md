@@ -164,6 +164,99 @@ Metas para cada 10 partidas (sugestão minha):
 - **O jogador forte sente uma queda no zero:** passa de 14 para 3 mortes por segundo. Se ficar vazio, a saída é nascer mais fantasma, valendo menos alma cada um.
 - **A Ideia 4 não foi simulada.**
 
+## Os elementos: como os números foram achados
+
+As contas de cima são sobre a partida. Esta parte é sobre as classes e as estrelas do
+[céu dos elementos](elementos.md), e nada aqui é chute: **um robô jogou com cada estrela e com
+240 builds inteiras**, e os números foram corrigidos até obedecer a quatro regras.
+
+1. **Nenhuma classe é a melhor.** Sem estrela, as seis têm a mesma força; muda onde cada uma
+   brilha. Antes, a melhor era 1,7 vezes a pior. Agora é 1,06.
+2. **Nenhum caminho é obrigatório.** Todos valem quase o mesmo, em todas as habilidades.
+3. **Focar ou espalhar dá quase no mesmo.** Quem enche uma habilidade e quem melhora várias
+   chegam a forças parecidas, por causa da **Harmonia**.
+4. **Nada cresce sem fim.** O que devolve recarga devolve no máximo 40% dela por uso; o dash
+   nunca volta em menos de 0,8 s; os bônus de momento cortam no máximo metade da espera do
+   ataque; e o Fogo Verdadeiro sempre deixa o inimigo se mexer um pouco.
+
+### Como o robô mede
+
+- Ele joga 60 segundos: ataca sem parar, usa cada magia assim que ela volta, dá dash e descansa
+  quando falta mana.
+- São três provas: **um alvo** (um chefe), **6 juntos** e **20 espalhados**.
+- A nota junta as três, com peso de 40%, 35% e 25%. Prender os inimigos também conta: quem
+  prendesse todos o tempo todo ganharia 30% na nota.
+
+### As classes, sem estrela nenhuma
+
+São números de dano por segundo, somando todos os alvos.
+
+| Classe | Antes: 1 / 6 / 20 alvos | Agora: 1 / 6 / 20 alvos | Tempo preso | Nota |
+|---|---|---|---|---|
+| **Fogo** | 167 / 874 / 330 | 126 / 427 / 381 | não prende | 255 |
+| **Raio** | 159 / 530 / 379 | 136 / 375 / 350 | não prende | 246 |
+| **Gelo** | 101 / 424 / 330 | 115 / 326 / 327 | 57% | 252 |
+| **Plasma** | 138 / 700 / 310 | 113 / 454 / 432 | não prende | 257 |
+| **Fogo Verdadeiro** | 169 / 819 / 470 | 82 / 372 / 447 | 70% | 258 |
+| **Tormenta Glacial** | 151 / 815 / 355 | 90 / 449 / 335 | 60% | 260 |
+
+Quem prende causa menos dano, e a nota compensa. O grupo de 6 caiu porque era lá que tudo
+explodia junto e passava da conta; a Q e a E, que antes quase não faziam diferença, agora
+valem a mana que gastam.
+
+### Quanto vale cada caminho
+
+Cada estrela foi medida sozinha, com o resto apagado. É quanto a nota sobe.
+
+| Caminho | Com 2 estrelas | Com as 3 |
+|---|---|---|
+| **Cadência** | +7% (de 1% a 13%) | +14% (de 3% a 22%) |
+| **Área** | +5% (de 0% a 12%) | +14% (de 9% a 23%) |
+| **Dano** | +8% (de 6% a 13%) | +17% (de 12% a 22%) |
+| **Efeito** | +6% (de 1% a 12%) | +16% (de 11% a 22%) |
+
+- A **Área** rende pouco contra um alvo só e muito contra grupos.
+- A **Cadência** do dash parece fraca aqui, porque o robô não foge de ninguém.
+
+### Focar ou espalhar?
+
+Os 4 caminhos de uma habilidade se multiplicam entre si; os de habilidades diferentes só se
+somam. Sem corrigir isso, focar rendia 3,5 vezes a classe sem estrela, e espalhar, só
+2,1. A **Harmonia** acerta a conta: cada habilidade com 3 estrelas ou mais, depois da
+primeira, dá +15% de dano em tudo (`HARMONY`, em `constellations.gd`).
+
+| Jeito de gastar as 20 estrelas | Builds testadas | Força média |
+|---|---|---|
+| Mista: uma habilidade cheia e um pouco em outras três | 36 | ×4,2 |
+| Focada: uma habilidade cheia e 8 estrelas em outra | 54 | ×3,9 |
+| Espalhada: um caminho inteiro em cada habilidade | 54 | ×3,8 |
+| Ao acaso, sem pensar | 54 | ×2,8 |
+| Uma estrela em 20 caminhos | 18 | ×2,9 |
+| O melhor caminho de cada habilidade | 6 | ×4,2 |
+
+A melhor build de todas ficou 79% acima da do meio, e a pior, 44% abaixo. Quem
+combina bem é premiado, e gastar sem pensar ainda dobra a força de quem não tem estrela.
+
+### Medir de novo
+
+Mudou um número em `systems/elements/constellations.gd`? Rode de novo e compare com a tabela:
+
+```
+godot --headless --fixed-fps 30 --path . --script res://tools/balance_elements.gd -- saida.csv 60 fogo 1,6,20 - - a23 q13
+```
+
+Este exemplo mede o Fogo sem estrela (`-`), com o caminho Dano do ataque cheio (`a23`) e com o
+caminho Área da Q cheio (`q13`). O começo do arquivo explica as letras. Uma diferença de até 3%
+é ruído da medida.
+
+### O que esta medida não vê
+
+- **Os alvos ficam parados, não morrem e não batem de volta.** Fugir, empurrar e prender valem mais
+  no jogo de verdade.
+- **O robô acerta tudo.** Quem erra perde mais com golpe estreito (Gelo, Feixe de Plasma) do que
+  com golpe largo.
+- **As 20 estrelas contam todas de uma vez.** Quando houver XP, falta medir com 5 e com 10.
+
 ## Fontes
 
 - Slay the Spire: [palestra da GDC](https://www.gdcvault.com/play/1025731/-Slay-the-Spire-Metrics) e [Game Developer](https://gamedeveloper.com/design/how-i-slay-the-spire-i-s-devs-use-data-to-balance-their-roguelike-deck-builder)

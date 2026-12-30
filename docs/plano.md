@@ -134,9 +134,10 @@ Os modelos estão em `entities/enemies/mob_models.gd` e `entities/pickups/pickup
 ## Elementos
 
 Raio, Fogo e Gelo, com as fusões Plasma, Fogo Verdadeiro e Tormenta Glacial. No máximo
-dois ao mesmo tempo: um só fica bem mais forte; dois trocam o ataque, a Q, a E e
-a R por golpes próprios da fusão e ganham reação. A árvore, as teclas, a área das
-magias e os números estão em [elementos.md](elementos.md).
+dois ao mesmo tempo. Escolher a classe já dá um bônus e as seis habilidades dela (ataque, dash,
+marca, Q, E e R); as 20 estrelas vão para onde o jogador quiser, numa habilidade só ou um pouco
+em cada. A árvore, as teclas e as fusões estão em [elementos.md](elementos.md); como os números
+foram achados está em [balanceamento.md](balanceamento.md).
 
 ## Árvore básica
 

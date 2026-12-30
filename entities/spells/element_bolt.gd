@@ -13,26 +13,30 @@ const SHEETS := {
 }
 
 var element := Elements.FOGO
-## Marca que o golpe deixa (na fusão, um dos dois elementos por vez).
-var mark := Elements.FOGO
+## Marcas que o golpe deixa (na fusão, um dos dois elementos por vez; a Carga Dupla leva os dois).
+var marks: Array[StringName] = [Elements.FOGO]
+## Outro desenho no lugar do normal (Golpe Cheio).
+var sheet := &""
 ## Raio da explosão. 0 = não explode, atravessa.
 var blast := 0.0
-## Fogo melhorado: o chão continua queimando.
-var burning_ground := false
+## Quanto a explosão cresce por inimigo que pega, e até onde (Esfera Faminta).
+var hungry := 0.0
+var hungry_most := 0.0
 ## Quantos alvos a lança ainda atravessa.
 var pierce := 0
 ## Largura extra da lança: com mais área, pega quem está ao lado da linha.
 var width := 0.0
-## Raio das lascas que a lança solta em cada acerto (Lança Estilhaçante). 0 = não.
+## Raio e dano das lascas que a lança solta em cada acerto (Lança Estilhaçante). 0 = não.
 var splinter := 0.0
-## Chamado com o ponto do chão onde explodiu (plasma: solta os arcos).
+var splinter_damage := 0.0
+## Chamado com o ponto do chão onde explodiu e quem estava nele, antes do dano.
 var on_blast := Callable()
 
 var _grazed := {}
 
 
 func _build_visual() -> void:
-	_show_sheet(SHEETS[element], Elements.color(element))
+	_show_sheet(sheet if sheet != &"" else SHEETS[element], Elements.color(element))
 
 
 func _process(delta: float) -> void:
@@ -68,13 +72,13 @@ func _pierce(target: Node3D, rid: RID) -> void:
 
 
 func _hit(target: Node3D) -> void:
-	Combat.hit(target, damage, mark, direction)
+	Combat.hit(target, damage, marks[0], direction)
 	_snap(target.global_position + Vector3.UP * 0.8)
 	if splinter > 0.0:
 		var pos := ElementFx.on_floor(target.global_position)
 		SheetFx.play(get_parent(), &"gelo_explosao_p", pos, {bias = 0.3})
 		ElementFx.shards(get_parent(), pos + Vector3.UP * 0.6, Elements.color(element), 8, 4.5)
-		Combat.area(self, pos, splinter, 4.0, mark, true, true)
+		Combat.area(self, pos, splinter, splinter_damage, marks[0], true, true)
 
 
 ## Estalo no ponto do acerto.
@@ -93,11 +97,15 @@ func _on_expire() -> void:
 
 func _explode(point: Vector3) -> void:
 	var pos := ElementFx.on_floor(point)
+	var caught := Combat.in_radius(self, pos, blast)
+	if hungry > 0.0:
+		blast *= 1.0 + minf(hungry_most, hungry * caught.size())
+		caught = Combat.in_radius(self, pos, blast)
 	ElementFx.explosion(get_parent(), pos, blast, element)
 	Sfx.at(StringName("estouro/" + element), pos)
-	Combat.area(self, pos, blast, damage, mark)
 	if on_blast.is_valid():
-		on_blast.call(pos)
-	if burning_ground:
-		PixelCamera.shake(1.0, 0.1)
-		FireSpells.embers(get_parent(), pos, blast * 0.75, 2.0, 3.0)
+		on_blast.call(pos, caught)
+	for t: Node3D in caught:
+		Combat.hit(t, damage, marks[0], Combat.away(pos, t))
+		if marks.size() > 1:  # a outra marca encontra a primeira: a reação sai na hora
+			Combat.status(t).try_reaction(marks[1])

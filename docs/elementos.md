@@ -8,60 +8,73 @@ efeitos, para testar. Ainda não há XP: acender é de graça.
 
 ## O céu dos elementos
 
-A árvore é um céu com 81 estrelas. No centro está a Mana Pura, e dela saem três
-constelações (Fogo, Raio e Gelo, 17 estrelas cada). Entre cada duas fica a da fusão
-(10 estrelas).
+São três céus, um dentro do outro. Clique para entrar; **Esc** ou **Voltar** para sair.
 
-- **A primeira estrela troca sempre o ataque e o dash, juntos.** Vale para os três
-  elementos e para as três fusões.
-- **Clique acende uma estrela só.** Ela precisa estar presa a uma que já esteja acesa.
-- **Estrela dupla:** duas estrelas dentro do mesmo anel são duas melhorias do mesmo golpe.
-  Só uma fica acesa; clicar na outra troca, sem perder o que vem depois. São 18 duplas.
-- **Clique de novo apaga.** Só vai junto o que ficou solto do centro; o painel avisa quantas.
-- **O que está apagado não funciona:** sem a estrela da Queimadura o fogo fere, mas não
-  queima; sem a da Q, a tecla não faz nada.
-- **Limpar**, ou clicar na estrela do centro, apaga tudo.
+1. **O céu:** as seis constelações em volta da Mana Pura.
+2. **Dentro de uma constelação:** a classe no meio e as seis habilidades em volta: ataque, dash,
+   marca (na fusão, a reação), Q, E e R. Embaixo fica uma frase sobre a classe.
+3. **Dentro de uma habilidade:** quatro caminhos de três estrelas. O painel da direita mostra o
+   que cada uma faz e os números de antes e depois.
 
-| Seção | Estrelas | Quando vale |
+![Dentro do Fogo](imagens/arvore_constelacao.png)
+
+![Dentro da Q do Fogo](imagens/arvore_habilidade.png)
+
+As regras:
+
+- **Escolher a classe já liga tudo:** o bônus dela e as seis habilidades. As estrelas só melhoram.
+- **São 20 estrelas, para usar onde quiser:** encher uma habilidade (são 12 nela) ou pôr um pouco em
+  cada.
+- **Harmonia:** cada habilidade com 3 estrelas ou mais, depois da primeira, dá +15% de dano em
+  tudo. Por isso melhorar várias rende tanto quanto encher uma.
+- **Cada caminho acende em ordem.** As duas primeiras estrelas mudam um número; a terceira muda
+  o golpe.
+- **Clique acende, clique de novo apaga**, junto com as seguintes do mesmo caminho. Acender uma
+  estrela de um elemento já escolhe a classe dele.
+- **Com dois elementos vale a fusão:** as seis habilidades dela, o bônus dela e as marcas dos
+  dois elementos. As outras estrelas deles **adormecem**: contam nas 20, mas só voltam a valer
+  com um elemento só.
+- **Limpar** apaga só o que está na tela: tudo, a constelação ou a habilidade.
+
+| Caminho | 1ª e 2ª estrelas | 3ª estrela |
 |---|---|---|
-| **Base** | Ataque e dash, Marca, Q, melhoria do dash | com 1 ou 2 elementos |
-| **Puro** | Pureza, E, Ataque+, Suprema R | só com 1 elemento |
-| **Ascensão** | quatro duplas (Q, E, Ataque, R) e o Ápice | só com 1 elemento |
-| **Fusão** | ataque e dash, reação, duas Q, R, duas duplas e o Ápice | com as marcas dos dois acesas |
+| **Cadência** | ataca, volta ou recarrega mais cedo; na Q, na E e na R, gasta menos mana também | devolve tempo quando você joga do jeito certo |
+| **Área** | o golpe fica maior, no desenho e no dano | pega bem mais gente |
+| **Dano** | mais dano | um golpe forte em certa hora |
+| **Efeito** | chance de repetir de graça: um golpe a mais, um dash sem recarga, a magia outra vez | o golpe vira outro |
 
-O máximo aceso é 13 estrelas com um elemento e 16 com dois (8 das bases e 8 da fusão).
+## Um elemento ou dois?
 
-Ao acender um segundo elemento, as estrelas puras **adormecem**: continuam escolhidas,
-sem efeito, e voltam sozinhas se você ficar com um elemento só.
+Tanto faz para a força: sem estrela nenhuma, as seis classes valem o mesmo. O que muda é onde
+cada uma brilha. São números de dano por segundo, medidos por um robô
+([como](balanceamento.md#os-elementos-como-os-números-foram-achados)):
 
-Com dois elementos e sem o ataque da fusão, os dois ataques se revezam. Sem a Q
-transformada, cada elemento usa a Q dele (a do primeiro na Q, a do segundo na E).
+| Classe | Bônus de escolher | Um alvo | Grupo de 6 | 20 espalhados | Tempo preso |
+|---|---|---|---|---|---|
+| **Fogo** | +10% de dano e +10% de área | 126 | 427 | 381 | não prende |
+| **Raio** | +10% de cadência e +10% de velocidade | 136 | 375 | 350 | não prende |
+| **Gelo** | +10% de dano e −10% de recarga | 115 | 326 | 327 | 57% |
+| **Plasma** | +10% de dano e +10% de cadência | 113 | 454 | 432 | não prende |
+| **Fogo Verdadeiro** | +10% de área e −10% de recarga | 82 | 372 | 447 | 70% |
+| **Tormenta Glacial** | +10% de área e +10% de velocidade | 90 | 449 | 335 | 60% |
+
+- **Com um elemento** são seis habilidades para as 20 estrelas.
+- **Com dois**, cada golpe já leva as duas marcas, e elas reagem sozinhas. São oito habilidades
+  para as mesmas 20 estrelas: as seis da fusão e as marcas dos dois.
+- O bônus da fusão entra no lugar do bônus dos elementos.
 
 ## Como testar
 
 | Tecla | O que faz |
 |---|---|
-| **E**, perto da deusa | Abre esta árvore (pausa o jogo). De novo, fecha. Ali a E não solta a habilidade |
+| **E**, perto da deusa | Abre esta árvore (pausa o jogo). De novo, fecha tudo. Ali a E não solta a habilidade |
 | **Clique** | Ataque (com 2 elementos, é outro) |
 | **Q / E** | Habilidades (com 2 elementos, são outras) |
-| **R** | Suprema (1 elemento) ou fusão (2 elementos) |
+| **R** | Suprema (com 2 elementos, é outra) |
 | **Shift** | Dash, que também muda com o elemento |
 
 Todas as teclas podem ser trocadas em Esc > Configurações > Atalhos. Há seis
 bonecos de treino na caverna para ver o dano em área.
-
-## Por que querer 1, e por que querer 2
-
-| | **1 elemento (puro)** | **2 elementos (fusão)** |
-|---|---|---|
-| Dano | +40% em tudo (estrela da Pureza) | normal |
-| Cajado | um, maior, com coroa de cristais girando | um em cada mão |
-| Ataque | versão melhorada | **outro golpe**, com os dois cajados juntos |
-| Teclas | Q, E e **Suprema** | a Q de cada elemento, **transformada pelo outro**, e a **fusão** |
-| Extra | passiva de Pureza e a **Ascensão** | reação automática entre as marcas |
-
-O puro dá os maiores golpes. A fusão dá mais dano contínuo em área, porque as
-reações estouram sozinhas.
 
 ## A barra de poderes
 
@@ -75,7 +88,9 @@ mago de verdade, vivo, e troca junto com o elemento.
   - Para recuperar, pare de atacar e de usar poderes por **1 segundo**: ela volta inteira de
     uma vez (0,45 s) e a barra **pisca**. Atacar no meio recomeça a espera; andar e dar dash, não.
   - O ataque básico não gasta mana, só atrasa a volta.
-  - Os números ficam em `player.tscn` > **Mana** (Inspector) e em `MANA`, no `element_caster.gd`.
+  - Na árvore, o caminho Cadência da Q, da E e da R faz cada uma gastar menos: sem isso, a magia que
+    volta mais cedo só secaria a barra. O que devolve recarga devolve mana na mesma medida.
+  - Os números ficam em `player.tscn` > **Mana** (Inspector) e em `MANA`, no `constellations.gd`.
 
 Cada poder tem ícone próprio e uma moldura do elemento. **Pronto, ele fica erguido e
 colorido; em recarga, desce, fica cinza e mostra os segundos em números de pixel.** Quando
@@ -103,35 +118,76 @@ O estilo: poucas cores bem vivas por elemento, que vão do creme ao roxo conform
 fundo quase preto, contorno escuro, faíscas soltas e cantos cortados. As formas são postas direto
 na grade. Reduzir uma pintura grande não serve: vira borrão em blocos.
 
-## Os três elementos
+## As habilidades
 
-| | **Raio** | **Fogo** | **Gelo** |
-|---|---|---|---|
-| Ataque | Faísca que pula para 2 alvos | Bola de fogo que explode | Lança que atravessa 2 |
-| Marca | Choque: +20% de dano | Queimadura, até 5 acúmulos | 3 marcas congelam (+50% de dano) |
-| Dash (com o ataque) | Fio elétrico | Chão em chamas | Chão gelado |
-| Q | Descarga: raio do teto | Nova de Brasas: anel | Estacas em linha |
-| Melhoria do dash | **Chegada do Trovão**: um raio cai onde ele termina | **Chegada Explosiva**: o lugar onde ele termina explode | **Freada de Gelo**: onde ele termina saltam estacas para todos os lados, que congelam |
-| Pureza | Condutor: rápido, dash em 1 s | Coração em Brasa: 10 acúmulos | Inverno Eterno: estilhaços em órbita |
-| E (puro) | Esfera Voltaica | Muralha de Fogo | Nevasca |
-| Ataque+ (puro) | pula para 5 alvos | explosão maior, chão queima | três lanças |
-| R (puro) | Tempestade do Juízo | Meteoro | Zero Absoluto |
+O nome em cada coluna é o da terceira estrela daquele caminho. O texto de todas aparece no jogo
+e fica em `systems/elements/constellations.gd`.
 
-### A Ascensão
+### Fogo
 
-Cada golpe tem duas melhorias e você escolhe uma.
+| | Habilidade | Cadência | Área | Dano | Efeito |
+|---|---|---|---|---|---|
+| Ataque | **Bola de Fogo** | Pavio Curto | Bola Infernal | Golpe Cheio | Bola que Quica |
+| Dash | **Rastro em Chamas** | Fôlego de Fogo | Chegada Explosiva | Pele em Chamas | Cometa |
+| Marca | **Queimadura** | Combustão | Contágio | Coração em Brasa | Supernova |
+| Q | **Nova de Brasas** | Fornalha Viva | Nova Dupla | Terra em Brasa | Onda de Calor |
+| E | **Muralha de Fogo** | Brasa Guardada | Muralha em Cruz | Fogo Branco | Muralha em Marcha |
+| R | **Meteoro** | Céu Aberto | Lago de Lava | Impacto Direto | Chuva de Meteoros |
 
-| Golpe | **Raio** | **Fogo** | **Gelo** |
-|---|---|---|---|
-| Q | **Trovoada**: mais dois raios nos alvos perto | **Nova Dupla**: um segundo anel, maior | **Estacas em Leque**: três fileiras |
-| *ou* | **Campo Elétrico**: o chão fica ligado 3 s | **Terra em Brasa**: o chão queima 3 s | **Jardim de Gelo**: ficam de pé 2,5 s e estouram |
-| E | **Esferas Gêmeas**: saem duas, em V | **Muralha em Cruz**: uma segunda parede | **Olho da Nevasca**: no fim ela se fecha, fere e congela |
-| *ou* | **Esfera Guardiã**: gira em volta de você por 6 s | **Muralha em Marcha**: mais duas à frente | **Granizo**: pedras de gelo caem dentro dela |
-| Ataque+ | **Dedo do Céu**: a cada 4 ataques cai um raio do céu | **Contágio**: quem queima passa o fogo ao vizinho | **Lança Estilhaçante**: cada acerto solta lascas em volta |
-| *ou* | **Tridente Elétrico**: mais dois raios para os lados | **Bola que Quica**: explode de novo adiante | **Lança sem Fim**: atravessa todos, 50% mais longe |
-| R | **Olho da Tempestade**: anda com você, +1,5 s | **Chuva de Meteoros**: mais cinco, menores | **Coroa de Estilhaços**: seis em volta do mago |
-| *ou* | **Juízo Final**: acaba num raio gigante | **Lago de Lava**: a cratera ferve por 6 s | **Segundo Inverno**: congela e quebra outra vez |
-| Ápice | **Fúria Elétrica**: golpe em quem está em choque adianta as recargas | **Supernova**: queimadura no máximo explode | **Era Glacial**: 2 marcas congelam; congelado toma o dobro |
+### Raio
+
+| | Habilidade | Cadência | Área | Dano | Efeito |
+|---|---|---|---|---|---|
+| Ataque | **Faísca Saltadora** | Pulso Acelerado | Corrente sem Fim | Dedo do Céu | Tridente Elétrico |
+| Dash | **Salto Relâmpago** | Aterramento | Chegada do Trovão | Fio Vivo | Forma de Raio |
+| Marca | **Choque** | Fúria Elétrica | Choque em Cadeia | Alta Tensão | Paralisia |
+| Q | **Descarga** | Bateria | Campo Elétrico | Para-raios | Trovoada |
+| E | **Esfera Voltaica** | Pilha Eterna | Esferas Gêmeas | Sobretensão | Esfera Guardiã |
+| R | **Tempestade do Juízo** | Céu Carregado | Dilúvio de Raios | Juízo Final | Olho da Tempestade |
+
+### Gelo
+
+| | Habilidade | Cadência | Área | Dano | Efeito |
+|---|---|---|---|---|---|
+| Ataque | **Lança de Gelo** | Mãos Geladas | Lança sem Fim | Lança Estilhaçante | Lança Tripla |
+| Dash | **Passo Glacial** | Sopro Frio | Avalanche | Freada de Gelo | Patins de Gelo |
+| Marca | **Congelamento** | Era Glacial | Frio que Espalha | Vidro Fino | Caco de Gelo |
+| Q | **Estacas Glaciais** | Raiz Gelada | Estacas em Leque | Ponto de Quebra | Jardim de Gelo |
+| E | **Nevasca** | Inverno Curto | Frente Fria | Granizo | Olho da Nevasca |
+| R | **Zero Absoluto** | Degelo Rápido | Branco Total | Estilhaço Final | Segundo Inverno |
+
+### Plasma (raio + fogo)
+
+| | Habilidade | Cadência | Área | Dano | Efeito |
+|---|---|---|---|---|---|
+| Ataque | **Esfera de Plasma** | Núcleo Acelerado | Esfera Faminta | Carga Dupla | Esfera Partida |
+| Dash | **Rastro de Plasma** | Religar | Fio Duplo | Curto-circuito | Passo Nuclear |
+| Reação | **Sobrecarga** | Faísca Solta | Reação em Cadeia | Massa Crítica | Poça Instável |
+| Q | **Relâmpago em Brasa** | Brasa Ligada | Três Relâmpagos | Poça Fervente | Queda de Tensão |
+| E | **Coroa de Plasma** | Ciclo Quente | Coroa Dupla | Borda Viva | Coroa Solar |
+| R | **Feixe de Plasma** | Usina | Feixe Solar | Ponto Crítico | Tesoura de Plasma |
+
+### Fogo Verdadeiro (fogo + gelo)
+
+| | Habilidade | Cadência | Área | Dano | Efeito |
+|---|---|---|---|---|---|
+| Ataque | **Chama Verdadeira** | Chama Inquieta | Sopro Longo | Chama Funda | Jato Duplo |
+| Dash | **Rastro Verdadeiro** | Cinza e Neve | Estátua Ardente | Pegadas Eternas | Vento Quente |
+| Reação | **Queima Gelada** | Fogo sem Descanso | Contágio Verdadeiro | Gelo Explosivo | Gelo que Não Derrete |
+| Q | **Nova Verdadeira** | Brasa e Geada | Nova Gêmea | Anel Faminto | Sopro Verdadeiro |
+| E | **Estacas em Chamas** | Lenha Fria | Bosque em Chamas | Estouro Roxo | Brotar Súbito |
+| R | **Pira Verdadeira** | Pira Faminta | Três Piras | Coração da Pira | Pira Perpétua |
+
+### Tormenta Glacial (gelo + raio)
+
+| | Habilidade | Cadência | Área | Dano | Efeito |
+|---|---|---|---|---|---|
+| Ataque | **Disco Glacial** | Mão Certeira | Disco Crescente | Disco Serra | Discos Gêmeos |
+| Dash | **Rastro da Tormenta** | Vento de Cauda | Teia Elétrica | Cristal Vivo | Crista da Onda |
+| Reação | **Supercondução** | Corrente Fria | Rede de Arcos | Céu Partido | Nó de Gelo |
+| Q | **Jaula Elétrica** | Fechadura Viva | Duas Jaulas | Cristal Condutor | Armadilha Rápida |
+| E | **Trovão Congelante** | Trovão Adiantado | Trovões em Fila | Raio Cativo | Chão de Cristal |
+| R | **Vórtice Glacial** | Tempo Fechado | Olho do Furacão | Centro da Tormenta | Vórtices Gêmeos |
 
 ### O que é sólido aponta para o golpe
 
@@ -139,30 +195,28 @@ Estaca, lança, cristal: tudo que é sólido nasce **em diagonal, com a ponta na
 magia vai**, nunca em pé. Em pé parecia enfeite; apontado, parece que fere. O disco da
 Tormenta não tem ponta: voa deitado.
 
-- Nas **linhas** (Estacas, Estacas em Leque), todas seguem a mira.
+- Nas **linhas** (Estacas Glaciais, Estacas em Leque), todas seguem a mira.
 - Nos **anéis** (Nova Verdadeira, Freada de Gelo, Zero Absoluto), saem do centro para fora.
 - Nas que **prendem** (Queima Gelada, Jaula Elétrica), as pontas viram para dentro.
 
 No código é `SheetFx.stakes(...)`, com a direção de cada ponta. As folhas são as `*_estaca*`.
 
-## As fusões
+## As marcas e as reações
 
-Juntar dois elementos troca todos os golpes:
+| Marca | O que faz |
+|---|---|
+| **Queimadura** (fogo) | fere a cada meio segundo; junta até 5 |
+| **Choque** (raio) | quem está com ele toma 20% mais dano de tudo |
+| **Frio** (gelo) | 3 marcas congelam por 2 segundos; congelado, toma 40% mais dano |
 
-| | **Plasma** (raio + fogo) | **Fogo Verdadeiro** (fogo + gelo) | **Tormenta Glacial** (gelo + raio) |
-|---|---|---|---|
-| Ataque | **Esfera de Plasma**: explode e solta arcos em 2 vizinhos | **Chama Verdadeira**: jato em cone de fogo roxo, que queima e congela | **Disco Glacial**: atravessa todos, vai e volta |
-| Reação automática | Sobrecarga: explosão em área | **Queima Gelada**: congela e queima junto | Supercondução: arcos para os vizinhos |
-| R | Feixe de Plasma que segue a mira | Pira Verdadeira: prende, queima e estilhaça | Vórtice Glacial que avança |
-| Dash (com o ataque) | chamas de plasma ligadas por um fio | chamas roxas que queimam e esfriam | cristais eletrificados |
-| Dupla 1 | **Reação em Cadeia**: salta para mais 4 | **Gelo que Não Derrete**: +1,5 s preso | **Discos Gêmeos**: dois por ataque, 70% cada |
-| *ou* | **Poça Instável**: a Sobrecarga deixa uma poça | **Contágio Verdadeiro**: passa para 2 vizinhos | **Disco Serra**: para na ponta e fica cortando |
-| Dupla 2 | **Feixe Solar**: 40% mais largo, +1 s | **Três Piras**: uma menor de cada lado | **Vórtices Gêmeos**: dois, em V |
-| *ou* | **Tesoura de Plasma**: dois feixes em V, 65% cada | **Pira Perpétua**: queima por 4 s e deixa o chão aceso | **Olho do Furacão**: parado na mira, 40% maior, +1,5 s |
-| Ápice | **Reator Aberto**: toda habilidade explode em volta de você | **Gelo Explosivo**: quando a chama acaba, o gelo explode | **Céu Partido**: cada Supercondução derruba um raio |
+| Reação | Quando | O que faz |
+|---|---|---|
+| **Sobrecarga** (Plasma) | raio em quem queima, ou fogo em quem está em choque | explode em área |
+| **Queima Gelada** (Fogo Verdadeiro) | fogo em quem está frio, ou gelo em quem queima | prende e queima junto |
+| **Supercondução** (Tormenta) | raio em quem está frio, ou gelo em quem está em choque | solta arcos nos vizinhos |
 
-As melhorias de dash dos dois elementos continuam valendo na fusão. Todo poder de dash sai
-**onde o dash termina**; no caminho fica só o rastro.
+O mesmo inimigo espera 1,2 s para reagir de novo. Sem isso, num grupo grande cada golpe viraria
+uma explosão por inimigo. No Fogo Verdadeiro a espera é de 2,4 s.
 
 ### Fogo Verdadeiro
 
@@ -170,22 +224,8 @@ As melhorias de dash dos dois elementos continuam valendo na fusão. Todo poder 
 azul-escura, corpo violeta e miolo rosa-claro. A chama não esfria em fumaça, esfria em gelo,
 e os cristais dela são roxos também.
 
-Fogo em quem está frio, ou gelo em quem queima, acende o Fogo Verdadeiro: por 1,6 s o alvo
-fica **preso no gelo e queimando ao mesmo tempo**, com a queimadura 3 vezes mais forte.
-O mesmo alvo só pode acender de novo depois de 2,4 s, senão ele nunca mais se mexeria.
-
-A Q de cada elemento, transformada pelo outro:
-
-| Era | Com o outro elemento vira |
-|---|---|
-| Descarga (raio) | + fogo: **Relâmpago em Brasa**, incendeia e deixa uma poça de plasma |
-| | + gelo: **Trovão Congelante**, o chão em volta congela em coroas de cristal |
-| Nova de Brasas (fogo) | + raio: **Coroa de Plasma**, o anel de chamas descarrega em raios |
-| | + gelo: **Nova Verdadeira**, o anel congela e queima todos e deixa o chão aceso |
-| Estacas (gelo) | + fogo: **Estacas em Chamas**, brotam já queimando e estouram no fim |
-| | + raio: **Jaula Elétrica**, cinco cristais prendem a área com raios |
-
-A do primeiro elemento ligado fica na Q, a do segundo na E.
+Quem entra em Queima Gelada fica 1,6 s **preso no gelo e queimando ao mesmo tempo**. Só pode
+acender de novo depois de 2,4 s, senão nunca mais se mexeria.
 
 ## Os sete magos
 
@@ -246,46 +286,27 @@ menor. O pedestal fica em `mage_dais.gd` e a câmera, em `mage_view.gd`.
 
 ## Área das magias
 
-Tudo já está pronto para uma melhoria de área no futuro. Existe **um número só**
-(1 = normal, 1,5 = 50% maior) e ele aumenta junto o alcance do dano e o desenho.
-A melhoria em si ainda não existe.
+O que aumenta a área aumenta junto o alcance do dano **e** o desenho:
 
-- **Para testar:** abra `entities/player/player.tscn` e mude
-  **Habilidades > Spell Area** no Inspector.
-- **No código, tudo de uma vez:** `player.spell_area = 1.5`.
-- **No código, um golpe só:** `player.caster.area_bonus[&"fogo_r"] = 0.3` (30%
-  maior). Os nomes são os de `COOLDOWNS` em `systems/elements/elements.gd`, mais
-  `&"ataque"` e `&"dash"`. Os dois valores se multiplicam.
+- **Na árvore:** o caminho Área de cada habilidade e o bônus do Fogo, do Fogo Verdadeiro e da
+  Tormenta.
+- **Para testar tudo maior de uma vez:** abra `entities/player/player.tscn` e mude
+  **Habilidades > Spell Area** no Inspector (1 = normal, 1,5 = 50% maior).
+- **No código:** o golpe pega o tamanho dele em `caster.area_of(&"q")`.
 
-O teste automático põe um boneco logo depois do alcance normal de cada golpe: com
-1 ele não pode levar dano, com 1,5 tem que levar. Quem criar um golpe novo deve
-receber `area` e usar nas duas coisas: no dano e no efeito.
+O teste automático põe um boneco logo depois do alcance normal de cada golpe: sem estrela ele
+não pode levar dano; com o caminho Área, tem que levar. Quem criar um golpe novo deve receber
+`area` e usar nas duas coisas: no dano e no efeito.
 
-A área não muda a distância do ataque (9 blocos) nem quanto tempo as coisas duram.
+A área não muda a distância do ataque (9 blocos) nem quanto tempo as coisas duram. A única exceção é o
+rastro do dash: maior, ele também dura mais.
 
-## Números do ajuste
+## Onde mudar os números
 
-Dano por segundo do ataque. "Num alvo" é calculado no papel; "nos 6 bonecos" foi
-medido no teste. **Ainda não foi testado em combate**, porque não há inimigos que
-nascem sozinhos.
-
-| Build | Num alvo | Com a marca ou a reação | Nos 6 bonecos |
-|---|---|---|---|
-| Mana pura | 29 | | |
-| Raio puro | 48 (e pula para 5) | ~60 | 234 |
-| Fogo puro | 47 em área | ~75 queimando | 72 |
-| Gelo puro | 40 (mais lanças de perto) | ~60 congelado | 75 |
-| Plasma | 38 em área | ~67 | 166 |
-| Fogo Verdadeiro | 35 em todos no cone | 73 (medido) | 72 (só 1 estava no cone) |
-| Tormenta | 38 em todos na linha | ~55, e mais em grupo | 201 |
-
-Quem leva uma reação espera 1,2 s para disparar a sua. Sem isso, num grupo grande
-cada golpe viraria uma explosão por inimigo. No Fogo Verdadeiro a espera é de 2,4 s.
-
-Esses números são com a base, o puro e a fusão acesos, **sem a Ascensão nem as pontas**.
-
-Recargas: Q 5 a 8 s, E 6 a 10 s, Suprema 20 a 22 s, fusão 12 a 14 s. Ficam em
-`systems/elements/elements.gd`.
+Dano, recarga, tamanho, mana, bônus e o que cada estrela dá ficam todos em
+`systems/elements/constellations.gd`. Os golpes e a tela leem dali: mudou lá, mudou nos dois.
+Como eles foram achados, e como medir de novo, está em
+[balanceamento.md](balanceamento.md#os-elementos-como-os-números-foram-achados).
 
 ## Referências
 
@@ -298,16 +319,16 @@ Recargas: Q 5 a 8 s, E 6 a 10 s, Suprema 20 a 22 s, fusão 12 a 14 s. Ficam em
   ([StrategyWiki](https://strategywiki.org/wiki/Magicka/Elements)).
 - [The Spell Brigade](referencias/the-spell-brigade.md): reações entre elementos.
 
-Para a reforma da árvore (dezembro de 2026):
+Para a árvore de agora (dezembro de 2026):
 
 | Jogo | O que ele faz | O que veio para cá |
 |---|---|---|
-| Diablo 4 ([GamingBolt](https://gamingbolt.com/diablo-4-guide-sorcerer-skill-tree), [Fextralife](https://diablo4.wiki.fextralife.com/Sorceress+Talents)) | cada habilidade tem uma melhoria e depois duas alternativas | as estrelas duplas |
-| Wizard of Legend ([wiki](https://wizardoflegend.gamepedia.com/Arcana?oldid=4745)) | cada elemento tem ataque básico, dash, habilidade e assinatura próprios | ataque e dash na primeira estrela |
-| Grim Dawn ([Devotion](https://www.grimdawn.com/guide/character/devotion)) | constelações: quanto mais longe do centro, mais forte | o Ápice no fim de cada uma, também nas fusões |
-| Hades 2 ([Maxroll](https://maxroll.gg/hades-2/guides/hades-2-boons-and-gods-guide)) | bônus duo pede bênçãos dos dois deuses | a fusão pede as duas marcas |
-| Diablo 2 ([Maxroll](https://maxroll.gg/d2/resources/sorceress-overview)) | três árvores, cada magia presa às anteriores | a melhoria fica presa ao golpe que ela muda |
-| Last Epoch ([fórum](https://forum.lastepoch.com/t/discussion-fireball-design/23566)) | uma árvore inteira para cada magia, que muda como ela se comporta | melhorias que mudam o golpe, não só o número |
+| Last Epoch ([Maxroll](https://maxroll.gg/last-epoch/resources/passives-and-skills), [fórum](https://forum.lastepoch.com/t/discussion-fireball-design/23566)) | cada magia tem a sua árvore, que muda como ela se comporta | entrar na habilidade e melhorar só ela |
+| Skyrim ([Segmentnext](https://segmentnext.com/skyrim/mechanics/skill-tree)) | as habilidades são constelações, e você entra numa por vez | os três céus, um dentro do outro |
+| Diablo 4 ([Kami Labs](https://kami-labs.fr/en/diablo-4/diablo-4-skill-tree-lord-of-hatred/)) | cada habilidade recebe até 12 pontos | 12 estrelas por habilidade |
+| Warframe ([wiki](https://wiki.warframe.com/w/Warframes_Comparison/Power_Mods_and_Abilities)) | força, duração, alcance e eficiência servem para qualquer poder | os quatro caminhos, iguais em todas |
+| Wizard of Legend ([wiki](https://wizardoflegend.gamepedia.com/Arcana?oldid=4745)) | cada elemento tem ataque básico, dash, habilidade e assinatura próprios | a classe já vem com as seis habilidades |
+| Hades 2 ([Maxroll](https://maxroll.gg/hades-2/guides/hades-2-boons-and-gods-guide)) | bônus duo pede bênçãos dos dois deuses | a fusão pede os dois elementos |
 
 ## O que falta decidir
 
@@ -334,13 +355,16 @@ versão maior do mesmo efeito (`_p`, `_m`, `_g`) e mais cópias.
 
 | Pasta ou arquivo | O que tem |
 |---|---|
-| `systems/elements/elements.gd` | nomes, textos, cores e recargas |
-| `systems/elements/element_sky.gd` | as estrelas: quem se prende a quem, o que acende e o que apaga |
-| `entities/spells/` | os golpes: `fire`, `frost` e `storm` (puros), `plasma`, `true_fire` e `tempest` (fusões) |
-| `entities/player/element_caster.gd` | teclas, recargas, área e qual golpe sai |
+| `systems/elements/elements.gd` | nomes, cores e quem se junta com quem |
+| `systems/elements/constellations.gd` | as habilidades, as estrelas e todos os números |
+| `systems/elements/element_sky.gd` | o que o jogador acendeu e as regras de acender |
+| `entities/spells/` | os golpes: `fire`, `frost` e `storm` (elementos), `plasma`, `true_fire` e `tempest` (fusões) |
+| `entities/player/element_caster.gd` | teclas, recargas, mana e qual golpe sai |
 | `systems/combat/` | dano, marcas e reações |
 | `systems/fx/sheet_fx.gd` | toca as animações no mundo |
-| `systems/ui/element_tree.gd` | a tela do céu (posição das estrelas em `CHARTS`) |
+| `systems/ui/element_tree.gd` | a tela: cliques, textos e o painel |
+| `systems/ui/sky_chart.gd` e `star_sky.gd` | onde fica cada estrela, e o desenho do céu |
 
-Testes: `tools/test_elements.gd` (dá para rodar uma parte só, como `plasma` ou `estrelas`). GIFs:
+Testes: `tools/test_elements.gd` (dá para rodar uma parte só, como `plasma`, `ceu` ou
+`pontas_fogo`). A força de cada estrela se mede com `tools/balance_elements.gd`. GIFs:
 `tools/elements_gif.gd` e `tools/make_gif.js`.

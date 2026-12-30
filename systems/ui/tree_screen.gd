@@ -37,6 +37,8 @@ var _summary: Label
 var _preview: MageView
 var _status: Label
 var _hint: Label
+## O segundo botão do painel (veja _leave).
+var _exit: Button
 ## Quem recebe o foco ao abrir (teclado e controle).
 var _first: Control
 ## A escolha do cristal, se foi ela que abriu esta tela.
@@ -181,6 +183,11 @@ func go_back() -> void:
 	menu.open()
 
 
+## O que o segundo botão do painel faz.
+func _leave() -> void:
+	close()
+
+
 func _hide() -> void:
 	visible = false
 	if _preview:
@@ -242,9 +249,9 @@ func _side_panel(on_clear: Callable, x := 1280.0, wide := 610.0, pixels := Vecto
 	var clear := _button("Limpar", on_clear)
 	clear.position = Vector2(left, 984)
 	clear.size.x = minf(170.0, inner * 0.33)
-	var back := _button("Testar no jogo", close)
-	back.position = Vector2(left + clear.size.x + 12.0, 984)
-	back.size.x = inner - clear.size.x - 12.0
+	_exit = _button("Testar no jogo", _leave)
+	_exit.position = Vector2(left + clear.size.x + 12.0, 984)
+	_exit.size.x = inner - clear.size.x - 12.0
 
 
 func _node(center: Vector2, side: float, shape: Shape, color: Color) -> TreeNode:
@@ -265,7 +272,8 @@ func _hook_info(node: TreeNode, title: String, sub: String, text: String, color:
 	node.focus_entered.connect(show)
 
 
-func _label(pos: Vector2, size: Vector2, text: String, font_size: int, color: Color, centered := false) -> Label:
+func _label(pos: Vector2, size: Vector2, text: String, font_size: int, color: Color, centered := false,
+		parent := _frame) -> Label:
 	var l := Label.new()
 	l.position = pos
 	l.custom_minimum_size = Vector2(size.x, 0)
@@ -279,7 +287,7 @@ func _label(pos: Vector2, size: Vector2, text: String, font_size: int, color: Co
 	l.add_theme_color_override("font_outline_color", BG)
 	l.add_theme_constant_override("outline_size", 6)
 	l.add_theme_constant_override("line_spacing", 0)
-	_frame.add_child(l)
+	parent.add_child(l)
 	return l
 
 

@@ -21,7 +21,7 @@ O Meteoro e o Zero Absoluto têm um segundo vácuo, colado no impacto.
 | `detalhe` | Barulhinhos soltos de cada lugar: gota, corrente, sino, sussurro, moedas |
 | `mundo` | Tochas, lava, fonte, portas, portão e a passagem aberta |
 | `ataque`, `acerto`, `estouro` | O tiro de cada mago, quando acerta e quando explode |
-| `magia` | Os 18 poderes e as pontas da Ascensão e das fusões, com queda, estouro e fim separados quando precisa |
+| `magia` | Os 18 poderes e as terceiras estrelas que mudam o som deles, com queda, estouro e fim separados quando precisa |
 | `zona`, `efeito` | O chão que queima, congela ou dá choque; as marcas e as reações |
 | `passos`, `parado`, `dash` | Um de cada para os sete magos. O passo do gelo é um só, contínuo: a lâmina deslizando, mais forte em cada curva |
 | `corpo`, `transforma` | Os gestos de magia e a troca de elemento |

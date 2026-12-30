@@ -7,6 +7,7 @@ extends SceneTree
 ## jogo em <pasta>/*.wav e mede o volume e os picos.
 
 const Sfx := preload("res://systems/audio/sfx.gd")
+const Constellations := preload("res://systems/elements/constellations.gd")
 const PARTS := ["lugares", "magos", "poderes", "telas"]
 const LOOKS := {
 	&"velho": [], &"raio": [&"raio"], &"fogo": [&"fogo"], &"gelo": [&"gelo"],
@@ -159,7 +160,7 @@ func _test_magos() -> void:
 		var what: StringName = &"mana" if kind == &"velho" else kind
 		var list: Array = [StringName("ataque/" + what), &"boneco/golpe"]
 		match kind:
-			&"fogo": list += [&"estouro/fogo", &"zona/fogo", &"efeito/pega_fogo"]
+			&"fogo": list += [&"estouro/fogo", &"efeito/pega_fogo"]
 			&"plasma": list += [&"estouro/plasma", &"acerto/plasma"]
 			&"tormenta": list += [&"ataque/tormenta_voo", &"ataque/tormenta_volta", &"acerto/tormenta"]
 			_: list.append(StringName("acerto/" + what))
@@ -218,52 +219,32 @@ func _test_poderes() -> void:
 			_check(got.peak > 0.12 and got.peak < 0.97, "%s: pico %.2f, golpe %.0f dB" % [id, got.peak, got.hit])
 		caster.dash_finished(Vector3(-4, 0, 2), Vector3(-1, 0, 2))
 		await _wait(0.3)
-	# as estrelas da Ascensão que têm som próprio
-	caster.set_elements([&"fogo"])
+	# as terceiras estrelas que têm som próprio
 	var foe: Node3D = get_nodes_in_group(Combat.GROUP)[0]
-	for id: StringName in [&"fogo/cruz", &"fogo/lava", &"fogo/supernova"]:
-		caster.sky.press(id)
+	_only([&"fogo"], [&"fogo/lava", &"fogo/supernova"])
 	for i in 10:
 		Combat.status(foe).apply(Elements.FOGO)
-	caster.refresh()
 	caster.try_cast(&"r")
 	await _wait(1.8)
-	caster.set_elements([&"raio"])
-	caster.sky.press(&"raio/juizo")
-	caster.refresh()
+	_only([&"raio"], [&"raio/juizo"])
 	caster.try_cast(&"r")
 	await _wait(4.0)
-	caster.set_elements([&"gelo"])
-	for id: StringName in [&"gelo/olho", &"gelo/segundo"]:
-		caster.sky.press(id)
-	caster.refresh()
+	_only([&"gelo"], [&"gelo/olho", &"gelo/segundo", &"gelo/freada"])
 	caster.dash_finished(Vector3(-4, 0, 2), Vector3(-1, 0, 2))
 	caster.try_cast(&"e")
 	caster.try_cast(&"r")
 	await _wait(5.2)
 	_expect([&"efeito/supernova", &"magia/fogo_lava", &"magia/raio_juizo", &"magia/gelo_olho", &"magia/gelo_segundo", &"efeito/freada"],
-			"estrelas da Ascensão")
-	caster.set_elements(LOOKS[&"plasma"])
-	for id: StringName in [&"plasma/cadeia", &"plasma/reator"]:
-		caster.sky.press(id)
-	caster.refresh()
-	caster.try_cast(&"q")
-	await _wait(1.0)
-	caster.set_elements(LOOKS[&"vapor"])
-	for id: StringName in [&"vapor/contagio", &"vapor/estouro"]:
-		caster.sky.press(id)
-	Combat.status(foe).clear()
+			"terceiras estrelas")
+	_only([&"fogo", &"gelo"], [&"vapor/estouro"])
 	Combat.status(foe).ignite_true()
 	await _wait(2.4)
-	caster.set_elements(LOOKS[&"tormenta"])
-	for id: StringName in [&"tormenta/serra", &"tormenta/partido"]:
-		caster.sky.press(id)
-	Combat.status(foe).clear()
+	_only([&"gelo", &"raio"], [&"tormenta/serra", &"tormenta/partido"])
 	Combat.hit(foe, 1.0, Elements.GELO, Vector3.RIGHT)
 	Combat.hit(foe, 1.0, Elements.RAIO, Vector3.RIGHT)
 	caster.basic_attack(Vector3.LEFT)
 	await _wait(1.6)
-	_expect([&"magia/plasma_reator", &"efeito/gelo_explosivo", &"efeito/ceu_partido", &"ataque/tormenta_serra"], "pontas das fusões")
+	_expect([&"efeito/gelo_explosivo", &"efeito/ceu_partido", &"ataque/tormenta_serra"], "terceiras estrelas das fusões")
 	_expect([&"zona/fogo", &"zona/gelo", &"zona/raio", &"zona/plasma", &"zona/vapor", &"zona/tormenta"], "chão de cada elemento")
 	_expect([&"efeito/descongela", &"efeito/fogo_verdadeiro", &"efeito/sobrecarga", &"efeito/superconducao", &"boneco/leve"], "marcas e reações")
 	player.aim_target_override = null
@@ -313,27 +294,34 @@ func _test_telas() -> void:
 	_expect([&"ui/fecha"], "menu do Esc fecha")
 	_check(Sfx.current._soft.cutoff_hz > 15000.0, "de volta ao jogo, o ambiente abre")
 
-	main.element_tree.open()
-	await _wait(0.3)
 	var tree: ElementTree = main.element_tree
-	tree._press(&"raio/ataque")
-	await _wait(0.1)
-	tree._press(&"raio/marca")
-	await _wait(0.1)
-	tree._press(&"fogo/ataque")
-	await _wait(0.1)
-	tree._press(&"gelo/ataque")
-	_expect([&"ui/estrela", &"ui/no_raio", &"ui/no_plasma", &"ui/negado"], "céu dos elementos")
-	tree._press(&"raio/marca")
+	tree.open()
+	await _wait(0.3)
+	tree._press(&"raio")
+	await _travel()
+	tree._press(&"q")
+	await _travel()
+	for id: StringName in [&"0/0", &"0/1", &"1/2"]:
+		tree._press(id)
+		await _wait(0.1)
+	_expect([&"ui/clica", &"ui/estrela", &"ui/no_raio", &"ui/negado"], "céu dos elementos: entrar, acender, estrela fora de ordem")
+	tree._press(&"0/0")
 	await _wait(0.1)
 	_expect([&"ui/desliga"], "apagar uma estrela")
-	for list: Array in [[&"fogo/ataque", &"gelo/ataque"], [&"raio/ataque", &"gelo/ataque"], [&"fogo/ataque"], [&"gelo/ataque"]]:
+	tree.go_back()
+	await _travel()
+	tree.go_back()
+	await _travel()
+	for list: Array in [[&"fogo"], [&"raio", &"fogo"], [&"fogo", &"gelo"], [&"raio", &"gelo"], [&"gelo"]]:
 		tree._clear()
 		for id: StringName in list:
-			await _wait(0.1)
 			tree._press(id)
-		await _wait(0.1)
-	_expect([&"ui/no_fogo", &"ui/no_vapor", &"ui/no_tormenta", &"ui/no_mana", &"ui/no_gelo"], "cada elemento com o seu acorde")
+			await _travel()
+			tree._press(&"classe")
+			await _wait(0.1)
+			tree.go_back()
+			await _travel()
+	_expect([&"ui/no_fogo", &"ui/no_plasma", &"ui/no_vapor", &"ui/no_tormenta", &"ui/no_mana", &"ui/no_gelo"], "cada classe com o seu acorde")
 	_check(not _heard(&"transforma/gelo"), "a transformação espera a árvore fechar")
 	main.element_tree.close()
 	await _wait(0.4)
@@ -420,6 +408,24 @@ func _stop(file: String) -> Dictionary:
 			best = maxf(best, part / 9600.0)
 			part = 0.0
 	return {peak = peak / 32768.0, loud = 10.0 * log(maxf(sum / count, 1e-10)) / log(10.0), hit = 10.0 * log(maxf(best, 1e-10)) / log(10.0)}
+
+
+## Só estas classes e estas terceiras estrelas, com as duas de antes delas.
+func _only(classes: Array, ends: Array) -> void:
+	var caster := player.caster
+	caster.set_elements(classes)
+	for id: StringName in ends:
+		var star: Dictionary = Constellations.ends[id]
+		caster.sky.light(star.owner, star.skill, star.path)
+	caster.refresh()
+	_clear_dummies()
+
+
+## Espera a tela da árvore chegar ao céu novo.
+func _travel() -> void:
+	await _wait(0.1)
+	while main.element_tree.is_moving():
+		await process_frame
 
 
 func _clear_dummies() -> void:

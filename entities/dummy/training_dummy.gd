@@ -10,6 +10,11 @@ extends StaticBody3D
 const TOON := preload("res://shaders/toon_char.gdshader")
 const BLOB := preload("res://shaders/blob_shadow.gdshader")
 const Sfx := preload("res://systems/audio/sfx.gd")
+## Empurrado, ele desliza até MOST_PUSH blocos do lugar e, depois de um tempo, volta.
+const MOST_PUSH := 2.5
+const PUSH_SPEED := 14.0
+const BACK_WAIT := 1.2
+const BACK_SPEED := 1.5
 
 @export var wood_color := Color("7a5032")
 @export var straw_color := Color("c9a25e")
@@ -29,6 +34,9 @@ var _tilt_vel := 0.0
 var _tilt_axis := Vector3.RIGHT
 var _straw: CPUParticles3D
 var _frozen := false
+var _slide := Vector3.ZERO    # quanto ainda vai deslizar
+var _shift := Vector3.ZERO    # quanto está fora do lugar
+var _back_wait := 0.0
 
 
 func _ready() -> void:
@@ -77,6 +85,24 @@ func take_hit(damage: int, dir: Vector3, point: Vector3,
 	DamageNumber.spawn(get_parent(), global_position + Vector3.UP * 1.45 + jitter, damage, color)
 
 
+## Empurrado ou puxado pelo chão, em blocos. A parede segura.
+func push(by: Vector3) -> void:
+	var want := (_shift + _slide + by).limit_length(MOST_PUSH) - _shift
+	var free := Combat.reach_to_wall(self, global_position + Vector3.UP * 0.5, want.normalized(), want.length() + 0.4, self) - 0.4
+	_slide = want.limit_length(maxf(0.0, free))
+	_back_wait = BACK_WAIT
+
+
+func _move(delta: float) -> void:
+	var step := _slide.limit_length(PUSH_SPEED * delta)
+	_slide -= step
+	_back_wait -= delta
+	if _back_wait <= 0.0:
+		step = -_shift.limit_length(BACK_SPEED * delta)
+	_shift += step
+	global_position += step
+
+
 ## Cor por cima do boneco (frio e gelo).
 func set_tint(color: Color, amount: float) -> void:
 	for m in _mats:
@@ -95,6 +121,8 @@ func set_frozen(value: bool) -> void:
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	if _slide != Vector3.ZERO or _shift != Vector3.ZERO:
+		_move(delta)
 	# balanço de mola amortecida
 	_tilt_vel += (-70.0 * _tilt - 7.0 * _tilt_vel) * delta
 	_tilt += _tilt_vel * delta

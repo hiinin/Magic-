@@ -126,7 +126,7 @@ func _build() -> void:
 		for n in range(1, at.size()):
 			elements.dots.append([at[n], 13.0 if n == 7 else 8.0, color])
 	for id: StringName in Elements.FUSIONS:
-		var pair: Array = Elements.FUSIONS[id].elements
+		var pair: Array = Elements.FUSIONS[id]
 		var side := Vector2.ZERO
 		for e: StringName in pair:
 			side += Vector2.from_angle(TAU / 3.0 * ([2, 0, 1][Elements.ORDER.find(e)] as int) - PI / 2.0)

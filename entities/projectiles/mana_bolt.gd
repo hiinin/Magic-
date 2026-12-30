@@ -12,7 +12,7 @@ const GROUP := &"mana_bolt"
 var direction := Vector3.FORWARD
 var speed := 15.0
 var max_distance := 9.0
-var damage := 10
+var damage := 10.0
 ## Corpos que o projétil ignora (quem atirou).
 var exclude: Array[RID] = []
 ## Camadas de física que o projétil acerta.
@@ -72,7 +72,7 @@ func _process(delta: float) -> void:
 ## Acertou algo. Devolve verdadeiro se o projétil acaba aqui.
 func _on_hit(body: Object, point: Vector3, _rid: RID) -> bool:
 	if body and body.has_method("take_hit"):
-		body.take_hit(damage, direction, point)
+		body.take_hit(roundi(damage), direction, point)
 	MagicFx.impact(get_parent(), point)
 	return true
 

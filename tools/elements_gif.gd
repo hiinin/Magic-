@@ -4,6 +4,7 @@ extends SceneTree
 ##   godot --path . --fixed-fps 30 --script res://tools/elements_gif.gd -- <quadros.raw> <raio|fogo|gelo|plasma|vapor|tormenta>
 ##   node tools/make_gif.js <quadros.raw> docs/imagens/elemento_X.gif 2 10
 
+const Constellations := preload("res://systems/elements/constellations.gd")
 const CUT := Vector2i(270, 170)        # recorte, em pixels do jogo
 const EVERY := 3                       # 1 quadro gravado a cada 3 (10 por segundo)
 const TARGET := Vector3(4.0, 0.0, -2.4)
@@ -61,10 +62,8 @@ func _run() -> void:
 
 ## `id`: um elemento ou uma fusão.
 func _show(id: StringName) -> void:
-	var fused: bool = id in Elements.FUSIONS
-	var list: Array = Elements.FUSIONS[id].elements if fused else [id]
-	_say("%s (%s)" % [Elements.TITLES[id], " + ".join(list.map(func(e: StringName) -> String: return Elements.NAMES[e]))
-			if fused else "puro"], id)
+	var list: Array = Elements.FUSIONS.get(id, [id])
+	_say("%s (%s)" % [Elements.TITLES[id], " + ".join(list.map(func(e: StringName) -> String: return Elements.NAMES[e]))], id)
 	caster.set_elements(list)
 	await _record(1.0)
 	player.aim_target_override = Vector3(2.5, 0.0, -2.5)
@@ -76,11 +75,11 @@ func _show(id: StringName) -> void:
 	for step: Array in [[&"q", 1.8], [&"e", 2.2], [&"r", 3.6]]:
 		_clear()
 		player.aim_target_override = TARGET
-		_say("%s: %s" % [String(step[0]).to_upper(), caster.skill_name(caster.skill_id(step[0]))], id)
+		_say("%s: %s" % [String(step[0]).to_upper(), Constellations.skill_of(id, step[0]).name], id)
 		caster.try_cast(step[0])
 		await _record(step[1])
 	_clear()
-	_say("Dash" if fused else "Dash: " + Elements.NODES[id][3].name, id)
+	_say("Dash: " + caster.dash_name(), id)
 	player.global_position = Vector3(0.0, 0.0, -2.4)
 	await _frames(8)
 	Input.action_press(&"move_right")

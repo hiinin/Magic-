@@ -130,7 +130,10 @@ func _run() -> void:
 	_check(absf(main.element_hud._life - 0.3) < 0.01, "barra: a vida acompanha a do mago (%.2f)" % main.element_hud._life)
 	player.health = 999
 	_check(player.health == player.max_health, "a vida não passa do máximo")
-	for id: StringName in Elements.COOLDOWNS.keys() + [&"mana", &"fogo", &"raio", &"gelo", &"plasma_ataque", &"vapor_ataque", &"tormenta_ataque"]:
+	var skills: Array = []
+	for owner: StringName in Elements.ORDER + Elements.FUSIONS.keys():
+		skills.append_array(ElementCaster.SLOTS.map(func(slot: StringName) -> StringName: return Elements.skill_id(owner, slot)))
+	for id: StringName in skills + [&"mana", &"fogo", &"raio", &"gelo", &"plasma_ataque", &"vapor_ataque", &"tormenta_ataque"]:
 		_check(UiIcons.has_icon(id) and UiIcons.icon(id, true) != null, "ícone de %s" % id)
 	# trocar uma das duas teclas não tira a outra, porque o portão divide a E
 	var old := InputSetup.save_path

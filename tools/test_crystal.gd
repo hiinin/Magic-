@@ -222,9 +222,10 @@ func _test_rules() -> void:
 	_check("nó pequeno vai até 5 (+15% de velocidade)", talents.level(Talents.PASSOS) == 5
 			and is_equal_approx(player.speed, player.base_speed * 1.15))
 	player.caster.set_elements([Elements.RAIO])
-	_check("soma com o bônus do raio", is_equal_approx(player.speed, player.base_speed * 1.18 * 1.15))
+	_check("soma com o bônus do raio", is_equal_approx(player.speed, player.base_speed * 1.1 * 1.15))
 	for i in 5:
 		talents.press(Talents.FOLEGO)
+	player.caster.sky.light(Elements.RAIO, Elements.DASH, 0)  # com a Cadência do dash passaria do limite
 	_check("recarga do dash respeita o limite de 0,8 s", is_equal_approx(player.dash_cooldown, 0.8))
 	player.caster.set_elements([])
 	talents.press(Talents.PASSOS)
@@ -335,7 +336,7 @@ func _test_reach() -> void:
 	var count := [0]
 	var dummy := _alone(count)
 	# um boneco logo depois do limite normal
-	for data: Array in [[COMBOS[0], 9.7], [COMBOS[1], 10.0], [COMBOS[3], 9.7], [COMBOS[5], 6.2], [COMBOS[6], 9.8]]:
+	for data: Array in [[COMBOS[0], 9.7], [COMBOS[1], 10.0], [COMBOS[3], 9.7], [COMBOS[5], 6.6], [COMBOS[6], 9.8]]:
 		var reached: Array[int] = []
 		for far: bool in [false, true]:
 			talents.clear()
