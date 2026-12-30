@@ -6,7 +6,7 @@ extends RefCounted
 ##  - Velho Errante: MANCA, apoiado no cajado como bengala.
 ##  - Tempestuoso: CORRE inclinado, braços e cajado para trás.
 ##  - Piromante: PISA FORTE, balançando os ombros, brasas a cada passo.
-##  - Criomante: DESLIZA no gelo, sem dar passo nenhum.
+##  - Criomante: ESQUIA, costurando de leve de um lado para o outro, sem dar passo nenhum.
 ##  - Plasma: anda POSSUÍDO, aos trancos, arrastando os cajados no chão.
 ##  - Fogo Verdadeiro: anda em PROCISSÃO, solene, com os cajados como velas.
 ##  - Tormenta: VOA em cima de um ciclone.
@@ -16,7 +16,7 @@ extends RefCounted
 
 ## Distância andada num ciclo completo (2 passos).
 const STRIDE := {
-	MageModel.VELHO: 1.35, MageModel.RAIO: 1.7, MageModel.FOGO: 1.6, MageModel.GELO: 3.4,
+	MageModel.VELHO: 1.35, MageModel.RAIO: 1.7, MageModel.FOGO: 1.6, MageModel.GELO: 4.6,
 	MageModel.PLASMA: 1.5, MageModel.VAPOR: 1.7, MageModel.TORMENTA: 4.0,
 }
 
@@ -121,27 +121,41 @@ static func _stomp(m: MageModel, w: float) -> void:
 static func _glide(m: MageModel, w: float) -> void:
 	var idle := 1.0 - w
 	var slow := sin(m.time * 1.3)
-	var edge := sin(m.time * 1.9)     # troca o peso de um lado para o outro, sem pressa
+	# duas curvas por ciclo: `side` = de que lado da linha ele está (1 = esquerda), `turn` =
+	# para que lado está indo, `load` = o peso na lâmina, maior no meio da curva
+	var side := sin(m.phase)
+	var turn := cos(m.phase)
+	var load := side * side
 	var root: Node3D = m.joints.root
-	root.position = Vector3(0, (0.02 if m.tall else 0.08) + 0.018 * slow * idle, 0)
-	m.turn("root", Vector3(0, 7.0 * edge * w, -5.0 * edge * w))
-	m.turn("waist", Vector3(12.0 * w, 0, 0))
-	# parado, ele se inclina para trás, de peito aberto; deslizando, para a frente
+	m.sway = 0.13 * side * w
+	# os pés vão para fora e o corpo deita para dentro da curva; o joelho dobra com o peso e
+	# estica na troca de lado
+	root.position = Vector3(m.sway, (0.02 if m.tall else 0.08) + 0.018 * slow * idle + (0.05 - 0.11 * load) * w, 0)
+	m.turn("root", Vector3(0, 15.0 * turn * w, 12.0 * side * w))
+	m.turn("waist", Vector3((8.0 + 13.0 * load) * w, 0, 0))
+	# parado, ele se inclina para trás, de peito aberto; esquiando, para a frente, com os
+	# ombros sempre virados para onde vai
 	var back := 3.0 if m.tall else 17.0
-	m.turn("spine", Vector3(-back * idle + 4.0 * w, 4.0 * slow * idle, 4.0 * edge * w))
-	m.turn("head", Vector3(-4.0 - 12.0 * w, -5.0 * edge * w, 4.0 * edge * w))
-	# os pés não dão passo: um à frente do outro, parados no gelo
-	_boot(m, -1, 0.14 * w, 0.0, 0.06)
-	_boot(m, 1, -0.24 * w, 0.0, 0.06)
-	# braços abertos, mangas ao vento
+	m.turn("spine", Vector3(-back * idle + 5.0 * w, 4.0 * slow * idle - 13.0 * turn * w, -5.0 * side * w))
+	m.turn("head", Vector3(-4.0 - (8.0 + 10.0 * load) * w, -3.0 * turn * w, -6.0 * side * w))
+	# esquis juntos, virados para a curva; o de dentro vai um pouco à frente
+	for s: int in [1, -1]:
+		_boot(m, s, (-0.05 - 0.13 * side * s) * w, 0.0, 0.06)
+		var boot: Node3D = m.joints["boot_l" if s > 0 else "boot_r"]
+		boot.position.x += m.sway
+		boot.rotation_degrees.y = 15.0 * turn * w
+	# o cajado é o bastão: finca à frente ao entrar na curva e fica para trás; a outra mão
+	# abre e equilibra
 	var low := 0.0 if m.tall else -0.12   # no jogo as mangas caem em diagonal
-	_hand(m, -1, Vector3(0.26 if m.tall else 0.21, 0.62 + low, 0.2).lerp(Vector3(0.4, 0.8 + 0.03 * edge, 0.1), w), Vector3(-6.0 * w, 0, 3.0 + 9.0 * w))
-	_hand(m, 1, Vector3(0.27, 0.66 + low + 0.015 * slow, 0.22).lerp(Vector3(0.45, 0.88 - 0.03 * edge, 0.0), w), Vector3.ZERO)
-	m.turn("cape", Vector3(1.0 + back * idle + 33.0 * w + 3.0 * slow, 0, 6.0 * edge * w))
-	m.turn("cape2", Vector3(2.0 + 12.0 * w - 4.0 * sin(m.time * 1.3 - 0.9), 0, 6.0 * edge * w))
-	# a cauda do vestido serpenteia no chão
-	(m.joints.train as Node3D).rotation_degrees = Vector3(-12.0 * w, 5.0 * slow * idle - 9.0 * edge * w, 0)
-	(m.joints.train2 as Node3D).rotation_degrees = Vector3(0, 6.0 * sin(m.time * 1.3 - 0.9) * idle - 13.0 * sin(m.time * 1.9 - 0.9) * w, 0)
+	var pole := sin(m.phase - 0.5)
+	_hand(m, -1, Vector3(0.26 if m.tall else 0.21, 0.62 + low, 0.2).lerp(Vector3(0.36, 0.7 - 0.1 * maxf(0.0, pole), 0.12 + 0.17 * pole), w),
+			Vector3((16.0 - 24.0 * pole) * w, 0, 3.0 + 9.0 * w))
+	_hand(m, 1, Vector3(0.27, 0.66 + low + 0.015 * slow, 0.22).lerp(Vector3(0.45, 0.8 + 0.08 * side, 0.04 - 0.13 * pole), w), Vector3.ZERO)
+	m.turn("cape", Vector3(1.0 + back * idle + 33.0 * w + 3.0 * slow, 0, -7.0 * side * w))
+	m.turn("cape2", Vector3(2.0 + 12.0 * w - 4.0 * sin(m.time * 1.3 - 0.9), 0, -9.0 * sin(m.phase - 0.8) * w))
+	# a cauda do vestido fica no caminho por onde ele passou, atrasada na curva
+	(m.joints.train as Node3D).rotation_degrees = Vector3(-12.0 * w, 5.0 * slow * idle - 20.0 * cos(m.phase - 0.7) * w, 0)
+	(m.joints.train2 as Node3D).rotation_degrees = Vector3(0, 6.0 * sin(m.time * 1.3 - 0.9) * idle - 16.0 * cos(m.phase - 1.5) * w, 0)
 
 
 static func _possessed(m: MageModel, w: float) -> void:

@@ -23,7 +23,7 @@ O Meteoro e o Zero Absoluto têm um segundo vácuo, colado no impacto.
 | `ataque`, `acerto`, `estouro` | O tiro de cada mago, quando acerta e quando explode |
 | `magia` | Os 18 poderes e as pontas da Ascensão e das fusões, com queda, estouro e fim separados quando precisa |
 | `zona`, `efeito` | O chão que queima, congela ou dá choque; as marcas e as reações |
-| `passos`, `parado`, `dash` | Um de cada para os sete magos. O passo do gelo é um só, contínuo: a lâmina deslizando |
+| `passos`, `parado`, `dash` | Um de cada para os sete magos. O passo do gelo é um só, contínuo: a lâmina deslizando, mais forte em cada curva |
 | `corpo`, `transforma` | Os gestos de magia e a troca de elemento |
 | `npc`, `boneco` | Martelo, casaco, dados, vozes; o boneco levando golpe |
 | `ui` | Menus, árvores, a estrela que acende, o aviso de habilidade pronta, a mana que falta e a mana cheia |

@@ -241,7 +241,7 @@ func _test_poderes() -> void:
 	caster.try_cast(&"e")
 	caster.try_cast(&"r")
 	await _wait(5.2)
-	_expect([&"efeito/supernova", &"magia/fogo_lava", &"magia/raio_juizo", &"magia/gelo_olho", &"magia/gelo_segundo", &"efeito/estatua"],
+	_expect([&"efeito/supernova", &"magia/fogo_lava", &"magia/raio_juizo", &"magia/gelo_olho", &"magia/gelo_segundo", &"efeito/freada"],
 			"estrelas da Ascensão")
 	caster.set_elements(LOOKS[&"plasma"])
 	for id: StringName in [&"plasma/cadeia", &"plasma/reator"]:

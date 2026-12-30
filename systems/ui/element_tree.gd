@@ -209,9 +209,8 @@ func _refresh_summary() -> void:
 		lines.append("Ataque: %s" % caster.attack_name())
 		lines.append("Dash: %s" % caster.dash_name())
 		for slot: StringName in ElementCaster.SLOTS:
-			var key := InputSetup.event_text(InputSetup.get_binding(ElementCaster.ACTIONS[slot], 0))
 			var skill := caster.skill_id(slot)
-			lines.append("%s: %s" % [key, "ainda apagada" if skill == &"" else
+			lines.append("%s %s" % [_key(slot), "ainda apagada" if skill == &"" else
 					"%s (%d s, %d mana)" % [caster.skill_name(skill), int(Elements.COOLDOWNS[skill]), int(ElementCaster.MANA[slot])]])
 		lines.append("")
 		var on := caster.sky.count()
@@ -224,6 +223,21 @@ func _refresh_summary() -> void:
 		if asleep > 0:
 			lines.append("%d adormecida%s (só com 1 elemento)" % [asleep, "s" if asleep > 1 else ""])
 	_summary.text = "\n".join(lines)
+
+
+## A tecla de uma habilidade, para o meio do texto.
+func _key(slot: StringName) -> String:
+	return KeyFont.inline(InputSetup.event_text(InputSetup.get_binding(ElementCaster.ACTIONS[slot], 0)))
+
+
+## "Suprema R" com a R trocada pela tecla de verdade.
+func _with_keys(text: String) -> String:
+	var words := text.split(" ")
+	for i in words.size():
+		for slot: StringName in ElementCaster.SLOTS:
+			if words[i] == String(slot).to_upper():
+				words[i] = _key(slot)
+	return " ".join(words)
 
 
 ## A estrela apontada, no painel: o que faz, a quem está presa e o que o clique faz.
@@ -251,7 +265,7 @@ func _show_star(id: StringName) -> void:
 			var gone := sky.would_drop(id).size() - 1
 			note = "Acesa. Clique para apagar%s." % ("" if gone == 0 else
 					(", junto com a que depende dela" if gone == 1 else ", junto com as %d que dependem dela" % gone))
-	_show_info(star.name, "%s · %s" % [Elements.NAMES[star.owner], star.key], star.text,
+	_show_info(star.name, "%s · %s" % [Elements.NAMES[star.owner], _with_keys(star.key)], star.text,
 			Elements.color(star.owner).lightened(0.15))
 	_note.text = note
 

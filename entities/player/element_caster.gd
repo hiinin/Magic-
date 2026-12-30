@@ -478,7 +478,7 @@ func _debris(world: Node3D, center: Vector3, dir: Vector3, amount: int) -> void:
 
 
 ## O dash deixa o rastro da fusão; sem ela, o de cada elemento. Ele vem na mesma estrela
-## do ataque; a estrela do dash acrescenta um golpe na saída ou na chegada, também na fusão.
+## do ataque; a estrela do dash acrescenta um golpe, sempre onde ele termina, também na fusão.
 func dash_finished(from: Vector3, to: Vector3) -> void:
 	var world := player.get_parent()
 	var area := area_of(DASH)
@@ -486,9 +486,9 @@ func dash_finished(from: Vector3, to: Vector3) -> void:
 	if on(ElementSky.id_of(fusion(), &"ataque")):
 		trails = [fusion()]
 	if on(&"fogo/dash"):
-		FireSpells.dash_burst(world, from, area)
+		FireSpells.dash_burst(world, to, area)
 	if on(&"gelo/dash"):
-		FrostSpells.dash_statue(world, from, area)
+		FrostSpells.dash_brake(world, to, area)
 	if on(&"raio/dash"):
 		StormSpells.dash_strike(world, to, area)
 	for id in trails:

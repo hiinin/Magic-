@@ -76,7 +76,7 @@ const ONE := {
 	&"efeito/sobrecarga": {db = -6.0},
 	&"efeito/fogo_verdadeiro": {db = -8.0, gap = 0.08},
 	&"efeito/supernova": {db = -6.0, gap = 0.08},
-	&"efeito/estatua": {db = -7.0},
+	&"efeito/freada": {db = -7.0},
 	&"efeito/gelo_explosivo": {db = -7.0, gap = 0.08},
 	&"efeito/ceu_partido": {db = -8.0, gap = 0.08},
 	# passos: o piromante pisa forte; o do gelo é contínuo, a lâmina deslizando

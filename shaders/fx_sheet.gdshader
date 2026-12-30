@@ -8,6 +8,8 @@ shader_type spatial;
 //   stand 1: em pé no chão (chama, raio, cristal); 0: solto no ar;
 //   -1: deitado (névoa: quem está nela fica com o corpo para fora).
 //   along: gira o desenho para `direction` (projétil, jato, feixe).
+//   fold: a malha tem uma fileira a mais, posta na linha do chão: a metade de baixo
+//   deita e a de cima fica em pé (sem isso o quadro é uma tábua só, na frente de tudo).
 // Dados de cada cópia (INSTANCE_CUSTOM): atraso, versão, espelhado, tempo a
 // mais no trecho que repete.
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, skip_vertex_transform;
@@ -31,6 +33,7 @@ uniform float opacity = 1.0;
 uniform float stretch = 1.0;       // só para nuvens e jatos: no resto o pixel fica torto
 uniform float stand = 1.0;
 uniform float bias = 0.0;           // quanto vem para a frente, em unidades
+uniform bool fold = false;
 uniform bool along = false;
 uniform vec3 direction = vec3(1.0, 0.0, 0.0);
 uniform bool aimed = false;         // cada cópia tem a sua direção: o eixo x dela
@@ -55,7 +58,8 @@ void vertex() {
 	}
 	int index = clamp(int(f), 0, frames - 1) + int(INSTANCE_CUSTOM.y + 0.5) * frames;
 	corner = ivec2(index % grid.x, index / grid.x) * ivec2(cell);
-	spot = vec2(UV.x * repeats, UV.y) * cell;
+	float row = fold && abs(UV.y - 0.5) < 0.1 ? origin.y / cell.y : UV.y;
+	spot = vec2(UV.x * repeats, row) * cell;
 
 	vec3 world = MODEL_MATRIX[3].xyz;
 	vec2 plane = pixel_plane(world) * pixel_ppu;

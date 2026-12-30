@@ -573,12 +573,13 @@ const marks = {
     s.add(m.crackle(1.2, (t) => 70 * Math.exp(-t / 0.4)), 0.08, 0.6);
     s.reverb(1.1, 0.12);
   }, { n: 2 }),
-  // Estátua de Gelo: um estalo no vidro e ela arrebenta de dentro para fora
-  'efeito/estatua': one(1.2, (s) => {
-    s.add(m.crack({ time: 0.03, low: 1100, dirt: 4 }), 0, 0.7);
-    s.add(m.blast({ size: 0.7, time: 0.8, dirt: 2.4 }), 0, 0.6);
-    s.add(m.shatter({ time: 1, f: 1700, rate: 230, fall: 0.17 }), 0, 0.85);
-    for (let i = 0; i < 4; i++) s.add(m.iceGrow({ f: 1500 - i * 220, time: 0.4 }), 0.02 + i * 0.03, 0.4);
+  // Freada de Gelo: a lâmina freia de lado, o gelo salta para todos os lados e logo se parte
+  'efeito/freada': one(1.4, (s) => {
+    s.add(env(bp(noise(0.34), glide(6200, 1700, 0.28), 1.5), burst(0.006, 0.34)), 0, 0.85);
+    s.add(m.crack({ time: 0.03, low: 1100, dirt: 4 }), 0.02, 0.6);
+    s.add(m.blast({ size: 0.65, time: 0.7, dirt: 2.4 }), 0.02, 0.6);
+    for (let i = 0; i < 7; i++) s.add(m.iceGrow({ f: 2200 - i * 190, time: 0.4 }), 0.02 + i * 0.022, 0.42);
+    s.add(m.shatter({ time: 0.8, f: 2100, rate: 150, fall: 0.14 }), 0.54, 0.45);
     s.reverb(1, 0.14, 1.5);
   }, { n: 2, rate: 32000 }),
   // Gelo Explosivo: o gelo parte e a chama que estava presa sai de uma vez

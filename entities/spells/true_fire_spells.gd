@@ -163,5 +163,5 @@ static func dash_trail(world: Node, from: Vector3, to: Vector3, area: float) -> 
 		for k in maxi(2, roundi(1.6 * area)):
 			fires.append(p + Vector3(randf_range(-0.3, 0.3), 0.0, randf_range(-width, width) * 0.75))
 	SheetFx.many(world, SheetFx.pick(&"vapor_chama", 0.7 * area), fires, {time = TIME})
-	SheetFx.play(world, &"vapor_labareda", ElementFx.on_floor(from))
+	SheetFx.play(world, &"vapor_labareda", ElementFx.on_floor(to))
 	SpellZone.line(world, points, width, TIME, 0.4, 4.0, E).marks = [FOGO, GELO]

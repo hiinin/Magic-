@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://bxqkvlfdqruyh"
-path="res://.godot/imported/estatua_2.wav-04187bfd0d75461f23cb8e4d815be163.sample"
+uid="uid://bg1p44wye80me"
+path="res://.godot/imported/freada_2.wav-8fd3f5ac3200a700a2aaa0f282fb2345.sample"
 
 [deps]
 
-source_file="res://audio/efeito/estatua_2.wav"
-dest_files=["res://.godot/imported/estatua_2.wav-04187bfd0d75461f23cb8e4d815be163.sample"]
+source_file="res://audio/efeito/freada_2.wav"
+dest_files=["res://.godot/imported/freada_2.wav-8fd3f5ac3200a700a2aaa0f282fb2345.sample"]
 
 [params]
 

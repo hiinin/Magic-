@@ -5,12 +5,13 @@ extends RefCounted
 ##
 ##  - Velho Errante: marcas de bota na poeira (a do pé ruim, torta e arrastada) e o furo
 ##    da bengala.
-##  - Tempestuoso: raiozinhos soltos no ar e um fio elétrico de uma pisada à outra.
+##  - Tempestuoso: o fio elétrico do dash, bem de leve, que se apaga logo atrás dele.
 ##  - Piromante: pegadas em chamas, que esfriam até virar queimado.
-##  - Criomante: não pisa. Desliza numa fita de gelo que derrete atrás dele.
-##  - Plasma: um pé queima, o outro solta raios.
+##  - Criomante: não pisa. Esquia numa fita de gelo que derrete atrás dele e espirra neve
+##    para fora de cada curva.
+##  - Plasma: um pé queima e o fio de plasma corre atrás dele.
 ##  - Fogo Verdadeiro: pegadas de fogo roxo.
-##  - Tormenta: voa. Fica só a lufada, com neve e faíscas.
+##  - Tormenta: voa. Fica a lufada, com neve e faíscas, e o fio dela.
 ##
 ## step() roda a cada passo e follow() a cada quadro, os dois chamados pelo MageModel.
 
@@ -29,6 +30,13 @@ const EMBERS := {
 }
 const DUST_TIME := 5.0
 const BURN_TIME := 4.0
+## Fio elétrico de quem tem raio: [grossura, clarão, duração, altura]. O do dash é 0.08, 1, 0.9.
+const WIRES := {
+	MageModel.RAIO: [0.03, 0.5, 0.5, 0.3],
+	MageModel.PLASMA: [0.026, 0.4, 0.42, 0.3],
+	MageModel.TORMENTA: [0.026, 0.4, 0.42, 0.42],
+}
+const WIRE_STEP := 0.55     # de quanto em quanto ele emenda um pedaço
 
 
 # ---------------------------------------------------------------- a cada passo
@@ -53,13 +61,10 @@ static func step(m: MageModel, side: int) -> void:
 			_kick_up(world, pos, DUST, 7, 0.13, 1.7, ElementFx.Shape.DOT, 0.7)
 			_kick_up(world, pos, [Color("ffe9a0"), Color("ff6a22"), Color("a5140c", 0.0)], 7, 0.08, 2.4, ElementFx.Shape.DOT, 1.8)
 		MageModel.RAIO:
-			_zap(m, world, pos)
 			_kick_up(world, pos, [Color("fffbd0"), Color("ffd83a"), Color("8a5cf0", 0.0)], 6, 0.06, 2.2, ElementFx.Shape.DOT, 1.8)
 		MageModel.PLASMA:
 			if foot > 0:
 				_burn(world, place, Elements.FOGO, 0.8)
-			else:
-				_zap(m, world, pos)
 			# os cristais raspam no chão
 			_kick_up(world, ElementFx.on_floor(m.staff_tip(side)) + Vector3.UP * 0.05,
 					[Color("fff0e0"), Color("ff7a3c"), Color("a81e8c", 0.0)], 6, 0.07, 1.8, ElementFx.Shape.DOT, 1.8)
@@ -83,20 +88,21 @@ static func step(m: MageModel, side: int) -> void:
 
 # ---------------------------------------------------------------- a cada quadro
 
-## Rastros que não são de passo: a fita de gelo e os raiozinhos no ar.
+## Rastros que não são de passo: a fita de gelo e o fio elétrico.
 static func follow(m: MageModel) -> void:
 	if m.trail.get("kind") != m.kind:
 		leave(m)
 		m.trail = {kind = m.kind}
-		match m.kind:
-			MageModel.GELO: _start_ice(m)
-			MageModel.RAIO: _start_bolts(m, 17)
-			MageModel.PLASMA, MageModel.TORMENTA: _start_bolts(m, 8)
+		if m.kind == MageModel.GELO:
+			_start_ice(m)
 	var moving := m.walk > 0.25 or m.dash > 0.0
 	for p: CPUParticles3D in m.trail.get("air", []):
 		p.emitting = moving
 	if m.kind == MageModel.GELO:
+		_spray(m)
 		_slide_sound(m)
+	elif WIRES.has(m.kind):
+		_wire(m)
 
 
 ## Troca de personagem: o que ficou no chão termina de sumir sozinho.
@@ -118,36 +124,47 @@ static func _start_ice(m: MageModel) -> void:
 	m.get_parent().get_parent().add_child(ribbon)
 	# neve que a lâmina levanta
 	var snow := ElementFx.particles([Color.WHITE, Color("bfeaff"), Color("6fd0ff", 0.0)], 22, 0.5, 0.08, ElementFx.Shape.DIAMOND, 1.2)
-	snow.position = Vector3(0, 0.06, -0.12)
-	snow.direction = Vector3(0, 0.7, -1)
-	snow.spread = 42.0
-	snow.initial_velocity_min = 0.6
-	snow.initial_velocity_max = 1.7
+	snow.spread = 26.0
 	snow.gravity = Vector3(0, -4.5, 0)
 	snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	snow.emission_box_extents = Vector3(0.24, 0.01, 0.05)
+	snow.emission_box_extents = Vector3(0.12, 0.01, 0.14)
 	ElementFx.shrink(snow, 1.0, 0.3)
 	m.add_child(snow)
 	m.trail.ice = ribbon
 	m.trail.air = [snow]
 
 
-## Raiozinhos que ficam no ar por onde ele correu.
-static func _start_bolts(m: MageModel, amount: int) -> void:
-	var p := ElementFx.particles([Color.WHITE, Color("ffe85a"), Color("ffd22e"), Color("9a5cff", 0.0)], amount, 1.05, 0.2, ElementFx.Shape.BOLT, 1.5)
-	(p.mesh as QuadMesh).size = Vector2(5, 7) / 24.0
-	p.position = Vector3(0, 0.5, -0.1)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(0.34, 0.44, 0.3)
-	p.direction = Vector3.UP
-	p.spread = 180.0
-	p.initial_velocity_min = 0.1
-	p.initial_velocity_max = 0.45
-	m.add_child(p)
-	m.trail.air = [p]
+## Na curva a lâmina raspa e a neve sai para fora dela; na troca de lado, quase nada.
+static func _spray(m: MageModel) -> void:
+	var snow: CPUParticles3D = m.trail.air[0]
+	var side := sin(m.phase)
+	snow.position = Vector3(m.sway + 0.14 * side, 0.06, -0.1)
+	snow.direction = Vector3(1.3 * side, 0.8, -0.8)
+	snow.initial_velocity_min = 0.4 + 0.6 * absf(side)
+	snow.initial_velocity_max = 0.8 + 1.7 * absf(side)
 
 
-## A lâmina no gelo canta enquanto ele desliza, mais alto quanto mais rápido.
+## O fio elétrico do dash, bem de leve: cada pedaço liga onde ele estava a onde está e se
+## apaga sozinho. No dash não entra: lá o fio é o golpe.
+static func _wire(m: MageModel) -> void:
+	if m.walk < 0.3 or m.dash > 0.0:
+		m.trail.erase("wire")
+		return
+	var look: Array = WIRES[m.kind]
+	var now := ElementFx.on_floor(m.global_position) + Vector3.UP * (float(look[3]) + randf_range(-0.1, 0.1))
+	var last: Vector3 = m.trail.get("wire", now)
+	if not m.trail.has("wire"):
+		m.trail.wire = now
+	if Combat.flat_distance(last, now) < WIRE_STEP:
+		return
+	m.trail.wire = now
+	var arc := LightningArc.spawn(m.get_parent().get_parent(), last, now, m.kind, look[0], look[2])
+	arc.jitter = 0.2
+	arc.glow = look[1]
+
+
+## A lâmina no gelo canta enquanto ele esquia: mais alto quanto mais rápido, e um pouco mais
+## no meio de cada curva.
 static func _slide_sound(m: MageModel) -> void:
 	var sound: Variant = m.trail.get("sound")
 	if m.walk > 0.12:
@@ -155,7 +172,7 @@ static func _slide_sound(m: MageModel) -> void:
 			sound = Sfx.loop(&"passos/gelo", m)
 			m.trail.sound = sound
 		if sound:
-			sound.level = float(Bank.of(&"passos/gelo").db) + linear_to_db(clampf(m.walk, 0.15, 1.0))
+			sound.level = float(Bank.of(&"passos/gelo").db) + linear_to_db(clampf(m.walk, 0.15, 1.0)) + 4.0 * (absf(sin(m.phase)) - 0.6)
 	elif is_instance_valid(sound):
 		sound.finish()
 
@@ -204,17 +221,6 @@ static func _burn(world: Node, place: Transform3D, element: StringName, size := 
 	var ember := world.create_tween()
 	ember.tween_interval(1.7)
 	ember.tween_method(func(v: float) -> void: mat.set_shader_parameter("heat", v), 0.45, 0.0, 1.4)
-
-
-## Um fio de raio corre pelo chão entre a pisada de agora e a anterior.
-static func _zap(m: MageModel, world: Node, pos: Vector3) -> void:
-	var last: Vector3 = m.trail.get("last", pos)
-	m.trail.last = pos
-	if last.distance_to(pos) > 0.2 and last.distance_to(pos) < 3.0:
-		var arc := LightningArc.spawn(world, last, pos, Elements.RAIO, 0.026, 0.32)
-		arc.jitter = 0.16
-	var a := randf() * TAU
-	LightningArc.spawn(world, pos, pos + Vector3(cos(a), 0.0, sin(a)) * randf_range(0.3, 0.5), Elements.RAIO, 0.022, 0.24).jitter = 0.12
 
 
 static func _kick_up(world: Node, pos: Vector3, colors: Array, amount: int, size: float, speed: float, shape: int, energy: float) -> void:

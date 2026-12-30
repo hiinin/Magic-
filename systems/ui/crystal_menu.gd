@@ -110,7 +110,7 @@ func _pick(tree: CanvasLayer) -> void:
 func _build() -> void:
 	_label(Vector2(460, 14), Vector2(1000, 86), "Cristal do Mago", UiFonts.HUGE, GOLD, true)
 	_label(Vector2(460, 108), Vector2(1000, 34), "Escolha uma árvore", UiFonts.TEXT, TEXT, true)
-	_label(Vector2(460, 1010), Vector2(1000, 34), "Esc: voltar ao jogo", UiFonts.TEXT, MUTED, true)
+	_label(Vector2(460, 1010), Vector2(1000, 34), "%s voltar ao jogo" % KeyFont.inline("Esc"), UiFonts.TEXT, MUTED, true)
 
 	var elements := _card(150, "Elementos", "O que o mago lança:\nataque, habilidades e fusões.", Color("b59cff"), element_tree)
 	# um pedaço do céu: três constelações saindo da mesma estrela

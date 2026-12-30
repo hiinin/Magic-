@@ -11,7 +11,9 @@ extends CanvasLayer
 
 const Sfx := preload("res://systems/audio/sfx.gd")
 const UiFonts := preload("res://systems/ui/ui_fonts.gd")
+const KeyFont := preload("res://systems/ui/key_font.gd")
 const ACTION_WIDE := 440.0  # coluna dos nomes, nos atalhos
+const KEY_WIDE := 240.0     # o que cabe do nome da tecla num botão
 const DESIGN := Vector2(1920, 1080)
 ## Canais da aba Som: [canal, nome, o que entra nele].
 const VOLUMES := [
@@ -139,8 +141,9 @@ func _start_capture(action: StringName, slot: int) -> void:
 	_capture = {action = action, slot = slot}
 	_capture_frame = Engine.get_process_frames()
 	var b: Button = _slot_buttons["%s:%d" % [action, slot]]
+	UiFonts.apply(b, UiFonts.TEXT)
 	b.text = "Aperte uma tecla…"
-	_set_status("Aperte a nova tecla ou botão do mouse. Esc cancela.")
+	_set_status("Aperte a nova tecla ou botão do mouse. %s cancela." % KeyFont.inline("Esc"))
 
 
 func _cancel_capture() -> void:
@@ -184,7 +187,7 @@ func _assign(event: InputEvent) -> void:
 	var lost := InputSetup.set_binding(action, slot, event)
 	Sfx.play(&"ui/tecla")
 	_refresh_bindings()
-	var text := InputSetup.event_text(InputSetup.get_binding(action, slot))
+	var text := KeyFont.inline(InputSetup.event_text(InputSetup.get_binding(action, slot)))
 	if lost.is_empty():
 		_set_status("%s agora é %s." % [_action_name(action), text])
 	else:
@@ -218,7 +221,7 @@ func _refresh_bindings() -> void:
 	for a: Dictionary in InputSetup.ACTIONS:
 		for i in InputSetup.SLOTS:
 			var b: Button = _slot_buttons["%s:%d" % [a.id, i]]
-			b.text = InputSetup.event_text(InputSetup.get_binding(a.id, i))
+			KeyFont.write(b, InputSetup.event_text(InputSetup.get_binding(a.id, i)), KEY_WIDE)
 
 
 func _action_name(action: StringName) -> String:
@@ -308,7 +311,7 @@ func _build() -> void:
 			_slot_buttons["%s:%d" % [a.id, i]] = b
 
 	var hint := Label.new()
-	hint.text = "Clique para trocar  ·  botão direito apaga  ·  Esc é sempre o menu"
+	hint.text = "Clique para trocar  ·  botão direito apaga  ·  %s é sempre o menu" % KeyFont.inline("Esc")
 	hint.add_theme_color_override("font_color", C_MUTED)
 	keys_tab.add_child(hint)
 	tabs.add_child(_sound_tab())

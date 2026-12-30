@@ -210,26 +210,31 @@ static func _winter(world: Node, pos: Vector3, radius: float, spread: float, bre
 			SheetFx.play(world, &"gelo_explosao_p", t.global_position, {bias = 0.5}))
 
 
-## Estátua de Gelo: fica no lugar do mago, com pontas para todos os lados. Estoura e
-## congela quem estiver perto.
-static func dash_statue(world: Node, from: Vector3, area: float) -> void:
-	const WAIT := 0.65
+## Freada de Gelo: o dash termina numa freada e o gelo salta para todos os lados. Estacas
+## baixas, de ponta para fora, ferem e congelam na hora quem estiver perto e logo se quebram.
+static func dash_brake(world: Node, to: Vector3, area: float) -> void:
+	const HOLD := 0.35
 	var radius := 1.8 * area
-	var pos := ElementFx.on_floor(from)
+	var pos := ElementFx.on_floor(to)
 	var look := Combat.look(E)
-	for ring: Array in [[0.3, 0.7, 2.0, 62.0], [0.75, 0.9, 1.2, 26.0]]:  # [raio, entre uma e outra, tamanho, ponta]
-		var spikes := SheetFx.ring(pos, ring[0] * area, ring[1], ring[0] * 3.0)
-		SheetFx.stakes(world, SheetFx.pick(StringName(look + "_estaca"), ring[2] * area), spikes, SheetFx.outward(pos, spikes),
-				{time = WAIT - 0.1, together = true}, PackedFloat32Array(), ring[3])
-	ElementFx.scar(world, pos, radius, look, WAIT + 0.6)
-	ElementFx.after(world, WAIT, func() -> void:
-		ElementFx.explosion(world, pos, radius, look, true, &"" if look == E else &"vapor_geada")
-		ElementFx.shards(world, pos + Vector3.UP * 0.6, Elements.color(look), 18, 6.0)
-		Sfx.at(&"efeito/estatua", pos)
-		PixelCamera.shake(2.5, 0.18)
-		for t: Node3D in Combat.in_radius(world, pos, radius):
-			Combat.hit(t, 18.0, E, Combat.away(pos, t), false)
-			Combat.status(t).freeze(1.2))
+	# uma roda de estacas baixas na borda e, por trás dele, três grandes: o mago fica à vista
+	var low := SheetFx.pick(StringName(look + "_estaca"), area)
+	var rim := SheetFx.ring(pos, radius - SheetFx.size_of(low) * 0.5, 0.85 * area)
+	SheetFx.stakes(world, low, rim, SheetFx.outward(pos, rim), {time = HOLD}, PackedFloat32Array(), 22.0)
+	var big := SheetFx.pick(StringName(look + "_estaca"), 1.5 * area)
+	var crest := PackedVector3Array()
+	for angle: float in [-0.75, 0.0, 0.75]:
+		crest.append(pos + Vector3.FORWARD.rotated(Vector3.UP, angle) * (radius - SheetFx.size_of(big) * 0.5))
+	SheetFx.stakes(world, big, crest, SheetFx.outward(pos, crest), {time = HOLD})
+	ElementFx.shockwave(world, pos, radius, look, 0.32)
+	ElementFx.scar(world, pos, radius, look)
+	ElementFx.light(world, pos + Vector3.UP * 0.8, Elements.color(look), 5.0, 3.0 + radius * 2.0, 0.4)
+	ElementFx.shards(world, pos + Vector3.UP * 0.3, Elements.color(look), 18, 6.0)
+	Sfx.at(&"efeito/freada", pos)
+	PixelCamera.shake(2.5, 0.18)
+	for t: Node3D in Combat.in_radius(world, pos, radius):
+		Combat.hit(t, 18.0, E, Combat.away(pos, t), false)
+		Combat.status(t).freeze(1.2)
 
 
 ## Gelo no chão por onde o mago passou, com estacas no rumo do dash.

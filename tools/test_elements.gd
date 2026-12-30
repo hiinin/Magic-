@@ -26,10 +26,10 @@ const PROBES := {
 			["q", Vector3(5, 0, 6.55), 1.0], ["e", Vector3(5, 0, 4.05), 3.8], ["r", Vector3(0, 0, 9.05), 3.6],
 			["dash", Vector3(1.6, 0, 0.87), 1.3], ["melhoria do dash", Vector3(5, 0, 0), 0.8]],
 	&"fogo": [["ataque", Vector3(9, 0, 2.55), 1.4], ["q", Vector3(0, 0, 4.68), 0.8], ["e", Vector3(5, 0, 3.6), 1.5],
-			["r", Vector3(5, 0, 4.68), 2.5], ["dash", Vector3(1.6, 0, 0.87), 1.3], ["melhoria do dash", Vector3(-2.3, 0, 0), 0.8]],
+			["r", Vector3(5, 0, 4.68), 2.5], ["dash", Vector3(1.6, 0, 0.87), 1.3], ["melhoria do dash", Vector3(5.3, 0, 0), 0.8]],
 	&"gelo": [["ataque", Vector3(3.84, 0, -1.187), 0.8], ["estilhaços em volta", Vector3(0, 0, 1.725), 2.6],
 			["q", Vector3(3, 0, 1.24), 0.9], ["e", Vector3(5, 0, 4.05), 2.0], ["r", Vector3(0, 0, 11.55), 2.5],
-			["dash", Vector3(1.6, 0, 0.99), 1.3], ["melhoria do dash", Vector3(-2.5, 0, 0), 1.4]],
+			["dash", Vector3(1.6, 0, 0.99), 1.3], ["melhoria do dash", Vector3(5.5, 0, 0), 0.8]],
 	&"plasma": [["ataque", Vector3(9, 0, 4.8), 1.2], ["q", Vector3(5, 0, 6.55), 1.0], ["e", Vector3(0, 0, 4.8), 1.0],
 			["r", Vector3(4, 0, 0.94), 2.6], ["dash", Vector3(1.6, 0, 0.93), 1.3]],
 	&"vapor": [["ataque", Vector3(7, 0, 0), 0.6], ["q", Vector3(0, 0, 4.93), 1.5], ["e", Vector3(3, 0, 1.8), 2.4],
@@ -616,7 +616,7 @@ func _test_ascension(owners: Array) -> void:
 	var ring := range(6).map(func(i: int) -> Vector3: return Vector3(5, 0, 0) + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 6.0) * 4.68)
 
 	await _star(&"fogo/cruz", [Vector3(6.8, 0, 0)], spell.bind(&"e", 1.5), none)
-	await _star(&"fogo/dash", [Vector3(5.7, 0, 0)], dash, none)
+	await _star(&"fogo/dash", [Vector3(11.3, 0, 0)], dash, none)
 	await _star(&"fogo/dupla", [Vector3(0, 0, 4.7)], spell.bind(&"q", 1.4), none)
 	await _star(&"fogo/brasas", [Vector3(2.4, 0, 0)], spell.bind(&"q", 4.0), more)
 	await _star(&"fogo/marcha", [Vector3(8, 0, 0)], spell.bind(&"e", 2.5), none)
@@ -652,7 +652,7 @@ func _test_ascension(owners: Array) -> void:
 		caster.try_cast(&"r")
 		await _wait(4.0)
 		return 100.0 - caster.cooldown_left(&"raio_r"), more)
-	await _star(&"gelo/dash", [Vector3(5.7, 0, 0)], dash, none)
+	await _star(&"gelo/dash", [Vector3(11.3, 0, 0)], dash, none)
 	await _star(&"gelo/leque", [Vector3(3.5, 0, 1.92)], spell.bind(&"q", 1.5), none)
 	await _star(&"gelo/jardim", [Vector3(4, 0, 0)], spell.bind(&"q", 4.0), more)
 	await _star(&"gelo/granizo", [Vector3(5, 0, 1)], spell.bind(&"e", 5.0), more)

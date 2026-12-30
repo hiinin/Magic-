@@ -85,6 +85,7 @@ var time := 0.0
 var phase := 0.0           # um passo a cada PI
 var walk := 0.0            # 0 = parado, 1 = velocidade máxima
 var awake := 0.0           # segundos desde o último golpe (a chama do Fogo Verdadeiro cresce)
+var sway := 0.0            # quanto os pés estão para o lado (o Criomante esquia; a fita de gelo segue)
 ## Onde está cada mão (-1 direita, 1 esquerda), no espaço da junta "root".
 var hands := {-1: Vector3.ZERO, 1: Vector3.ZERO}
 ## Inclinação do cajado de cada mão, em graus.
@@ -570,6 +571,7 @@ func rebuild() -> void:
 	eyes.clear()
 	_staffs.clear()
 	flames.clear()
+	sway = 0.0
 	rune = null
 	halo = null
 	light_cap = LIGHT_CAP

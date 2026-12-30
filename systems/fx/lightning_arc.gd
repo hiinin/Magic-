@@ -12,6 +12,11 @@ var width := 0.07
 var life := 0.2       # <= 0: fica até ser apagado
 var jitter := 0.28    # quanto o zigue-zague se afasta da linha
 var branches := true
+## Força do clarão em volta: 1 = golpe; menos = fio fraco, só um rastro.
+var glow := 1.0:
+	set(value):
+		glow = value
+		_halo.set_shader_parameter("fade", value)
 
 var _t := 0.0
 var _redraw := 0.0
@@ -58,7 +63,7 @@ func _process(delta: float) -> void:
 			queue_free()
 			return
 		var fade := 1.0 - smoothstep(0.5, 1.0, _t / life)
-		_halo.set_shader_parameter("fade", fade)
+		_halo.set_shader_parameter("fade", fade * glow)
 		for mat in _layers:
 			mat.set_shader_parameter("fade", fade)
 	_redraw -= delta

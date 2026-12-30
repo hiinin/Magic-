@@ -11,7 +11,7 @@ const GROUND := preload("res://shaders/fx_ground.gdshader")
 const FLAT := preload("res://shaders/fx_flat.gdshader")
 const RING := preload("res://shaders/fx_ring.gdshader")
 
-enum Shape { DOT, DIAMOND, FLAME, BOLT }
+enum Shape { DOT, DIAMOND, FLAME }
 enum Ground { SCORCH, FROST, ELECTRIC, TELEGRAPH, RUNE, FIRE }
 
 
@@ -214,9 +214,12 @@ static func crowns(parent: Node, sheet: StringName, pos: Vector3, radius: float,
 
 
 ## Explosão completa de um elemento: desenho, anel, luz e marca no chão. `family` = outro
-## desenho no lugar da explosão dele.
-static func explosion(parent: Node, pos: Vector3, radius: float, element: StringName, mark := true, family := &"") -> void:
-	SheetFx.blast(parent, family if family != &"" else StringName(String(element) + "_explosao"), pos, radius)
+## desenho no lugar da explosão dele. `behind` = por trás de quem está no meio dela (o mago que
+## acabou de chegar no dash continua aparecendo).
+static func explosion(parent: Node, pos: Vector3, radius: float, element: StringName, mark := true, family := &"",
+		behind := false) -> void:
+	SheetFx.blast(parent, family if family != &"" else StringName(String(element) + "_explosao"),
+			pos + Vector3.FORWARD * 0.45 if behind else pos, radius, {bias = 0.05, fold = true} if behind else {})
 	shockwave(parent, pos, radius, element, 0.32)
 	light(parent, pos + Vector3.UP * 0.8, Elements.color(element), 3.0 + radius, 3.0 + radius * 2.0, 0.35)
 	if mark:

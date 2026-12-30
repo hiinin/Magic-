@@ -1,16 +1,13 @@
 shader_type spatial;
 // Partícula de magia sempre virada para a câmera, em pixel: bolinha (0),
-// losango (1), chama (2) ou raiozinho (3). A cor vem da partícula; a transparência
-// vira "xadrez" de pixels.
+// losango (1) ou chama (2). A cor vem da partícula; a transparência vira
+// "xadrez" de pixels.
 render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 #include "res://shaders/pixel_common.gdshaderinc"
 
 uniform int shape = 0;
 uniform float energy = 1.0;
-
-// Raiozinho de 5 x 7 pixels, uma linha por número (o bit 4 é a coluna da esquerda).
-const int BOLT[7] = int[7](6, 12, 24, 30, 6, 12, 8);
 
 void vertex() {
 	mat4 facing = mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
@@ -30,10 +27,6 @@ void fragment() {
 		// gota: redonda embaixo, pontuda em cima
 		float up = max(-q.y, 0.0);
 		d = length(vec2(q.x * (1.0 + up * 1.4), q.y * (q.y < 0.0 ? 1.0 : 1.35)));
-	}
-	if (shape == 3) {
-		ivec2 cell = clamp(ivec2(floor(UV * vec2(5.0, 7.0))), ivec2(0), ivec2(4, 6));
-		d = (BOLT[cell.y] >> (4 - cell.x) & 1) == 1 ? 0.0 : 2.0;
 	}
 	if (d > 1.0) {
 		discard;

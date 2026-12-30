@@ -21,6 +21,7 @@ extends MultiMeshInstance3D
 ##   reach      com direction: o comprimento acompanha o chão (alcance exato)
 ##   stand      1 = em pé no chão (padrão), 0 = solto no ar, -1 = deitado
 ##   bias       quanto vem para a frente, em unidades (cobre o que está perto)
+##   fold       dobra na linha do chão: quem está no meio aparece na frente do desenho
 ##   energy     brilho das partes claras; light: força da luz em volta
 ##   opacity    1 = cheio; menos deixa ver através (vapor)
 ##   stretch    estica um pouco (só nuvens e jatos)
@@ -42,6 +43,7 @@ var _fade_from := INF
 var _fade_time := 0.25
 
 static var _quad: QuadMesh
+static var _folded: QuadMesh
 
 
 static func play(parent: Node, sheet: StringName, pos: Vector3, options := {}) -> SheetFx:
@@ -112,6 +114,8 @@ static func blast(parent: Node, family: StringName, pos: Vector3, radius: float,
 		return
 	var small := fit(family, maxf(radius - drawn * 0.6, 0.0))
 	var points := ring(pos, radius - size_of(small) * 0.85, size_of(small) * 1.3)
+	if o.get("fold", false):  # há alguém no meio: nenhuma cai na frente dele
+		points = PackedVector3Array(Array(points).filter(func(p: Vector3) -> bool: return p.z < pos.z + 0.1))
 	var delays := PackedFloat32Array()
 	for i in points.size():
 		delays.append(randf_range(0.04, 0.14))
@@ -228,7 +232,7 @@ func _setup(sheet: StringName, points: PackedVector3Array, delays: PackedFloat32
 	_mat.set_shader_parameter("looped", is_loop)
 	_mat.set_shader_parameter("hold", Vector2(hold))
 	_mat.set_shader_parameter("hold_time", 0.0 if is_loop else time)
-	for key: String in ["energy", "light", "opacity", "stretch", "stand", "bias"]:
+	for key: String in ["energy", "light", "opacity", "stretch", "stand", "bias", "fold"]:
 		if o.has(key):
 			_mat.set_shader_parameter(key, o[key])
 	_mat.set_shader_parameter("along", oriented)
@@ -241,10 +245,12 @@ func _setup(sheet: StringName, points: PackedVector3Array, delays: PackedFloat32
 
 	if _quad == null:
 		_quad = QuadMesh.new()
+		_folded = QuadMesh.new()
+		_folded.subdivide_depth = 1
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data = true
-	multimesh.mesh = _quad
+	multimesh.mesh = _folded if o.get("fold", false) else _quad
 	multimesh.instance_count = points.size()
 	# de trás para a frente: as cópias de um nó são desenhadas na ordem da lista
 	var order := range(points.size())

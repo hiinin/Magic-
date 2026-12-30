@@ -179,13 +179,18 @@ static func bounce(world: Node, from: Vector3, dir: Vector3, reach: float, radiu
 		ball.queue_free())
 
 
-## Arranque Explosivo: estoura o lugar de onde o mago saiu no dash.
-static func dash_burst(world: Node, from: Vector3, area: float) -> void:
+## Chegada Explosiva: estoura o lugar onde o dash termina, com o mago no meio.
+static func dash_burst(world: Node, to: Vector3, area: float) -> void:
 	var radius := 1.7 * area
-	var pos := ElementFx.on_floor(from)
+	var pos := ElementFx.on_floor(to)
 	var look := Combat.look(E)
-	ElementFx.explosion(world, pos, radius, look)
-	SheetFx.many(world, StringName(look + "_labareda"), SheetFx.ring(pos, radius * 0.7, 1.1), {delay = 0.05})
+	ElementFx.explosion(world, pos, radius, look, true, &"", true)
+	# as labaredas abrem na frente dele, para o mago não sumir atrás do fogo
+	var fires := PackedVector3Array()
+	for p in SheetFx.ring(pos, radius * 0.75, 0.9):
+		if p.z < pos.z + 0.35 * radius:
+			fires.append(p)
+	SheetFx.many(world, StringName(look + "_labareda"), fires, {delay = 0.05})
 	Sfx.at(&"estouro/fogo", pos, 0.0, 0.9)
 	PixelCamera.shake(2.5, 0.18)
 	Combat.area(world, pos, radius, 22.0, E)

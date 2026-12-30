@@ -81,6 +81,10 @@ Cada poder tem ícone próprio e uma moldura do elemento. **Pronto, ele fica erg
 colorido; em recarga, desce, fica cinza e mostra os segundos em números de pixel.** Quando
 volta, sobe com um clarão.
 
+Embaixo de cada um está a tecla dele, desenhada como tecla de verdade. As teclas têm letra
+própria, reta: na letra gótica do resto do jogo o E parece um C. Vale também para os avisos
+do mapa, a lista de atalhos e as árvores.
+
 ![A barra com um poder em recarga](imagens/barra_poderes.png)
 
 ![Todos os ícones](imagens/icones_poderes.png)
@@ -105,7 +109,7 @@ na grade. Reduzir uma pintura grande não serve: vira borrão em blocos.
 | Marca | Choque: +20% de dano | Queimadura, até 5 acúmulos | 3 marcas congelam (+50% de dano) |
 | Dash (com o ataque) | Fio elétrico | Chão em chamas | Chão gelado |
 | Q | Descarga: raio do teto | Nova de Brasas: anel | Estacas em linha |
-| Melhoria do dash | **Chegada do Trovão**: um raio cai onde ele termina | **Arranque Explosivo**: o lugar de onde você sai explode | **Estátua de Gelo**: fica no seu lugar, estoura e congela |
+| Melhoria do dash | **Chegada do Trovão**: um raio cai onde ele termina | **Chegada Explosiva**: o lugar onde ele termina explode | **Freada de Gelo**: onde ele termina saltam estacas para todos os lados, que congelam |
 | Pureza | Condutor: rápido, dash em 1 s | Coração em Brasa: 10 acúmulos | Inverno Eterno: estilhaços em órbita |
 | E (puro) | Esfera Voltaica | Muralha de Fogo | Nevasca |
 | Ataque+ (puro) | pula para 5 alvos | explosão maior, chão queima | três lanças |
@@ -134,7 +138,7 @@ magia vai**, nunca em pé. Em pé parecia enfeite; apontado, parece que fere. O 
 Tormenta não tem ponta: voa deitado.
 
 - Nas **linhas** (Estacas, Estacas em Leque), todas seguem a mira.
-- Nos **anéis** (Nova Verdadeira, Estátua de Gelo, Zero Absoluto), saem do centro para fora.
+- Nos **anéis** (Nova Verdadeira, Freada de Gelo, Zero Absoluto), saem do centro para fora.
 - Nas que **prendem** (Queima Gelada, Jaula Elétrica), as pontas viram para dentro.
 
 No código é `SheetFx.stakes(...)`, com a direção de cada ponta. As folhas são as `*_estaca*`.
@@ -155,7 +159,8 @@ Juntar dois elementos troca todos os golpes:
 | *ou* | **Tesoura de Plasma**: dois feixes em V, 65% cada | **Pira Perpétua**: queima por 4 s e deixa o chão aceso | **Olho do Furacão**: parado na mira, 40% maior, +1,5 s |
 | Ápice | **Reator Aberto**: toda habilidade explode em volta de você | **Gelo Explosivo**: quando a chama acaba, o gelo explode | **Céu Partido**: cada Supercondução derruba um raio |
 
-As melhorias de dash dos dois elementos continuam valendo na fusão.
+As melhorias de dash dos dois elementos continuam valendo na fusão. Todo poder de dash sai
+**onde o dash termina**; no caminho fica só o rastro.
 
 ### Fogo Verdadeiro
 
@@ -190,12 +195,12 @@ só visual: a velocidade não muda por causa dele.
 | Mago | Aparência | Andar | O que deixa para trás |
 |---|---|---|---|
 | **Velho Errante** (sem elemento) | chapelão de ponta caída, barba até o cinto, manto azul de barra dourada, mochila e lanterna | manca, com o cajado de bengala | pegadas de barro (a do pé ruim, arrastada) e o furo da bengala |
-| **Tempestuoso** (raio) | cabelo amarelo em pétalas, jaqueta roxa com um raio no peito, calça bufante | corre inclinado, cajado para trás | raiozinhos no ar e um fio elétrico de um passo ao outro |
+| **Tempestuoso** (raio) | cabelo amarelo em pétalas, jaqueta roxa com um raio no peito, calça bufante | corre inclinado, cajado para trás | o mesmo fio elétrico do dash, bem fraco |
 | **Piromante** (fogo) | largo, elmo de chifres, cabeça em chamas, barba de ouro e um **rabo** que termina em fogo | pisa forte e balança o rabo | pegadas em chamas, que esfriam até virar queimado |
-| **Criomante** (gelo) | coroa de gelo, cabelo branco, mangas largas e um vestido que arrasta uma cauda | **não anda: desliza**, inclinado para trás quando para | uma fita de gelo que derrete aos poucos |
-| **Mago de Plasma** | capuz torto metade roxo, metade vermelho, um olho só, reator no peito e anéis de ouro | possuído, aos trancos, arrastando os cajados | um pé queima, o outro solta raios |
+| **Criomante** (gelo) | coroa de gelo, cabelo branco, mangas largas e um vestido que arrasta uma cauda | **não anda: esquia**, deitando de leve para um lado e para o outro, com o cajado de bastão | uma fita de gelo que faz curvas leves e derrete aos poucos, e um pouco de neve em cada curva |
+| **Mago de Plasma** | capuz torto metade roxo, metade vermelho, um olho só, reator no peito e anéis de ouro | possuído, aos trancos, arrastando os cajados | um pé queima, o outro deixa um fio elétrico fraco |
 | **Mago do Fogo Verdadeiro** | todo roxo: uma labareda violeta no lugar da cabeça e dois cajados acesos | em procissão | pegadas de fogo roxo |
-| **Mago da Tormenta** | chapéu azul, chifres de gelo e asas de dragão | voa em cima de um ciclone | uma lufada com neve e faíscas |
+| **Mago da Tormenta** | chapéu azul, chifres de gelo e asas de dragão | voa em cima de um ciclone | uma lufada com neve e um fio elétrico fraco |
 
 Os rastros são só enfeite: não ferem ninguém.
 
@@ -334,6 +339,7 @@ versão maior do mesmo efeito (`_p`, `_m`, `_g`) e mais cópias.
 | `systems/combat/` | dano, marcas e reações |
 | `systems/fx/sheet_fx.gd` | toca as animações no mundo |
 | `systems/ui/element_tree.gd` | a tela do céu (posição das estrelas em `CHARTS`) |
+| `systems/ui/key_font.gd` | a letra e o desenho das teclas |
 
 Testes: `tools/test_elements.gd` (dá para rodar uma parte só, como `plasma` ou `estrelas`). GIFs:
 `tools/elements_gif.gd` e `tools/make_gif.js`.

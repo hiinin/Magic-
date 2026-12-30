@@ -1,6 +1,6 @@
 @tool
 extends MeshInstance3D
-## A fita de gelo por onde o criomante desliza: nasce embaixo dele, acompanha as curvas e
+## A fita de gelo por onde o criomante esquia: nasce embaixo dos pés dele, costura junto e
 ## derrete atrás. Fica solta no mundo; quando ele troca de elemento, termina de derreter
 ## e se apaga. Debaixo dele, parado, o gelo não derrete.
 
@@ -46,8 +46,8 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(who) or not who.is_inside_tree():
 		_ended = true
 	if not _ended:
-		_grow(who.global_position * Vector3(1, 0, 1))
-	var feet := who.global_position * Vector3(1, 0, 1) if not _ended else Vector3.INF
+		_grow(_feet())
+	var feet := _feet() if not _ended else Vector3.INF
 	for i in _ages.size():
 		if _points[i].distance_squared_to(feet) > 0.2:
 			_ages[i] += delta / LIFE
@@ -60,6 +60,11 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	_draw_ribbon()
+
+
+## Os pés dele: na curva, ficam um pouco para o lado.
+func _feet() -> Vector3:
+	return who.to_global(Vector3(who.get("sway"), 0, 0)) * Vector3(1, 0, 1)
 
 
 func _grow(feet: Vector3) -> void:

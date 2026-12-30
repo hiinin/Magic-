@@ -250,7 +250,6 @@ static func dash_trail(world: Node, from: Vector3, to: Vector3, area: float) -> 
 	var up := Vector3.UP * 0.35
 	LightningArc.spawn(world, from + up, to + up, E, 0.08, TIME).jitter = 0.4
 	LightningArc.spawn(world, from + up * 2.0, to + up * 2.0, E, 0.035, TIME)
-	spark(world, from + up, E)
 	spark(world, to + up, E)
 	var points: Array = []
 	for i in 7:
