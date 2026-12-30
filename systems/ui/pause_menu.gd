@@ -7,10 +7,15 @@ extends CanvasLayer
 ## Clique num atalho e aperte a nova tecla (ou botão do mouse); botão direito
 ## apaga; Esc cancela. O volume de cada canal fica salvo em Sfx.save_path.
 ##
-## A tela é desenhada em 1920x1080 e escalada para caber na janela.
+## A tela é desenhada em 1920x1080 e escalada para caber na janela. O pergaminho
+## e as peças são pixel art de art/pergaminho, feita por tools/pergaminho/pintar.mjs.
 
 const Sfx := preload("res://systems/audio/sfx.gd")
 const UiFonts := preload("res://systems/ui/ui_fonts.gd")
+const ART := "res://art/pergaminho/"
+const PIXEL := 4            # cada pixel do desenho na tela: o mesmo do mundo
+const ROLL := 120.0         # altura do rolo de cima, onde fica o título
+const HINT := "Clique para trocar  ·  botão direito apaga  ·  Esc é sempre o menu"
 const ACTION_WIDE := 440.0  # coluna dos nomes, nos atalhos
 const DESIGN := Vector2(1920, 1080)
 ## Canais da aba Som: [canal, nome, o que entra nele].
@@ -21,13 +26,10 @@ const VOLUMES := [
 	[&"Interface", "Interface", "Menus, árvores e avisos"],
 ]
 
-const C_BG := Color("140b1c")
-const C_PANEL := Color("1d1430")
-const C_GOLD := Color("e8b13a")
-const C_BLUE := Color("3352b8")
-const C_BUTTON := Color("2a2142")
-const C_TEXT := Color("f3e9d2")
-const C_MUTED := Color("a99ec0")
+const C_INK := Color("35170f")     # textos
+const C_MUTED := Color("74401f")   # detalhes
+const C_WAX := Color("7a1324")     # títulos de coluna, números e avisos
+const C_LIGHT := Color("fdf0d0")   # texto sobre a cera e a tinta roxa
 
 var _frame: Control
 var _main_panel: Control
@@ -139,7 +141,7 @@ func _start_capture(action: StringName, slot: int) -> void:
 	_capture = {action = action, slot = slot}
 	_capture_frame = Engine.get_process_frames()
 	var b: Button = _slot_buttons["%s:%d" % [action, slot]]
-	b.text = "Aperte uma tecla…"
+	b.text = "Aperte a tecla…"
 	_set_status("Aperte a nova tecla ou botão do mouse. Esc cancela.")
 
 
@@ -188,7 +190,7 @@ func _assign(event: InputEvent) -> void:
 	if lost.is_empty():
 		_set_status("%s agora é %s." % [_action_name(action), text])
 	else:
-		_set_status("%s agora é %s (tirado de: %s)." % [_action_name(action), text, ", ".join(lost)])
+		_set_status("%s: %s (era de %s)" % [_action_name(action), text, ", ".join(lost)])
 	_slot_buttons["%s:%d" % [action, slot]].grab_focus()
 
 
@@ -228,8 +230,11 @@ func _action_name(action: StringName) -> String:
 	return String(action)
 
 
+## O aviso de baixo. Sem aviso, a aba Atalhos mostra como se troca uma tecla.
 func _set_status(text: String) -> void:
-	_status.text = text
+	var hint := text == "" and _tabs.current_tab == 0
+	_status.text = HINT if hint else text
+	_status.add_theme_color_override("font_color", C_MUTED if hint else C_WAX)
 
 
 # ---------------------------------------------------------------- montagem
@@ -246,21 +251,22 @@ func _build() -> void:
 	add_child(_frame)
 
 	# --- menu principal
-	_main_panel = _panel(Vector2(620, 0))
+	_main_panel = _scroll("menu", 180, 100)
 	var box := _column(_main_panel)
-	box.add_child(_title("Pausado"))
+	box.add_child(_title("Pausado", 42))
 	_continue_btn = _button("Continuar", close)
 	box.add_child(_continue_btn)
 	box.add_child(_button("Configurações", _show_settings))
 	box.add_child(_button("Sair do jogo", get_tree().quit))
 
 	# --- configurações
-	_settings_panel = _panel(Vector2(1180, 0))
+	_settings_panel = _scroll("configuracoes", 160, 156)
 	var sbox := _column(_settings_panel)
-	sbox.add_child(_title("Configurações"))
+	sbox.add_child(_title("Configurações", 28))
+	sbox.add_theme_constant_override("separation", 12)
 
 	var tabs := TabContainer.new()
-	tabs.custom_minimum_size = Vector2(0, 690)
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sbox.add_child(tabs)
 	_tabs = tabs
 
@@ -273,7 +279,7 @@ func _build() -> void:
 	header.columns = 3
 	header.add_theme_constant_override("h_separation", 16)
 	for t in ["Ação", "Principal", "Alternativa"]:
-		var label := _cell_label(t, C_GOLD)
+		var label := _cell_label(t, C_WAX)
 		label.custom_minimum_size.x = ACTION_WIDE if t == "Ação" else 0.0
 		if t != "Ação":
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -294,11 +300,13 @@ func _build() -> void:
 	scroll.add_child(_grid)
 
 	for a: Dictionary in InputSetup.ACTIONS:
-		var action := _cell_label(a.name, C_TEXT)
+		var action := _cell_label(a.name, C_INK)
 		action.custom_minimum_size.x = ACTION_WIDE
 		_grid.add_child(action)
 		for i in InputSetup.SLOTS:
 			var b := Button.new()
+			b.theme_type_variation = &"KeyButton"
+			b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS  # texto longo não estica a folha
 			b.custom_minimum_size = Vector2(280, 46)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			Sfx.wire(b)
@@ -307,16 +315,12 @@ func _build() -> void:
 			_grid.add_child(b)
 			_slot_buttons["%s:%d" % [a.id, i]] = b
 
-	var hint := Label.new()
-	hint.text = "Clique para trocar  ·  botão direito apaga  ·  Esc é sempre o menu"
-	hint.add_theme_color_override("font_color", C_MUTED)
-	keys_tab.add_child(hint)
 	tabs.add_child(_sound_tab())
 	tabs.tab_changed.connect(_on_tab_changed)
 
 	_status = Label.new()
 	_status.custom_minimum_size = Vector2(0, 40)
-	_status.add_theme_color_override("font_color", C_GOLD)
+	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sbox.add_child(_status)
 
 	var bottom := HBoxContainer.new()
@@ -326,6 +330,8 @@ func _build() -> void:
 	var back := _button("Voltar", _show_main)
 	reset.custom_minimum_size.x = 340
 	back.custom_minimum_size.x = 220
+	reset.custom_minimum_size.y = 64
+	back.custom_minimum_size.y = 64
 	bottom.add_child(reset)
 	bottom.add_child(back)
 	sbox.add_child(bottom)
@@ -342,7 +348,7 @@ func _sound_tab() -> Control:
 		var text := VBoxContainer.new()
 		text.custom_minimum_size = Vector2(530, 0)
 		text.add_theme_constant_override("separation", 0)
-		text.add_child(_cell_label(v[1], C_TEXT))
+		text.add_child(_cell_label(v[1], C_INK))
 		var about := _cell_label(v[2], C_MUTED)
 		UiFonts.apply(about, UiFonts.SMALL)
 		text.add_child(about)
@@ -355,7 +361,7 @@ func _sound_tab() -> Control:
 		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slider.focus_entered.connect(Sfx.hover)
 		row.add_child(slider)
-		var number := _cell_label("", C_GOLD)
+		var number := _cell_label("", C_WAX)
 		number.custom_minimum_size = Vector2(110, 0)
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(number)
@@ -367,12 +373,20 @@ func _sound_tab() -> Control:
 
 ## Tela centralizada: CenterContainer > PanelContainer > VBox. Devolve o
 ## CenterContainer (é ele que liga e desliga a tela); a coluna é _column().
-func _panel(min_size: Vector2) -> CenterContainer:
+## O painel tem o tamanho exato do desenho: o conteúdo precisa caber na folha.
+func _scroll(art: String, side: float, bottom: float) -> CenterContainer:
 	var center := CenterContainer.new()
 	center.size = DESIGN
 	_frame.add_child(center)
+	var paper := StyleBoxTexture.new()
+	paper.texture = _art(art)
+	paper.content_margin_left = side
+	paper.content_margin_right = side
+	paper.content_margin_top = 3 * PIXEL
+	paper.content_margin_bottom = bottom
 	var p := PanelContainer.new()
-	p.custom_minimum_size = min_size
+	p.custom_minimum_size = paper.texture.get_size()
+	p.add_theme_stylebox_override("panel", paper)
 	center.add_child(p)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 18)
@@ -384,14 +398,17 @@ func _column(screen: Control) -> VBoxContainer:
 	return screen.get_child(0).get_child(0) as VBoxContainer
 
 
-func _title(text: String) -> Label:
+## O nome da tela, escrito no rolo de cima. gap: do rolo até o conteúdo.
+func _title(text: String, gap: float) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.custom_minimum_size.y = ROLL + gap
+	var below := StyleBoxEmpty.new()
+	below.content_margin_bottom = gap
+	l.add_theme_stylebox_override("normal", below)
 	UiFonts.apply(l, UiFonts.HUGE)
-	l.add_theme_color_override("font_color", C_GOLD)
-	l.add_theme_color_override("font_outline_color", C_BG)
-	l.add_theme_constant_override("outline_size", 10)
 	return l
 
 
@@ -418,79 +435,75 @@ func _make_theme() -> Theme:
 	t.default_font = UiFonts.TEXT_FONT
 	t.default_font_size = UiFonts.TEXT
 
-	var panel := _box(C_PANEL, C_GOLD, 4)
-	panel.content_margin_left = 48
-	panel.content_margin_right = 48
-	panel.content_margin_top = 36
-	panel.content_margin_bottom = 40
-	panel.shadow_color = Color(0, 0, 0, 0.5)
-	panel.shadow_size = 0
-	panel.shadow_offset = Vector2(10, 10)
-	t.set_stylebox("panel", "PanelContainer", panel)
+	t.set_color("font_color", "Label", C_INK)
 
-	t.set_stylebox("normal", "Button", _box(C_BUTTON, C_BUTTON.lightened(0.15), 3))
-	t.set_stylebox("hover", "Button", _box(C_BLUE, C_BLUE.lightened(0.3), 3))
-	t.set_stylebox("pressed", "Button", _box(C_BLUE.darkened(0.25), C_GOLD, 3))
-	t.set_stylebox("focus", "Button", _box(Color(0, 0, 0, 0), C_GOLD, 3))
-	t.set_stylebox("disabled", "Button", _box(C_BUTTON.darkened(0.3), C_BUTTON, 3))
-	t.set_color("font_color", "Button", C_TEXT)
-	t.set_color("font_hover_color", "Button", Color.WHITE)
-	t.set_color("font_pressed_color", "Button", C_GOLD)
-	t.set_color("font_focus_color", "Button", Color.WHITE)
-	t.set_color("font_color", "Label", C_TEXT)
+	t.set_stylebox("normal", "Button", _box("botao"))
+	t.set_stylebox("hover", "Button", _box("botao_sobre"))
+	t.set_stylebox("pressed", "Button", _box("botao_apertado"))
+	t.set_stylebox("focus", "Button", _box("foco"))
+	t.set_color("font_color", "Button", C_INK)
+	t.set_color("font_focus_color", "Button", C_INK)
+	t.set_color("font_hover_color", "Button", C_LIGHT)
+	t.set_color("font_pressed_color", "Button", C_LIGHT)
+	t.set_color("font_hover_pressed_color", "Button", C_LIGHT)
+	# as teclas da lista: mais leves que os botões
+	t.set_type_variation("KeyButton", "Button")
+	t.set_stylebox("normal", "KeyButton", _box("tecla", 8))
+	t.set_stylebox("hover", "KeyButton", _box("botao_sobre", 8))
+	t.set_stylebox("pressed", "KeyButton", _box("botao_apertado", 8))
 
-	var rail := _box(C_BUTTON, C_BUTTON.lightened(0.15), 3)
-	var filled := _box(C_BLUE, C_BLUE.lightened(0.3), 3)
-	for s: StyleBoxFlat in [rail, filled]:
-		s.content_margin_top = 9
-		s.content_margin_bottom = 9
-		s.content_margin_left = 0
-		s.content_margin_right = 0
+	var rail := _box("trilho", 0, 12, 2)
+	var filled := _box("trilho_cheio", 0, 12, 2)
 	t.set_stylebox("slider", "HSlider", rail)
 	t.set_stylebox("grabber_area", "HSlider", filled)
 	t.set_stylebox("grabber_area_highlight", "HSlider", filled)
-	t.set_stylebox("focus", "HSlider", _box(Color(0, 0, 0, 0), C_GOLD, 3))
-	t.set_icon("grabber", "HSlider", _knob(C_GOLD))
-	t.set_icon("grabber_highlight", "HSlider", _knob(C_GOLD.lightened(0.4)))
+	t.set_stylebox("focus", "HSlider", _box("foco"))
+	t.set_icon("grabber", "HSlider", _art("puxador"))
+	t.set_icon("grabber_highlight", "HSlider", _art("puxador_sobre"))
 
-	var tab_sel := _box(C_PANEL.lightened(0.08), C_GOLD, 3)
-	var tab_off := _box(C_BG, C_BUTTON, 3)
-	for s: StyleBoxFlat in [tab_sel, tab_off]:
-		s.content_margin_left = 28
-		s.content_margin_right = 28
-		s.content_margin_top = 10
-		s.content_margin_bottom = 10
-	t.set_stylebox("tab_selected", "TabContainer", tab_sel)
-	t.set_stylebox("tab_unselected", "TabContainer", tab_off)
-	t.set_stylebox("tab_hovered", "TabContainer", tab_off)
-	var tab_panel := _box(C_BG, C_GOLD.darkened(0.4), 3)
-	tab_panel.content_margin_left = 28
-	tab_panel.content_margin_right = 28
-	tab_panel.content_margin_top = 24
-	tab_panel.content_margin_bottom = 20
-	t.set_stylebox("panel", "TabContainer", tab_panel)
-	t.set_color("font_selected_color", "TabContainer", C_GOLD)
+	t.set_stylebox("scroll", "VScrollBar", _box("rolagem", 10, 8, 2))
+	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		t.set_stylebox(state, "VScrollBar", _box("rolagem_barra", 10, 8, 2))
+	t.set_constant("scrollbar_h_separation", "ScrollContainer", 12)
+
+	t.set_stylebox("tab_selected", "TabContainer", _box("aba", 28, 10))
+	t.set_stylebox("tab_unselected", "TabContainer", _box("aba_fechada", 28, 10))
+	t.set_stylebox("tab_hovered", "TabContainer", _box("aba_fechada", 28, 10))
+	t.set_stylebox("tab_focus", "TabContainer", _box("foco"))
+	# a folha já é o fundo: embaixo das abas só corre um risco de tinta
+	var page := StyleBoxFlat.new()
+	page.draw_center = false
+	page.border_color = C_INK
+	page.border_width_top = PIXEL
+	page.content_margin_left = 8
+	page.content_margin_right = 0
+	page.content_margin_top = 16
+	page.content_margin_bottom = 0
+	t.set_stylebox("panel", "TabContainer", page)
+	t.set_color("font_selected_color", "TabContainer", C_LIGHT)
 	t.set_color("font_unselected_color", "TabContainer", C_MUTED)
+	t.set_color("font_hovered_color", "TabContainer", C_INK)
 	return t
 
 
-## O botão que corre no controle de volume.
-func _knob(color: Color) -> ImageTexture:
-	var img := Image.create(22, 46, false, Image.FORMAT_RGBA8)
-	img.fill(C_BG)
-	img.fill_rect(Rect2i(4, 4, 14, 38), color)
+## Um desenho de art/pergaminho no tamanho da tela.
+func _art(id: String) -> ImageTexture:
+	var img := (load(ART + id + ".png") as Texture2D).get_image()
+	img.resize(img.get_width() * PIXEL, img.get_height() * PIXEL, Image.INTERPOLATE_NEAREST)
 	return ImageTexture.create_from_image(img)
 
 
-func _box(bg: Color, border: Color, width: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(width)
-	s.content_margin_left = 20
-	s.content_margin_right = 20
-	s.content_margin_top = 8
-	s.content_margin_bottom = 8
+## Caixa de qualquer tamanho: os cantos ficam e o meio se repete. corner: pixels do canto.
+func _box(id: String, side := 20.0, tall := 8.0, corner := 4) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = _art(id)
+	s.set_texture_margin_all(corner * PIXEL)
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.content_margin_left = side
+	s.content_margin_right = side
+	s.content_margin_top = tall
+	s.content_margin_bottom = tall
 	return s
 
 
