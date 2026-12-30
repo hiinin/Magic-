@@ -73,10 +73,14 @@ func freeze(time: float) -> void:
 	frozen = maxf(frozen, time)
 	if _ice == null:
 		# um cristal em volta do corpo; o alvo aparece lá dentro
-		_ice = SheetFx.attach(self, &"gelo_prisao", Vector3(0.0, 0.0, 0.12), {bias = 0.55, energy = 0.95, light = 0.4})
+		var look := String(Combat.look(Elements.GELO))
+		_ice = SheetFx.attach(self, StringName(look + "_prisao"), Vector3(0.0, 0.0, 0.12), {bias = 0.55, energy = 0.95, light = 0.4})
 		Sfx.at(&"efeito/congela", _center())
-		SheetFx.play(_world(), &"gelo_cristal_p", _target().global_position + Vector3(0.0, 0.0, 0.2), {bias = 0.7, speed = 1.5})
-		StormSpells.spark(_world(), _center(), Elements.GELO)
+		# três estacas fecham em cima dele
+		var feet := SheetFx.ring(_target().global_position + Vector3(0.0, 0.0, 0.15), 0.4, 0.85, PI / 6.0)
+		SheetFx.stakes(_world(), StringName(look + "_estaca_p"), feet, SheetFx.outward(_target().global_position, feet, 0.0, true),
+				{bias = 0.6, speed = 1.5}, PackedFloat32Array(), 48.0)
+		StormSpells.spark(_world(), _center(), StringName(look))
 
 
 ## Acende o Fogo Verdadeiro: congela sem apagar o fogo. As duas marcas ficam.
@@ -102,8 +106,9 @@ func thaw(burst := true) -> void:
 		_ice.queue_free()
 		_ice = null
 		if burst:
-			SheetFx.play(_world(), &"gelo_explosao_p", _target().global_position, {bias = 0.5})
-			ElementFx.shards(_world(), _center(), Elements.color(Elements.GELO), 14, 5.0)
+			var id := Combat.look(Elements.GELO)
+			SheetFx.play(_world(), &"vapor_geada_p" if id == Elements.VAPOR else &"gelo_explosao_p", _target().global_position, {bias = 0.5})
+			ElementFx.shards(_world(), _center(), Elements.color(id), 14, 5.0)
 			Sfx.at(&"efeito/descongela", _center())
 
 
@@ -283,7 +288,7 @@ func _process(delta: float) -> void:
 			_ticks += 1
 			var hot := true_fire > 0.0
 			_target().take_hit(maxi(1, roundi(burn_stacks * Combat.damage_mult * (TRUE_BURN if hot else 1))), Vector3.ZERO,
-					_center(), Elements.color(Elements.VAPOR if hot else Elements.FOGO), true)
+					_center(), Elements.color(Elements.VAPOR if hot else Combat.look(Elements.FOGO)), true)
 			_spread()
 		if _burn_left <= 0.0:
 			burn_stacks = 0
@@ -316,7 +321,7 @@ func _update_looks(delta: float) -> void:
 	var cold := frozen > 0.0 or chill > 0
 	if target.has_method("set_tint"):
 		if cold:
-			target.set_tint(Elements.color(Elements.GELO), 0.6 if frozen > 0.0 else 0.18 * chill)
+			target.set_tint(Elements.color(Combat.look(Elements.GELO)), 0.6 if frozen > 0.0 else 0.18 * chill)
 			_tinted = true
 		elif _tinted:
 			target.set_tint(Color.WHITE, 0.0)
@@ -346,9 +351,9 @@ func _light_up(size: int) -> void:
 				[&"vapor_chama_m", Vector3(0.02, 1.35, 0.1)], [&"vapor_chama_p", Vector3(0.1, 0.0, 0.4)]]:
 			_flames.append(SheetFx.attach(self, spot[0], spot[1], {bias = 0.75}))
 		return
-	var big: StringName = [&"fogo_chama_p", &"fogo_chama_m", &"fogo_chama_g"][size - 1]
-	_flames.append(SheetFx.attach(self, big, Vector3(-0.08, 0.35, 0.0), {bias = 0.5}))
-	_flames.append(SheetFx.attach(self, &"fogo_chama_p", Vector3(0.2, 0.75, 0.0), {bias = 0.5}))
+	var fire := String(Combat.look(Elements.FOGO)) + "_chama_"
+	_flames.append(SheetFx.attach(self, StringName(fire + ["p", "m", "g"][size - 1]), Vector3(-0.08, 0.35, 0.0), {bias = 0.5}))
+	_flames.append(SheetFx.attach(self, StringName(fire + "p"), Vector3(0.2, 0.75, 0.0), {bias = 0.5}))
 
 
 func _target() -> Node3D:

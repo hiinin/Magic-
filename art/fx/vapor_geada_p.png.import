@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c1vytm8t10bus"
-path="res://.godot/imported/vapor_cristal_m.png-aa16dffd93e3ac018b5a81d5ec24240b.ctex"
+uid="uid://ckybcpt5dhapp"
+path="res://.godot/imported/vapor_geada_p.png-19e58ff53abf669dd82fd664580d864f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/vapor_cristal_m.png"
-dest_files=["res://.godot/imported/vapor_cristal_m.png-aa16dffd93e3ac018b5a81d5ec24240b.ctex"]
+source_file="res://art/fx/vapor_geada_p.png"
+dest_files=["res://.godot/imported/vapor_geada_p.png-19e58ff53abf669dd82fd664580d864f.ctex"]
 
 [params]
 

@@ -127,16 +127,28 @@ Cada golpe tem duas melhorias e você escolhe uma.
 | *ou* | **Juízo Final**: acaba num raio gigante | **Lago de Lava**: a cratera ferve por 6 s | **Segundo Inverno**: congela e quebra outra vez |
 | Ápice | **Fúria Elétrica**: golpe em quem está em choque adianta as recargas | **Supernova**: queimadura no máximo explode | **Era Glacial**: 2 marcas congelam; congelado toma o dobro |
 
+### O que é sólido aponta para o golpe
+
+Estaca, lança, cristal: tudo que é sólido nasce **em diagonal, com a ponta na direção em que a
+magia vai**, nunca em pé. Em pé parecia enfeite; apontado, parece que fere. O disco da
+Tormenta não tem ponta: voa deitado.
+
+- Nas **linhas** (Estacas, Estacas em Leque), todas seguem a mira.
+- Nos **anéis** (Nova Verdadeira, Estátua de Gelo, Zero Absoluto), saem do centro para fora.
+- Nas que **prendem** (Queima Gelada, Jaula Elétrica), as pontas viram para dentro.
+
+No código é `SheetFx.stakes(...)`, com a direção de cada ponta. As folhas são as `*_estaca*`.
+
 ## As fusões
 
 Juntar dois elementos troca todos os golpes:
 
 | | **Plasma** (raio + fogo) | **Fogo Verdadeiro** (fogo + gelo) | **Tormenta Glacial** (gelo + raio) |
 |---|---|---|---|
-| Ataque | **Esfera de Plasma**: explode e solta arcos em 2 vizinhos | **Chama Verdadeira**: jato em cone que sai fogo e chega gelo | **Disco Glacial**: atravessa todos, vai e volta |
+| Ataque | **Esfera de Plasma**: explode e solta arcos em 2 vizinhos | **Chama Verdadeira**: jato em cone de fogo roxo, que queima e congela | **Disco Glacial**: atravessa todos, vai e volta |
 | Reação automática | Sobrecarga: explosão em área | **Queima Gelada**: congela e queima junto | Supercondução: arcos para os vizinhos |
 | R | Feixe de Plasma que segue a mira | Pira Verdadeira: prende, queima e estilhaça | Vórtice Glacial que avança |
-| Dash (com o ataque) | chamas de plasma ligadas por um fio | chamas frias que queimam e esfriam | cristais eletrificados |
+| Dash (com o ataque) | chamas de plasma ligadas por um fio | chamas roxas que queimam e esfriam | cristais eletrificados |
 | Dupla 1 | **Reação em Cadeia**: salta para mais 4 | **Gelo que Não Derrete**: +1,5 s preso | **Discos Gêmeos**: dois por ataque, 70% cada |
 | *ou* | **Poça Instável**: a Sobrecarga deixa uma poça | **Contágio Verdadeiro**: passa para 2 vizinhos | **Disco Serra**: para na ponta e fica cortando |
 | Dupla 2 | **Feixe Solar**: 40% mais largo, +1 s | **Três Piras**: uma menor de cada lado | **Vórtices Gêmeos**: dois, em V |
@@ -147,8 +159,9 @@ As melhorias de dash dos dois elementos continuam valendo na fusão.
 
 ### Fogo Verdadeiro
 
-É a fusão que era o Vapor (no código ela ainda se chama `vapor`). A chama não esfria em
-fumaça, esfria em gelo: casca azul, miolo quente e pontas de cristal.
+É a fusão que era o Vapor (no código ela ainda se chama `vapor`). Ela é **roxa**: beirada
+azul-escura, corpo violeta e miolo rosa-claro. A chama não esfria em fumaça, esfria em gelo,
+e os cristais dela são roxos também.
 
 Fogo em quem está frio, ou gelo em quem queima, acende o Fogo Verdadeiro: por 1,6 s o alvo
 fica **preso no gelo e queimando ao mesmo tempo**, com a queimadura 3 vezes mais forte.
@@ -174,15 +187,17 @@ só visual: a velocidade não muda por causa dele.
 
 ![Os sete magos, de frente e de costas](imagens/magos_elementos.png)
 
-| Mago | Aparência | Andar |
-|---|---|---|
-| **Velho Errante** (sem elemento) | chapelão, barba, corcunda e mochila | manca, com o cajado de bengala |
-| **Tempestuoso** (raio) | cabelo espetado e cachecol | corre inclinado, cajado para trás |
-| **Piromante** (fogo) | largo, elmo de chifres, cabeça em chamas | pisa forte e levanta brasas |
-| **Criomante** (gelo) | coroa de gelo e vestido até o chão | patina de um lado para o outro |
-| **Mago de Plasma** | um olho só, reator no peito, trapos | possuído, aos trancos, arrastando os cajados |
-| **Mago do Fogo Verdadeiro** | uma chama azul numa coroa de gelo no lugar da cabeça, barra do hábito congelada | em procissão; um pé deixa geada, o outro brasa |
-| **Mago da Tormenta** | chifres de gelo e capa rasgada | voa em cima de um ciclone |
+| Mago | Aparência | Andar | O que deixa para trás |
+|---|---|---|---|
+| **Velho Errante** (sem elemento) | chapelão de ponta caída, barba até o cinto, manto azul de barra dourada, mochila e lanterna | manca, com o cajado de bengala | pegadas de barro (a do pé ruim, arrastada) e o furo da bengala |
+| **Tempestuoso** (raio) | cabelo amarelo em pétalas, jaqueta roxa com um raio no peito, calça bufante | corre inclinado, cajado para trás | raiozinhos no ar e um fio elétrico de um passo ao outro |
+| **Piromante** (fogo) | largo, elmo de chifres, cabeça em chamas, barba de ouro e um **rabo** que termina em fogo | pisa forte e balança o rabo | pegadas em chamas, que esfriam até virar queimado |
+| **Criomante** (gelo) | coroa de gelo, cabelo branco, mangas largas e um vestido que arrasta uma cauda | **não anda: desliza**, inclinado para trás quando para | uma fita de gelo que derrete aos poucos |
+| **Mago de Plasma** | capuz torto metade roxo, metade vermelho, um olho só, reator no peito e anéis de ouro | possuído, aos trancos, arrastando os cajados | um pé queima, o outro solta raios |
+| **Mago do Fogo Verdadeiro** | todo roxo: uma labareda violeta no lugar da cabeça e dois cajados acesos | em procissão | pegadas de fogo roxo |
+| **Mago da Tormenta** | chapéu azul, chifres de gelo e asas de dragão | voa em cima de um ciclone | uma lufada com neve e faíscas |
+
+Os rastros são só enfeite: não ferem ninguém.
 
 ![Andares](imagens/magos_andares.gif)
 
@@ -198,8 +213,20 @@ só visual: a velocidade não muda por causa dele.
 
 ![Golpes](imagens/magos_golpes.gif)
 
-Onde mexer: `GESTURES` e `WINDUP` em `element_caster.gd`, `STRIKES` em
-`mage_model.gd`, os andares em `mage_gaits.gd` e os corpos em `mage_outfits.gd`.
+Onde mexer: `GESTURES` e `WINDUP` em `element_caster.gd`, `STRIKES` em `mage_model.gd`, os
+andares em `mage_gaits.gd`, os rastros em `mage_tracks.gd` e os corpos em
+`entities/player/outfits/`, um arquivo por mago.
+
+### A telinha
+
+Nas duas árvores o mago aparece de corpo inteiro numa telinha: ele em cima de um **pedestal do
+elemento dele**, com um círculo mágico de sete pontas atrás. No retrato da barra é a mesma
+cena, só com o busto. Ele balança devagar, de frente, em vez de ficar rodando.
+
+![Os sete magos na telinha](imagens/magos_telinha.png)
+
+De perto as proporções são outras (`tall`, no `mage_model.gd`): pernas mais longas, cabeça
+menor. O pedestal fica em `mage_dais.gd` e a câmera, em `mage_view.gd`.
 
 ## Demonstrações (gravadas do jogo)
 

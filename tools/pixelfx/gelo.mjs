@@ -86,89 +86,6 @@ function mist(K, p, t, { count, seed, from, life, reach, size, C, alpha = 0.3, s
 }
 
 /**
- * Maço de prismas que brota do chão, fica e estilhaça. Quadros: brota [0, hold), fica [hold, hold+loopN),
- * estilhaça o resto; o jogo repete o trecho do meio pelo tempo que quiser. h: altura do maior, em pixels.
- * zap: raios correm entre as pontas (Tormenta).
- */
-export function crystals({ core: K, ice: I, bolt: L }, { palette, h = 36, seed = 3, zap = false }) {
-  const { Rng, fit, clamp, ease, rng, WHITE } = K;
-  const GROW = 0.2, HOLD = 0.6, BREAK = 0.6, D = GROW + HOLD + BREAK, W = Math.ceil(h * 0.72 + 12);
-  return {
-    ...box(W, W, Math.ceil(h * 1.2 + 10), Math.ceil(h * 0.26 + 10)), duration: D, loop: false, hold: [GROW, GROW + HOLD],
-    create() {
-      const C = fit(palette, 8), R = new Rng(seed), floor = () => 6, panes = new I.Panes({ ground: floor });
-      // [lado, fundo, altura, largura, inclinação, atraso, tons a menos]: o maior no meio, os outros abrem como leque
-      const SPOTS = [[-0.17, -0.1, 0.72, 0.2, -0.2, 0.03, 1], [0.2, -0.1, 0.62, 0.19, 0.26, 0.04, 1], [0.01, 0, 1, 0.27, 0.05, 0, 0],
-        [-0.27, 0.05, 0.46, 0.18, -0.4, 0.05, 0], [0.28, 0.06, 0.5, 0.18, 0.42, 0.055, 0], [-0.08, 0.1, 0.36, 0.17, -0.16, 0.07, 0], [0.12, 0.12, 0.26, 0.14, 0.14, 0.08, 0]];
-      const T = SPOTS.map(([x, y, k, w, lean, d, dim]) => ({ x: x * h * R.range(0.92, 1.08), y: y * h, h: h * k * R.range(0.92, 1.06), w: Math.max(4.4, h * w * R.range(0.94, 1.1)), lean: lean * h * k * R.range(0.85, 1.15), d, dim, cut: R.range(0.6, 0.72) }));
-      const tips = T.map((q) => [q.x + q.lean, q.y - q.h]);
-      let t = 0, broke = false;
-      return {
-        update(dt) {
-          t += dt;
-          if (!broke && t >= GROW + HOLD) {
-            broke = true;
-            // cada prisma racha em lascas grandes: poucas, claras, que tombam
-            for (const q of T) {
-              const a = q.w / 2, body = [[-a * 0.75, 0], [a * 0.75, 0], [q.lean * q.cut + a, -q.h * q.cut], [q.lean, -q.h], [q.lean * q.cut - a, -q.h * q.cut]];
-              let parts = [body];
-              for (const v of h > 30 ? [0.36, 0.7] : [0.5]) parts = parts.flatMap((poly) => I.splitPoly(poly, q.lean * v, -q.h * v, R.range(-0.6, 0.6)));
-              for (const part of parts) {
-                const m = I.centroid(part);
-                panes.add({ pts: part.map(([x, y]) => [x - m.x, y - m.y]), x: q.x + m.x, y: q.y + m.y, vx: (q.x + m.x) * R.range(1.6, 3.6) + R.range(-18, 18), vy: -R.range(30, 105), va: R.range(-7, 7), vf: R.range(-7, 7), f: R.range(-0.4, 0.4), g: 0.62, drag: 0.8, bounce: 0.25, lit: R.range(0.7, 1), life: R.range(0.3, 0.5) });
-              }
-            }
-          }
-          panes.update(dt);
-          I.endBy(t, D, panes);
-        },
-        draw(p) {
-          const up = GROW + HOLD, gone = clamp((t - up) / 0.3);
-          // geada no pé: pétalas finas abertas no chão
-          const g = ease.outCubic(clamp(t / 0.16)) * (1 - gone);
-          if (g > 0) for (let i = 0; i < 9; i++) {
-            const q = rng(seed, 40, i), a = (i / 9) * Math.PI * 2 + q.range(-0.2, 0.2), l = h * q.range(0.36, 0.56) * g, x = Math.cos(a) * l, y = 2 + Math.sin(a) * l * FLOOR * 0.62;
-            p.line(0, 2, x, y, (u) => (u > 0.7 ? C[6] : C[4]), (u) => 0.95 - 0.35 * u);
-            for (const s of [-0.5, 0.5]) p.line(x * 0.55, 2 + (y - 2) * 0.55, x * 0.55 + Math.cos(a + s) * l * 0.28, 2 + (y - 2) * 0.55 + Math.sin(a + s) * l * 0.28 * FLOOR * 0.62, C[5], 0.7);
-          }
-          mist(K, p, t, { count: 9, seed: seed + 5, from: 0.02, life: 0.5, reach: h * 0.62, size: h * 0.2 + 2, C, alpha: 0.26 });
-          if (t < up) {
-            const run = (t - GROW) / HOLD;
-            for (const q of T) {
-              const k = ease.outBack(clamp((t - q.d) / (GROW - 0.08)), 1.5);
-              if (k <= 0.02) continue;
-              prism(K, p, q.x, q.y, q.x + q.lean * k, q.y - q.h * k, q.w * Math.min(1, 0.5 + 0.5 * k), C, { glow: 0.9 * clamp(1 - (t - q.d) / 0.12), glint: run > 0 ? run * 1.7 - 0.3 - q.d * 3 : -1, dim: q.dim, cut: q.cut });
-            }
-            // uma ponta de cada vez cintila
-            if (run >= 0) {
-              const i = Math.floor(run * 4) % tips.length, u = (run * 4) % 1, order = [2, 4, 0, 3];
-              if (u < 0.7) twinkle(p, ...tips[order[i % 4]], u < 0.2 || u > 0.5 ? 1 : 3, C[6], WHITE);
-            }
-            p.glow(0, -h * 0.4, h * 0.85, C[4], 0.2 + 0.3 * clamp(1 - t / GROW));
-            if (zap) {
-              const g2 = rng(seed, 5, Math.floor(t * 20 + 1e-4));
-              for (let i = 0; i < 2; i++) {
-                const a = T[g2.int(0, T.length - 1)], b = T[g2.int(0, T.length - 1)], u = g2.range(0.4, 0.95), v = g2.range(0.3, 0.9);
-                L.crackle(p, L.zigzag(g2, a.x + a.lean * u, a.y - a.h * u, b.x + b.lean * v + g2.range(-3, 3), b.y - b.h * v, 0.35, 0.3), g2.range(0.5, 0.9), C, 0.3);
-              }
-            }
-          } else {
-            const u = (t - up) / 0.12;
-            if (u < 1) (p.glow(0, -h * 0.45, h * (0.8 + u * 0.4), WHITE, 0.4 * (1 - u)), p.glow(0, -h * 0.4, h * 1.1, C[5], 0.5 * (1 - u)));
-          }
-          panes.draw(p, C);
-          dust(K, p, t, { count: Math.round(16 + h * 0.6), seed: seed + 9, from: up, life: 0.58, C, rise: h * 0.25, fall: h * 0.7, place: (q, k) => {
-            const a = q.range(-1, 1), v = q.next();
-            return [a * h * (0.22 + 0.62 * Math.sqrt(k)), -v * h * 0.95];
-          } });
-          mist(K, p, t, { count: 10, seed: seed + 7, from: up, life: 0.5, reach: h * 0.8, size: h * 0.26 + 2, C, alpha: 0.32 });
-        },
-      };
-    },
-  };
-}
-
-/**
  * Flor de geada: um floco de seis braços se abre deitado no chão, acende e vira pó. r: raio em pixels.
  * arcs: raios entre as pontas (Tormenta).
  */
@@ -364,6 +281,98 @@ export function prison({ core: K }, { palette, h = 40, seed = 3 }) {
         p.each(x - w, 1 - w * 0.5, x + w, 1 + w * 0.5, (px, py, sx, sy) => { const u = ((px - x) / w) ** 2 + ((py - 1) / (w * 0.5)) ** 2; if (u < 1) p.blendPx(sx, sy, C[6], al * (1 - u)); });
       }
       p.glow(0, -h * 0.45, h * 0.75, C[4], 0.2);
+    },
+  };
+}
+
+/**
+ * Feixe de prismas deitado, com a ponta para a direita: [ao longo, de lado, ângulo, comprimento, largura, atraso,
+ * tons a menos]. Os do fundo primeiro; o maior sai reto e os outros abrem em volta dele, como espinhos.
+ */
+const SPEARS = [[0, -0.05, -0.3, 0.68, 0.17, 0.025, 1], [0.01, 0.06, 0.27, 0.6, 0.17, 0.035, 1], [-0.05, 0, 0.02, 1.05, 0.23, 0, 0],
+  [0.02, -0.05, -0.6, 0.36, 0.15, 0.05, 0], [0.03, 0.06, 0.52, 0.34, 0.15, 0.055, 0]];
+
+/** Os prismas do feixe para um comprimento, com a variação da semente. */
+export function spears(R, len) {
+  return SPEARS.map(([x, y, a, k, w, d, dim]) => {
+    const turn = a + R.range(-0.07, 0.07), l = len * k * R.range(0.92, 1.05);
+    return { x: x * len, y: y * len, ux: Math.cos(turn), uy: Math.sin(turn), l, w: Math.max(4.2, len * w * R.range(0.94, 1.08)), d, dim, cut: R.range(0.58, 0.7) };
+  });
+}
+
+/**
+ * Estaca: o feixe brota do chão na direção do golpe, fica cravado e estilhaça para a frente. No jogo a folha gira
+ * para a direção (em diagonal, saindo do chão), então aqui nada cai nem sobe: tudo anda no sentido da ponta.
+ * Mesmos trechos dos cristais (brota, fica, quebra). len: comprimento em pixels. zap: raios entre as pontas (Tormenta).
+ */
+export function stake({ core: K, ice: I, bolt: L }, { palette, len = 38, seed = 3, zap = false }) {
+  const { Rng, fit, clamp, ease, rng, WHITE } = K, GROW = 0.2, HOLD = 0.6, BREAK = 0.5, D = GROW + HOLD + BREAK, S = Math.ceil(len * 0.62 + 10);
+  return {
+    ...box(Math.ceil(len * 0.4 + 10), Math.ceil(len * 1.75 + 14), S, S), duration: D, loop: false, hold: [GROW, GROW + HOLD],
+    create() {
+      const C = fit(palette, 8), R = new Rng(seed), panes = new I.Panes({ ground: () => 1e6 }), T = spears(R, len), up = GROW + HOLD;
+      let t = 0, broke = false;
+      return {
+        update(dt) {
+          t += dt;
+          if (!broke && t >= up) {
+            broke = true;
+            // cada prisma racha em lascas que seguem em frente, na direção do golpe
+            for (const q of T) {
+              const a = q.w / 2, at = (u, s) => [q.ux * q.l * u - q.uy * s, q.uy * q.l * u + q.ux * s], body = [at(0, -a * 0.75), at(0, a * 0.75), at(q.cut, a), at(1, 0), at(q.cut, -a)];
+              let parts = [body];
+              for (const v of len > 30 ? [0.34, 0.68] : [0.5]) parts = parts.flatMap((poly) => I.splitPoly(poly, ...at(v, 0), Math.PI / 2 + R.range(-0.6, 0.6)));
+              for (const part of parts) {
+                const m = I.centroid(part), far = clamp(m.x / len);
+                panes.add({ pts: part.map(([x, y]) => [x - m.x, y - m.y]), x: q.x + m.x, y: q.y + m.y, vx: len * R.range(1.4, 3) * (0.5 + 0.8 * far), vy: (q.uy * R.range(0.8, 1.8) + R.range(-0.5, 0.5)) * len, va: R.range(-8, 8), vf: R.range(-7, 7), f: R.range(-0.4, 0.4), g: 0, drag: 2.4, bounce: 0, lit: R.range(0.7, 1), life: R.range(0.24, 0.44) });
+              }
+            }
+          }
+          panes.update(dt);
+          I.endBy(t, D, panes);
+        },
+        draw(p) {
+          if (t < up) {
+            const run = (t - GROW) / HOLD;
+            // o pé: lascas curtas que se abrem para a frente em volta do buraco
+            const open = ease.outCubic(clamp(t / 0.14));
+            for (let i = 0; i < 7; i++) {
+              const q = rng(seed, 40, i), a = (i / 6 - 0.5) * 2.7 + q.range(-0.15, 0.15), l = len * q.range(0.16, 0.27) * open + 1;
+              p.line(Math.cos(a) * 2, Math.sin(a) * 3, Math.cos(a) * l, Math.sin(a) * l, (u) => (u > 0.6 ? C[7] : C[4]), (u) => 1.1 - 0.4 * u);
+            }
+            for (const q of T) {
+              const k = ease.outBack(clamp((t - q.d) / (GROW - 0.08)), 1.7);
+              if (k <= 0.02) continue;
+              prism(K, p, q.x, q.y, q.x + q.ux * q.l * k, q.y + q.uy * q.l * k, q.w * Math.min(1, 0.55 + 0.45 * k), C, { glow: 0.9 * clamp(1 - (t - q.d) / 0.12), glint: run > 0 ? run * 1.7 - 0.3 - q.d * 3 : -1, dim: q.dim, cut: q.cut, clear: 0.12 });
+            }
+            // riscos do arranco, enquanto brota
+            if (t < GROW) for (let i = 0; i < 6; i++) {
+              const q = rng(seed, 60, i), k = clamp((t - q.range(0, 0.05)) / 0.14), y = q.range(-0.26, 0.26) * len, x = len * (0.2 + 1.1 * k);
+              if (k > 0 && k < 1) p.line(x - len * 0.24 * (1 - k), y, x, y, WHITE, 1.3 - k);
+            }
+            if (run >= 0) {
+              const i = Math.floor(run * 4) % T.length, u = (run * 4) % 1, q = T[[2, 0, 1, 3][i % 4]];
+              if (u < 0.7) twinkle(p, q.x + q.ux * q.l, q.y + q.uy * q.l, u < 0.2 || u > 0.5 ? 1 : 3, C[6], WHITE);
+            }
+            p.glow(len * 0.45, 0, len * 0.7, C[4], 0.2 + 0.3 * clamp(1 - t / GROW));
+            if (zap) {
+              const g = rng(seed, 5, Math.floor(t * 20 + 1e-4)), tip = (q, u) => [q.x + q.ux * q.l * u, q.y + q.uy * q.l * u];
+              for (let i = 0; i < 2; i++) L.crackle(p, L.zigzag(g, ...tip(T[g.int(0, T.length - 1)], g.range(0.4, 1)), ...tip(T[g.int(0, T.length - 1)], g.range(0.3, 0.95)), 0.35, 0.3), g.range(0.5, 0.9), C, 0.3);
+            }
+          } else {
+            const u = (t - up) / 0.12;
+            if (u < 1) (p.glow(len * 0.5, 0, len * (0.7 + u * 0.4), WHITE, 0.4 * (1 - u)), p.glow(len * 0.5, 0, len, C[5], 0.5 * (1 - u)));
+          }
+          panes.draw(p, C);
+          // pó de diamante levado para a frente
+          for (let i = 0; i < Math.round(14 + len * 0.5); i++) {
+            const q = rng(seed + 9, i), age = t - up - q.range(0, 0.06), life = 0.46 * q.range(0.6, 1), k = age / life;
+            if (k < 0 || k > 1 || Math.sin(age * q.range(22, 40) + q.range(0, 6)) < -0.2) continue;
+            const x = len * (q.range(0, 1) + q.range(0.3, 0.7) * Math.sqrt(k)), y = len * q.range(-0.34, 0.34) * (0.5 + 0.8 * k);
+            p.dot(x, y, k < 0.45 ? WHITE : k < 0.75 ? C[6] : C[5], clamp(1.7 - k * 1.5));
+          }
+        },
+      };
     },
   };
 }

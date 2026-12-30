@@ -17,6 +17,7 @@ extends MultiMeshInstance3D
 ##   version    qual versão do desenho (padrão: sorteada)
 ##   flip       espelha (padrão: sorteado; projéteis e jatos nunca)
 ##   direction  gira o desenho para esta direção do mundo
+##   aims       em `many`: a direção de cada ponto (as estacas; ver slant)
 ##   reach      com direction: o comprimento acompanha o chão (alcance exato)
 ##   stand      1 = em pé no chão (padrão), 0 = solto no ar, -1 = deitado
 ##   bias       quanto vem para a frente, em unidades (cobre o que está perto)
@@ -29,6 +30,7 @@ extends MultiMeshInstance3D
 const SHADER := preload("res://shaders/fx_sheet.gdshader")
 const PPU := 24.0          # pixels de jogo por unidade (o mesmo que pixel_ppu)
 const FLOOR := 0.766       # quanto o chão encolhe na vertical da tela
+const LIFT := 34.0         # graus que a ponta de uma estaca levanta do chão
 
 var speed := 1.0
 var spin := 0.0
@@ -64,6 +66,38 @@ static func many(parent: Node, sheet: StringName, points: PackedVector3Array, op
 	parent.add_child(fx)
 	fx.global_position = center
 	return fx
+
+
+## Estacas: o que é sólido sai do chão em DIAGONAL, com a ponta para onde o golpe vai, nunca em
+## pé. `aims` = a direção no chão de cada ponto (uma só vale para todos); `lift` = quantos graus
+## a ponta levanta. O ponto fica no meio da estaca: é ali que ela acerta.
+static func stakes(parent: Node, sheet: StringName, points: PackedVector3Array, aims: PackedVector3Array,
+		options := {}, delays := PackedFloat32Array(), lift := LIFT) -> SheetFx:
+	var feet := PackedVector3Array()
+	var tips := PackedVector3Array()
+	for i in points.size():
+		var tip := slant(aims[i % aims.size()], lift)
+		tips.append(tip)
+		feet.append(points[i] - Vector3(tip.x, 0.0, tip.z) * size_of(sheet) * 0.45)
+	return many(parent, sheet, feet, {aims = tips, reach = true, center = points[0], energy = 1.25}.merged(options, true), delays)
+
+
+## A direção `dir` do chão levantada em diagonal. Quem vem para a câmera levanta menos: de
+## frente para ela a estaca viraria um toco.
+static func slant(dir: Vector3, lift := LIFT) -> Vector3:
+	var flat := Vector3(dir.x, 0.0, dir.z).normalized()
+	var up := deg_to_rad(lerpf(lift, lift * 0.3, clampf(flat.z, 0.0, 1.0)))
+	return flat * cos(up) + Vector3.UP * sin(up)
+
+
+## A direção de cada ponto para longe de `center` (`turn` radianos para o lado; com `inward`,
+## para dentro).
+static func outward(center: Vector3, points: PackedVector3Array, turn := 0.0, inward := false) -> PackedVector3Array:
+	var aims := PackedVector3Array()
+	for p in points:
+		var d := Vector3(p.x - center.x, 0.0, p.z - center.z).normalized().rotated(Vector3.UP, turn)
+		aims.append(-d if inward else d)
+	return aims
 
 
 ## Explosão de qualquer raio: a maior folha da família que cabe e, se sobrar
@@ -174,7 +208,8 @@ func _setup(sheet: StringName, points: PackedVector3Array, delays: PackedFloat32
 	var hold: Vector2i = info["hold"]
 	var fps: float = info["fps"]
 	var is_loop: bool = info["loop"]
-	var oriented: bool = o.has("direction")
+	var aims: PackedVector3Array = o.get("aims", PackedVector3Array())
+	var oriented: bool = o.has("direction") or not aims.is_empty()
 	var time: float = o.get("time", 0.0)
 	name = String(sheet).to_pascal_case()
 	speed = o.get("speed", 1.0)
@@ -198,7 +233,8 @@ func _setup(sheet: StringName, points: PackedVector3Array, delays: PackedFloat32
 			_mat.set_shader_parameter(key, o[key])
 	_mat.set_shader_parameter("along", oriented)
 	if oriented:
-		_mat.set_shader_parameter("direction", o["direction"])
+		_mat.set_shader_parameter("direction", o.get("direction", Vector3.RIGHT))
+		_mat.set_shader_parameter("aimed", not aims.is_empty())
 		_mat.set_shader_parameter("ground_length", o.get("reach", false))
 	material_override = _mat
 	sorting_offset = o.get("bias", 0.0)
@@ -225,7 +261,11 @@ func _setup(sheet: StringName, points: PackedVector3Array, delays: PackedFloat32
 			wait = -randf() * 2.0  # chamas vizinhas não piscam juntas
 		var version: int = o.get("version", randi())
 		var flip: bool = o.get("flip", not oriented and randf() < 0.5)
-		multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, points[k] - center))
+		var turn := Basis.IDENTITY
+		if k < aims.size():  # o shader lê a direção da cópia no eixo x dela
+			var side := aims[k].cross(Vector3.UP).normalized()
+			turn = Basis(aims[k], side.cross(aims[k]), side)
+		multimesh.set_instance_transform(i, Transform3D(turn, points[k] - center))
 		multimesh.set_instance_custom_data(i,
 				Color(wait, version % int(info["versions"]), 1.0 if flip else 0.0, extra))
 	# o shader espalha os cantos do quadro: sem folga, o nó some perto da borda

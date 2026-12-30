@@ -23,7 +23,7 @@ O Meteoro e o Zero Absoluto têm um segundo vácuo, colado no impacto.
 | `ataque`, `acerto`, `estouro` | O tiro de cada mago, quando acerta e quando explode |
 | `magia` | Os 18 poderes e as pontas da Ascensão e das fusões, com queda, estouro e fim separados quando precisa |
 | `zona`, `efeito` | O chão que queima, congela ou dá choque; as marcas e as reações |
-| `passos`, `parado`, `dash` | Um de cada para os sete magos |
+| `passos`, `parado`, `dash` | Um de cada para os sete magos. O passo do gelo é um só, contínuo: a lâmina deslizando |
 | `corpo`, `transforma` | Os gestos de magia e a troca de elemento |
 | `npc`, `boneco` | Martelo, casaco, dados, vozes; o boneco levando golpe |
 | `ui` | Menus, árvores, a estrela que acende, o aviso de habilidade pronta, a mana que falta e a mana cheia |
@@ -37,7 +37,7 @@ O Meteoro e o Zero Absoluto têm um segundo vácuo, colado no impacto.
 
 Ponha o seu arquivo `.wav` no lugar do que está em `audio/`, com o mesmo nome.
 Os números no fim (`_1`, `_2`) são versões que se alternam: pode ter quantas quiser.
-Os contínuos (`ambiente`, `parado`, `zona`, tochas) precisam emendar o fim no começo.
+Os contínuos (`ambiente`, `parado`, `zona`, tochas, `passos/gelo`) precisam emendar o fim no começo.
 
 Para mudar a receita em vez do arquivo, mexa em `tools/sons/receitas_*.mjs` e rode:
 

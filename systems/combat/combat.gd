@@ -33,6 +33,13 @@ static func on(star: StringName) -> bool:
 	return stars.has(star)
 
 
+## De que cor é este elemento na mão do mago de agora: com o Fogo Verdadeiro, o fogo e o gelo
+## que ele deixa nos alvos e no dash são roxos.
+static func look(element: StringName) -> StringName:
+	var true_fire := on(&"vapor/ataque") and (element == Elements.FOGO or element == Elements.GELO)
+	return Elements.VAPOR if true_fire else element
+
+
 static func flat_distance(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
@@ -75,7 +82,7 @@ static func hit(target: Node3D, damage: float, element: StringName, dir: Vector3
 	if mark and element != &"" and fusion != &"":
 		reacted = st.try_reaction(element)
 	var total := maxi(1, roundi(amount))
-	var col := Elements.color(element if element != &"" else &"mana", "core")
+	var col := Elements.color(look(element) if element != &"" else &"mana", "core")
 	target.take_hit(total, dir, target.global_position + Vector3.UP * 0.8, col, soft)
 	if mark and element != &"" and not reacted:
 		st.apply(element)
@@ -110,6 +117,11 @@ static func wave(node: Node, pos: Vector3, radius: float, time: float, on_hit: C
 static func away(pos: Vector3, target: Node3D) -> Vector3:
 	var d := target.global_position - pos
 	return Vector3(d.x, 0.0, d.z).normalized()
+
+
+## Direção no chão de um ponto ao outro.
+static func flat_dir(from: Vector3, to: Vector3) -> Vector3:
+	return Vector3(to.x - from.x, 0.0, to.z - from.z).normalized()
 
 
 ## Até onde dá para ir de `from` na direção `dir` antes de bater numa parede

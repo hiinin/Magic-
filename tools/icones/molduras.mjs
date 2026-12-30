@@ -14,7 +14,7 @@ const THEMES = {
   raio: { iron: [0x1e0e36, 0x361a5c, 0x5c3096, 0x9a62d4], gem: [GOLD[2], GOLD[3], GOLD[5]] },
   gelo: { iron: [0x101a3e, 0x1c2e62, 0x32569a, 0x66a0d8], gem: [ICE[2], ICE[4], ICE[6]] },
   plasma: { iron: [0x280a30, 0x48124c, 0x862a74, 0xc85c9c], gem: [PLASMA[3], PLASMA[5], PLASMA[7]] },
-  vapor: { iron: [0x141440, 0x232468, 0x3c4aa4, 0x7a8ce0], gem: [TRUE[2], TRUE[3], ICE[6]] },
+  vapor: { iron: [0x1a1046, 0x30207a, 0x5638b4, 0x9a74ea], gem: [TRUE[3], TRUE[5], TRUE[7]] },
   tormenta: { iron: [0x0c2034, 0x143a50, 0x226c78, 0x54b8ac], gem: [STORM[2], STORM[4], STORM[6]] },
   vazia: { iron: [0x18121e, 0x261c30, 0x3a2e46, 0x544662], gem: null, top() {} },
 };

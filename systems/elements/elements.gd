@@ -34,7 +34,7 @@ const COLORS := {
 	FOGO: {core = Color("ffe9a0"), main = Color("ff6a22"), dark = Color("a5140c")},
 	GELO: {core = Color("f0fdff"), main = Color("6fd0ff"), dark = Color("1f49b8")},
 	PLASMA: {core = Color("fff0e0"), main = Color("ff7a3c"), dark = Color("a81e8c")},
-	VAPOR: {core = Color("ffe9b8"), main = Color("5f9dff"), dark = Color("ff6a1e")},
+	VAPOR: {core = Color("fcd5ff"), main = Color("a857fa"), dark = Color("3a2ec4")},
 	TORMENTA: {core = Color("eafffb"), main = Color("4ae0c8"), dark = Color("145a86")},
 	&"mana": {core = Color("e0f6ff"), main = Color("9ee6ff"), dark = Color("2138a8")},
 }
@@ -148,12 +148,12 @@ const FUSIONS := {
 			{id = &"tesoura", name = "Tesoura de Plasma", key = "Feixe", from = [&"r"], rival = &"solar", text = "Saem dois Feixes, abertos em V, com 65% do dano cada."},
 			{id = &"reator", name = "Reator Aberto", key = "Ápice", from = [&"cadeia", &"poca", &"solar", &"tesoura"], text = "Toda habilidade que você usa também explode em plasma em volta de você."}]},
 	VAPOR: {elements = [FOGO, GELO],
-		attack = {name = "Chama Verdadeira", text = "Um jato contínuo que sai fogo e chega gelo: queima e esfria sem parar. O dash deixa chamas frias."},
+		attack = {name = "Chama Verdadeira", text = "Um jato contínuo de chamas roxas, que queima e congela ao mesmo tempo. O dash deixa chamas roxas no chão."},
 		reaction = {name = "Queima Gelada", text = "Fogo em quem está frio (ou gelo em quem queima) deixa o alvo congelado E pegando fogo, queimando 3 vezes mais."},
 		skills = {
-			FOGO: {name = "Nova Verdadeira", text = "Um anel de chamas de duas cores congela e queima todos em volta e deixa o chão aceso."},
-			GELO: {name = "Estacas em Chamas", text = "Estacas de gelo brotam em linha já pegando fogo, queimam quem está perto e estouram."}},
-		skill = {name = "Pira Verdadeira", text = "Uma coluna de fogo sobe na mira, cercada de outras menores. Congela, queima e estilhaça no fim."},
+			FOGO: {name = "Nova Verdadeira", text = "Um anel de chamas roxas congela e queima todos em volta e deixa o chão aceso."},
+			GELO: {name = "Estacas em Chamas", text = "Estacas de gelo brotam em linha já em chamas roxas, queimam quem está perto e estouram."}},
+		skill = {name = "Pira Verdadeira", text = "Uma coluna de fogo roxo sobe na mira, cercada de outras menores. Congela, queima e estilhaça no fim."},
 		more = [
 			{id = &"eterno", name = "Gelo que Não Derrete", key = "Reação", from = [&"reacao"], rival = &"contagio", text = "O Fogo Verdadeiro prende o alvo no gelo por mais 1,5 segundo."},
 			{id = &"contagio", name = "Contágio Verdadeiro", key = "Reação", from = [&"reacao"], rival = &"eterno", text = "Quem está em Fogo Verdadeiro passa a chama para até 2 vizinhos."},

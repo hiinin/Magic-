@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://rbl5o627u8dn"
-path="res://.godot/imported/gelo_cristal_p.png-f69b67d29584ee25272520ad08fe14cd.ctex"
+uid="uid://bnvuwrptchlr2"
+path="res://.godot/imported/gelo_estaca_m.png-2c1822e6f68a77a5786e3fc69a074017.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/gelo_cristal_p.png"
-dest_files=["res://.godot/imported/gelo_cristal_p.png-f69b67d29584ee25272520ad08fe14cd.ctex"]
+source_file="res://art/fx/gelo_estaca_m.png"
+dest_files=["res://.godot/imported/gelo_estaca_m.png-2c1822e6f68a77a5786e3fc69a074017.ctex"]
 
 [params]
 

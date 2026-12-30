@@ -1,14 +1,14 @@
 // Fogo Verdadeiro (fogo + gelo), desenhado com o PixelFX (https://github.com/patch-gg/pixelfx, licença MIT).
 //
-// A ideia: uma chama que não esfria em fumaça, esfria em GELO. A rampa de cor vai do branco ao dourado e ao
-// laranja e, dali, pula para o azul-claro e o azul fundo. Tudo o que o fogo solta termina em lasca e floco.
+// A ideia: uma chama ROXA que não esfria em fumaça, esfria em gelo. A rampa de cor vai do branco ao rosado, ao
+// roxo e à borda azul-índigo. Tudo o que o fogo solta termina em lasca e floco, de um gelo lilás.
 //
 // Cada efeito segue o formato de effects.mjs: (lib, opções) => { size, origin, duration, loop, draw | create }.
 
 import { FLOOR, box } from "./effects.mjs";
-import { prism } from "./gelo.mjs";
+import { prism, spears } from "./gelo.mjs";
 
-/** A chama tem duas partes, desenhadas em separado para as cores não se misturarem: casca azul e miolo quente. */
+/** A chama tem duas partes, desenhadas em separado para as cores não se misturarem: casca índigo e miolo rosado. */
 const SHELL = [[1, 1, 7], [0.84, 0.92, 6], [0.62, 0.78, 5], [0.4, 0.56, 4]];
 const CORE = [[1, 1, 3], [0.74, 0.86, 2], [0.48, 0.66, 1], [0.24, 0.42, 0]];
 
@@ -159,7 +159,7 @@ export function truePyre(lib, { palette, ice, h = 100, w = 11, seed = 4 }) {
         return [x * w, y, high, w * ww * 1.15 * (0.5 + 0.5 * k), N(2.4, i + 30) * (3 + high * 0.05) - x * 3, seed * 5 + i * 29, Math.abs(x) > 0.7 ? 0 : 0.7];
       }), N, H, 0.8, 1.6 + h * 0.03);
       foot(false);
-      // bolas de fogo que se soltam e esfriam em azul subindo
+      // bolas de fogo que se soltam e esfriam em índigo subindo
       F.looped(lt, HOLD, 14, seed + 100, (q) => ({ x: q.range(-1, 1) * w, y: -h * q.range(0.15, 0.75), vx: q.range(-14, 14), vy: -q.range(50, 120), life: q.range(0.24, 0.5), s: w * q.range(0.16, 0.34), f: q.next() }), (q, age) =>
         k > 0.3 && F.firePuff(p, q.x + q.vx * age, (q.y + q.vy * age) * k, (1 - age / q.life) * (1 - out), q.s, q.f, H, 0.06));
       // lascas e flocos girando em volta: é fogo, mas é gelo
@@ -177,42 +177,46 @@ export function truePyre(lib, { palette, ice, h = 100, w = 11, seed = 4 }) {
 }
 
 /**
- * Cristal em chamas: prismas de gelo que brotam com o fogo já preso neles, queimam sem derreter e estouram.
- * Mesmos trechos dos cristais (brota, fica, quebra). h: altura do maior, em pixels.
+ * Estaca em chamas: o feixe deitado das estacas de gelo (a ponta para a direita da folha; no jogo ele gira para a
+ * direção do golpe) com o fogo correndo por ele no sentido da ponta. Queima sem derreter e estoura para a frente.
+ * Mesmos trechos (brota, fica, quebra). len: comprimento em pixels.
  */
-export function burningCrystal(lib, { palette, ice, h = 38, seed = 6 }) {
-  const { core: K, fire: F } = lib, { fit, clamp, ease, TAU, Rng } = K, GROW = 0.2, HOLD = 0.8, BREAK = 0.45, D = GROW + HOLD + BREAK, W = Math.ceil(h * 0.72 + 12);
-  const R = new Rng(seed);
-  const T = [[-0.2, -0.08, 0.66, 0.2, -0.24, 0.03, 1], [0.21, -0.08, 0.58, 0.2, 0.28, 0.04, 1], [0, 0, 0.94, 0.28, 0.04, 0, 0], [-0.25, 0.08, 0.4, 0.18, -0.36, 0.05, 0], [0.24, 0.1, 0.42, 0.18, 0.38, 0.06, 0]]
-    .map(([x, y, k, w, lean, d, dim]) => ({ x: x * h, y: y * h, h: h * k * R.range(0.92, 1.06), w: Math.max(4.6, h * w), lean: lean * h * k * R.range(0.85, 1.15), d, dim, cut: R.range(0.6, 0.72) }));
+export function burningStake(lib, { palette, ice, len = 38, seed = 6 }) {
+  const { core: K, fire: F } = lib, { fit, clamp, ease, TAU, Rng, rng } = K, GROW = 0.2, HOLD = 0.8, BREAK = 0.45, D = GROW + HOLD + BREAK, S = Math.ceil(len * 0.72 + 12);
+  const T = spears(new Rng(seed), len);
   return {
-    ...box(W, W, Math.ceil(h * 1.5 + 12), Math.ceil(h * 0.26 + 10)), duration: D, loop: false, hold: [GROW, GROW + HOLD],
+    ...box(Math.ceil(len * 0.45 + 12), Math.ceil(len * 1.8 + 16), S, S), duration: D, loop: false, hold: [GROW, GROW + HOLD],
     draw(p, t) {
       const H = F.hotFirst(fit(palette, 9)), C = fit(ice, 8), NL = F.noiseFor(HOLD), lt = t - GROW, N = (rate, s = 0, off = 0) => NL(lt, rate, s, off);
       const up = GROW + HOLD, out = clamp((t - up) / 0.22), fire = ease.outBack(clamp((t - 0.04) / 0.2), 1.4) * (1 - out), run = lt / HOLD;
-      const burn = (list, from, core) => tongues(F, p, list.map(([x, y, a, b], i) => [x * h, y, h * a * fire * (0.92 + 0.14 * N(4, i + from)), b * (h / 38), N(2.5, i + from + 20) * 4, seed * 7 + (i + from) * 23, core]), N, H, 0.5);
-      if (fire > 0.05) burn([[-0.3, -3, 0.72, 3.4], [0.3, -3, 0.66, 3.4], [-0.08, -4, 1.12, 4.6], [0.13, -4, 0.96, 4]], 0, 0.5);
+      // uma lâmina de fogo por trás de cada prisma, que passa da ponta dele
+      if (fire > 0.05) T.forEach((q, i) => F.flameBlade(p, q.x - q.ux * 3, q.y - q.uy * 3, q.ux, q.uy, q.l * 1.32 * fire * (0.9 + 0.16 * N(4, i)), q.w * 0.92, N(3, i + 20) * len * 0.1, N, seed * 7 + i * 23, H, SHELL, 0.7, 1.8));
       if (t < up) for (const q of T) {
-        const k = ease.outBack(clamp((t - q.d) / (GROW - 0.08)), 1.5);
-        if (k > 0.02) prism(K, p, q.x, q.y, q.x + q.lean * k, q.y - q.h * k, q.w, C, { glow: 0.9 * clamp(1 - (t - q.d) / 0.12), glint: run > 0 ? run * 1.7 - 0.3 - q.d * 3 : -1, dim: q.dim, cut: q.cut, clear: 0.24 });
+        const k = ease.outBack(clamp((t - q.d) / (GROW - 0.08)), 1.7);
+        if (k > 0.02) prism(K, p, q.x, q.y, q.x + q.ux * q.l * k, q.y + q.uy * q.l * k, q.w * 0.94, C, { glow: 0.9 * clamp(1 - (t - q.d) / 0.12), glint: run > 0 ? run * 1.7 - 0.3 - q.d * 3 : -1, dim: q.dim, cut: q.cut, clear: 0.2, root: H[3] });
       }
-      // chamas baixas na frente do gelo, lambendo o pé dele
-      if (fire > 0.05) burn([[-0.36, 4, 0.36, 3.2], [0.34, 5, 0.4, 3.2], [-0.12, 5, 0.28, 3], [0.1, 6, 0.32, 3]], 9, 0.7);
-      F.looped(lt, HOLD, 14, seed + 40, (q) => ({ x: q.range(-0.34, 0.34) * h, y: -h * q.range(0.3, 0.9), vx: q.range(-8, 8), vy: -q.range(24, 60), life: q.range(0.24, 0.42), s: q.range(1.2, 2.4), f: q.next() }), (q, age) =>
-        fire > 0.4 && F.firePuff(p, q.x + q.vx * age, q.y + q.vy * age, 1 - age / q.life, q.s, q.f, H, 0.06));
+      // e labaredas curtas na frente, saindo do pé
+      if (fire > 0.05) [[-0.75, 0.42], [0.72, 0.4], [-0.34, 0.5], [0.3, 0.52], [0, 0.44]].forEach(([a, l], i) => {
+        const ux = Math.cos(a), uy = Math.sin(a), L = len * l * fire * (0.86 + 0.24 * N(5, i + 40)), w = len * 0.085 + 0.8, bend = N(3, i + 60) * 3;
+        F.flameBlade(p, -ux * 2, -uy * 2 + a * 3, ux, uy, L, w, bend, N, seed * 5 + i * 31, H, SHELL, 0.5, 1.2);
+        F.flameBlade(p, -ux * 2, -uy * 2 + a * 3, ux, uy, L * 0.66, w * 0.58, bend * 0.6, N, seed * 5 + i * 31 + 9, H, CORE, 0.4, 0.8);
+      });
+      // bolas de fogo que se soltam e seguem para a frente
+      F.looped(lt, HOLD, 14, seed + 40, (q) => ({ x: len * q.range(0.1, 0.9), y: q.range(-0.26, 0.26) * len, vx: q.range(24, 70), vy: q.range(-14, 14), life: q.range(0.24, 0.42), s: q.range(1.1, 2.2), f: q.next() }), (q, age) =>
+        fire > 0.4 && F.firePuff(p, q.x + q.vx * age, q.y + q.vy * age, 1 - age / q.life, q.s, q.f, H, 0.06, 1, 0));
       if (t >= up) {
-        shards(lib, p, t, C, { count: Math.round(26 + h * 0.4), seed: seed + 5, from: up, spread: 0.04, life: 0.42, big: 0.22, at: (q, k) => {
-          const a = -Math.PI * q.range(-0.08, 1.08), d = h * q.range(0.35, 1.05) * ease.outCubic(k) + 4, c = Math.cos(a), s = Math.sin(a);
-          return [c * d, s * d * 0.8 - h * 0.25 + h * 0.5 * k * k, c, s + k];
+        shards(lib, p, t, C, { count: Math.round(26 + len * 0.4), seed: seed + 5, from: up, spread: 0.04, life: 0.42, big: 0.22, at: (q, k) => {
+          const a = q.range(-0.7, 0.7), d = len * (q.range(0.2, 0.9) + 0.5 * ease.outCubic(k)), c = Math.cos(a), s = Math.sin(a);
+          return [c * d, s * d * 0.8, c, s];
         } });
         for (let i = 0; i < 12; i++) {
-          const q = K.rng(seed + 60, i), a = q.range(0, TAU), k = clamp((t - up) / q.range(0.24, 0.4)), d = h * q.range(0.2, 0.6) * ease.outCubic(k);
-          if (k < 1) F.firePuff(p, Math.cos(a) * d, -h * 0.3 + Math.sin(a) * d * 0.7 - 10 * k, 1 - k, h * q.range(0.08, 0.15), q.next(), H, 0.1);
+          const q = rng(seed + 60, i), a = q.range(0, TAU), k = clamp((t - up) / q.range(0.24, 0.4)), d = len * q.range(0.15, 0.45) * ease.outCubic(k);
+          if (k < 1) F.firePuff(p, len * (0.4 + 0.4 * k) + Math.cos(a) * d, Math.sin(a) * d * 0.7, 1 - k, len * q.range(0.08, 0.15), q.next(), H, 0.1, 1, 0);
         }
-        p.glow(0, -h * 0.4, h * 1.1, H[2], 0.55 * clamp(1 - (t - up) / 0.16));
+        p.glow(len * 0.5, 0, len * 0.9, H[2], 0.55 * clamp(1 - (t - up) / 0.16));
       }
-      p.glow(0, -h * 0.25, h * 0.7, H[3], 0.34 * fire);
-      p.glow(0, -h * 0.7, h * 0.7, C[4], 0.28 * fire);
+      p.glow(len * 0.3, 0, len * 0.7, H[3], 0.34 * fire);
+      p.glow(len * 0.8, 0, len * 0.6, C[4], 0.26 * fire);
     },
   };
 }

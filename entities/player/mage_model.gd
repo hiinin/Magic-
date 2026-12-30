@@ -4,7 +4,7 @@ extends Node3D
 ## O mago em 3D, montado só com formas simples. São sete personagens, um por
 ## combinação de elementos: mudam o corpo, o jeito de andar e o jeito de atacar.
 ##  - MageOutfits monta o corpo (as juntas ficam em `joints`).
-##  - MageGaits faz parado e andando.
+##  - MageGaits faz parado e andando; MageTracks, o que fica no chão por onde passa.
 ##  - Aqui ficam o que é de todos: cajados, dash, golpe, habilidade e coice.
 ##
 ## A frente do modelo é +Z e os pés ficam em y = 0. Quem anima é animate(),
@@ -16,9 +16,11 @@ const TOON := preload("res://shaders/toon_char.gdshader")
 # ainda não tenha registrado os arquivos.
 const MageOutfits := preload("res://entities/player/mage_outfits.gd")
 const MageGaits := preload("res://entities/player/mage_gaits.gd")
+const MageTracks := preload("res://entities/player/mage_tracks.gd")
 const WAIST_Y := 0.46     # altura da cintura
 const GRIP := 0.55        # altura em que a mão segura o cajado
 const ARM := 0.31         # comprimento do braço
+const LIGHT_CAP := 0.86   # a luz do cenário não estoura a roupa (só o que é aceso brilha)
 
 ## Os sete personagens.
 const VELHO := &"velho"          # sem elemento
@@ -62,6 +64,14 @@ const TORMENTA := Elements.TORMENTA
 	set(v):
 		eye_color = v
 		_queue_rebuild()
+
+## Corpo da telinha: mais alto e fino que no jogo, com a cabeça e o cajado menores. Ligue
+## antes de montar (é o MageView que liga).
+var light_cap := LIGHT_CAP   ## o Criomante aceita mais luz: a neve dele ofusca
+var tall := false
+const LEGS := 0.13         # quanto a cintura sobe
+const HEAD := 0.8          # tamanho da cabeça e do cajado
+const GEM := 0.12          # brilho do cristal: de perto, o do jogo ficaria um borrão
 
 ## Qual dos sete personagens está montado.
 var kind := VELHO
@@ -131,11 +141,18 @@ var _flash := 0.0          # clarão do corpo ao descarregar
 
 ## Elementos do mago (0 a 2). Mude com set_elements().
 var elements: Array[StringName] = []
-## Solta poeira, brasas ou faíscas a cada passo (o Player liga).
+## Deixa rastro no chão e faz barulho ao andar (o Player liga).
 var footsteps := false
+var trail := {}            # nós do rastro, do MageTracks
 var _last_step := 0
 var _staffs := {}          # mão (-1/1) -> {crystal, mat, light}
 var halo: Node3D
+## Materiais das chamas vivas: crescem ao conjurar e deitam com o vento.
+var flames: Array[ShaderMaterial] = []
+var _breeze := 0.0         # vento da corrida na tela: -1 esquerda, 1 direita
+var _last_place := Vector3.ZERO
+## Círculo de runas no chão.
+var rune: MeshInstance3D
 var _arc_timer := 0.0
 
 
@@ -228,13 +245,16 @@ func animate(delta: float, speed: float, max_speed: float) -> void:
 	_update_skill(delta)
 	_update_springs(minf(delta, 0.033))
 	_update_glow(delta)
+	_update_breeze(delta)
 	_pose()
 	_update_aura(delta)
 	var step := int(phase / PI)
 	if step != _last_step:
 		_last_step = step
 		if footsteps and walk > 0.5 and dash <= 0.0:
-			MageGaits.footstep(self, 1 if step % 2 == 0 else -1)
+			MageTracks.step(self, 1 if step % 2 == 0 else -1)
+	if footsteps:
+		MageTracks.follow(self)
 
 
 func _update_cast(delta: float) -> void:
@@ -298,11 +318,22 @@ func _update_glow(delta: float) -> void:
 		m.set_shader_parameter("glow", shown)
 
 
+## As chamas deitam para o lado de onde ele veio, como se vê na tela.
+func _update_breeze(delta: float) -> void:
+	var moved := global_position - _last_place
+	_last_place = global_position
+	var cam := get_viewport().get_camera_3d()
+	var goal := 0.0
+	if cam and delta > 0.0 and moved.length() < 2.0:
+		goal = clampf(-moved.dot(cam.global_basis.x) / delta * 0.13, -1.0, 1.0)
+	_breeze = lerpf(_breeze, goal, 1.0 - exp(-9.0 * delta))
+
+
 ## Halo girando e, no raio, faíscas pulando em volta do corpo.
 func _update_aura(delta: float) -> void:
 	if halo:
 		halo.rotation.y = time * 1.8 + 6.0 * _hit
-		halo.position.y = 1.5 + sin(time * 2.4) * 0.05 + 0.18 * _hit
+		halo.position.y = (0.82 if tall else 1.5) + sin(time * 2.4) * 0.05 + 0.18 * _hit
 	if not Elements.RAIO in elements or Engine.is_editor_hint() or not is_visible_in_tree():
 		return
 	_arc_timer -= delta
@@ -323,6 +354,8 @@ func _pose() -> void:
 		return
 	# armando ou descarregando, o corpo larga o jeito de andar
 	MageGaits.apply(self, walk * (1.0 - 0.85 * maxf(_wind, _hit)))
+	if tall:
+		MageGaits.show_off(self)
 	_pose_dash()
 	_pose_cast()
 	_pose_skill()
@@ -458,6 +491,22 @@ func _place_hands() -> void:
 		# Quaternion(a, b) não aceita vetores opostos (braço reto para cima)
 		arm.quaternion = Quaternion(Vector3.DOWN, dir) if dir.y < 0.999 else Quaternion(Vector3.RIGHT, PI)
 		arm.scale = Vector3(1.0, clampf(reach.length() / ARM, 0.6, 1.5), 1.0)
+		_hang(hand, arm.position + reach, chain)
+
+
+## O que pende da mão (lanterna, manga comprida) fica em pé, não importa o braço, e vai
+## ficando para trás quando ele anda. A manga vira para onde o braço aponta.
+func _hang(hand: int, at: Vector3, chain: Transform3D) -> void:
+	var out := chain.basis * (at - (joints["arm_r" if hand < 0 else "arm_l"] as Node3D).position)
+	var drag := Basis(Vector3.RIGHT, 0.45 * walk + 0.7 * _dash_pose + 0.05 * sin(time * 2.0 + hand))
+	for id: String in (["lantern", "sleeve_l"] if hand > 0 else ["sleeve_r"]):
+		var n: Node3D = joints.get(id)
+		if n:
+			n.position = at
+			n.basis = chain.basis.inverse() * drag
+			if id != "lantern":
+				# na telinha as mangas abrem para os lados, com a boca virada para quem olha
+				n.basis *= Basis(Vector3.BACK, 0.22 + 0.34 * hand) * Basis(Vector3.UP, 0.5 * hand) if tall else Basis(Vector3.UP, atan2(out.x, out.z))
 
 
 ## Cristais acendem no dash (dica da invulnerabilidade) e ao conjurar.
@@ -466,9 +515,14 @@ func _light_up() -> void:
 		var boost := 5.0 * _cast if hand == _cast_hand or _cast_hand == 0 else 0.0
 		var power := 2.5 * _dash_pose + boost + 3.0 * _wind + 5.0 * _hit
 		(_staffs[hand].mat as ShaderMaterial).set_shader_parameter("emission_energy",
-				2.4 + 0.7 * sin(time * 3.0 + hand) + power)
+				(2.4 + 0.7 * sin(time * 3.0 + hand) + power) * (GEM if tall else 1.0))
 		if _staffs[hand].light:
 			(_staffs[hand].light as OmniLight3D).light_energy = 0.45 + 0.35 * power
+	# as chamas da roupa crescem ao conjurar e deitam com o vento
+	var fuel := 1.0 + 0.3 * _cast + 0.2 * _wind + 0.45 * _hit
+	for f in flames:
+		f.set_shader_parameter("power", fuel)
+		f.set_shader_parameter("lean", _breeze)
 	# olhos: piscam de vez em quando e arregalam ao conjurar
 	var open := 0.15 if fmod(time, 4.3) > 4.15 else 1.0
 	open = maxf(open, 1.0 + 0.6 * maxf(_cast, maxf(_wind, _hit))) if _cast + _wind + _hit > 0.05 else open
@@ -507,6 +561,7 @@ func make_silhouette(mat: Material) -> Node3D:
 
 func rebuild() -> void:
 	_queued = false
+	MageTracks.leave(self)
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
@@ -514,12 +569,17 @@ func rebuild() -> void:
 	_mats.clear()
 	eyes.clear()
 	_staffs.clear()
+	flames.clear()
+	rune = null
 	halo = null
+	light_cap = LIGHT_CAP
 	match elements.size():
 		0: kind = VELHO
 		1: kind = elements[0]
 		_: kind = Elements.fusion_of(elements[0], elements[1])
 	MageOutfits.build(self, _look())
+	if tall:
+		_stretch()
 	# o gesto no meio podia ser do cajado que saiu
 	_cast_t = -1.0
 	_cast = 0.0
@@ -539,6 +599,35 @@ func rebuild() -> void:
 		m.set_shader_parameter("glow_color", glow)
 	_shown_glow = 0.0
 	_pose()
+
+
+## Alonga o corpo montado: a cintura sobe, a saia e as pernas esticam até o chão.
+func _stretch() -> void:
+	var waist: Node3D = joints.waist
+	waist.position.y += LEGS
+	var long := 1.0 + LEGS / WAIST_Y
+	for n: Node3D in waist.get_children():
+		if n != joints.spine:
+			n.scale.y *= long
+			n.position.y *= long
+	for id: String in ["boot_l", "boot_r"]:
+		for n: Node3D in (joints[id] as Node3D).get_children():
+			if n.position.y > 0.12:
+				n.scale.y *= 1.35
+				n.position.y *= 1.35
+	(joints.cape as Node3D).scale = Vector3(0.9, 1.1, 1.0)
+	for id: String in ["wing_l", "wing_r"]:  # as asas têm de caber na imagem
+		if joints.has(id):
+			(joints[id] as Node3D).scale = Vector3.ONE * 0.84
+	if halo:  # as pedras que giram descem para a altura das mãos e viram lascas
+		halo.scale = Vector3.ONE * 1.25
+		for n: Node3D in halo.get_children():
+			n.scale *= Vector3(0.4, 0.75, 0.4)
+	(joints.head as Node3D).scale = Vector3.ONE * HEAD
+	for hand: int in _staffs:
+		var body := (joints["staff" if hand < 0 else "staff_l"] as Node3D).get_child(0) as Node3D
+		body.scale *= HEAD
+		body.position.y -= LEGS
 
 
 func _queue_rebuild() -> void:
@@ -575,6 +664,7 @@ func flat_mat(col: Color) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = TOON
 		m.set_shader_parameter("albedo", col)
+		m.set_shader_parameter("light_cap", light_cap)
 		_mats[key] = m
 	return _mats[key]
 
@@ -583,6 +673,7 @@ func glow_mat(col: Color, energy: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = TOON
 	m.set_shader_parameter("albedo", col)
+	m.set_shader_parameter("light_cap", light_cap)
 	m.set_shader_parameter("emission_color", col)
 	m.set_shader_parameter("emission_energy", energy)
 	return m

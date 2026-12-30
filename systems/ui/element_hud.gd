@@ -55,13 +55,14 @@ func _ready() -> void:
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.draw.connect(_draw_hud)
 	add_child(_canvas)
-	_face = MageView.new(Vector2i(46, 43), 1.12, 0.95)
+	_face = MageView.new(Vector2i(46, 43), true)
 	_face.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_face)
 	visibility_changed.connect(func() -> void:
 		_face.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
+	_face.show_elements(player.caster.elements)
 	player.caster.message.connect(show_message)
 	player.caster.out_of_mana.connect(func() -> void: _lack = 1.0)
 	player.mana_filled.connect(func() -> void:
@@ -74,9 +75,7 @@ func _ready() -> void:
 		if list == _elements:
 			return
 		_elements = list.duplicate()
-		_face.mage.set_elements(_elements)
-		# este anda curvado: sobe para o rosto ficar no meio
-		_face.mage.position.y = 0.2 if player.caster.fusion() == Elements.PLASMA else 0.0
+		_face.show_elements(_elements)
 		if list.is_empty():
 			show_message("Mana pura")
 		elif list.size() == 1:
@@ -106,7 +105,7 @@ func _process(delta: float) -> void:
 	_blink = maxf(0.0, _blink - delta)
 	_lack = maxf(0.0, _lack - delta * 2.5)
 	if not get_tree().paused:
-		_face.mage.animate(delta, 0.0, 1.0)
+		_face.animate(delta)
 	for slot: StringName in ElementCaster.SLOTS:
 		var id := player.caster.skill_id(slot)
 		var ready := id != &"" and player.caster.cooldown_left(id) <= 0.0

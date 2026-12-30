@@ -83,19 +83,19 @@ static func _wall_line(world: Node, pos: Vector3, across: Vector3, area: float) 
 	SpellZone.line(world, Array(points), width, TIME, 0.35, 6.0, E)
 
 
-## Marca o chão e derruba um meteoro.
-static func meteor(world: Node, center: Vector3, area: float) -> void:
+## Marca o chão e derruba um meteoro em diagonal, no sentido da mira (`dir`).
+static func meteor(world: Node, center: Vector3, area: float, dir := Vector3.RIGHT) -> void:
 	const FALL := 0.9
 	var radius := 3.5 * area
 	var pos := ElementFx.on_floor(center)
-	_rock(world, &"fogo_meteoro_g", pos, FALL, 0.0)
+	_rock(world, &"fogo_meteoro_g", pos, FALL, 0.0, dir)
 	Sfx.at(&"magia/fogo_r_queda", pos)
 	# um instante de silêncio logo antes de bater: o estouro parece maior
 	ElementFx.after(world, FALL - 0.14, Sfx.hush.bind(0.14))
 	# área maior: pedras menores caem junto, no resto do círculo
 	for i in roundi((area - 1.0) * 5.0):
 		var a := TAU * i * 0.382 + 0.6
-		_rock(world, &"fogo_meteoro_p", pos + Vector3(cos(a), 0.0, sin(a)) * radius * 0.65, FALL - 0.12, randf() * 0.12)
+		_rock(world, &"fogo_meteoro_p", pos + Vector3(cos(a), 0.0, sin(a)) * radius * 0.65, FALL - 0.12, randf() * 0.12, dir)
 	ElementFx.telegraph(world, pos, radius, E, FALL, func() -> void:
 		Sfx.at(&"magia/fogo_r", pos)
 		ElementFx.explosion(world, pos, radius, E)
@@ -109,7 +109,7 @@ static func meteor(world: Node, center: Vector3, area: float) -> void:
 		else:
 			embers(world, pos, radius * 0.7, 3.0, 5.0)
 		if Combat.on(&"fogo/chuva"):
-			_shower(world, pos, radius, area))
+			_shower(world, pos, radius, area, dir))
 
 
 ## Lago de Lava: a cratera inteira ferve, com labaredas que pulam dela.
@@ -127,7 +127,7 @@ static func _lake(world: Node, pos: Vector3, radius: float) -> void:
 
 
 ## Chuva de Meteoros: mais cinco pedras, menores, na borda da cratera.
-static func _shower(world: Node, center: Vector3, reach: float, area: float) -> void:
+static func _shower(world: Node, center: Vector3, reach: float, area: float, dir: Vector3) -> void:
 	const FALL := 0.55
 	var radius := 1.6 * area
 	var turn := randf() * TAU
@@ -135,7 +135,7 @@ static func _shower(world: Node, center: Vector3, reach: float, area: float) -> 
 		var a := turn + TAU * i * 0.4
 		var pos := center + Vector3(cos(a), 0.0, sin(a)) * reach
 		ElementFx.after(world, 0.2 + i * 0.22, func() -> void:
-			_rock(world, &"fogo_meteoro_p", pos, FALL, 0.0)
+			_rock(world, &"fogo_meteoro_p", pos, FALL, 0.0, dir)
 			ElementFx.telegraph(world, pos, radius, E, FALL, func() -> void:
 				Sfx.at(&"estouro/fogo", pos)
 				ElementFx.explosion(world, pos, radius, E)
@@ -143,8 +143,8 @@ static func _shower(world: Node, center: Vector3, reach: float, area: float) -> 
 				Combat.area(world, pos, radius, 45.0, E)))
 
 
-static func _rock(world: Node, sheet: StringName, pos: Vector3, time: float, delay: float) -> void:
-	var start := pos + Vector3(-5.0, 11.0, -2.0)
+static func _rock(world: Node, sheet: StringName, pos: Vector3, time: float, delay: float, dir: Vector3) -> void:
+	var start := pos + Vector3(-9.0 if dir.x >= 0.0 else 9.0, 9.0, -1.5)
 	var rock := Node3D.new()
 	world.add_child(rock)
 	rock.global_position = start
@@ -183,8 +183,9 @@ static func bounce(world: Node, from: Vector3, dir: Vector3, reach: float, radiu
 static func dash_burst(world: Node, from: Vector3, area: float) -> void:
 	var radius := 1.7 * area
 	var pos := ElementFx.on_floor(from)
-	ElementFx.explosion(world, pos, radius, E)
-	SheetFx.many(world, &"fogo_labareda", SheetFx.ring(pos, radius * 0.7, 1.1), {delay = 0.05})
+	var look := Combat.look(E)
+	ElementFx.explosion(world, pos, radius, look)
+	SheetFx.many(world, StringName(look + "_labareda"), SheetFx.ring(pos, radius * 0.7, 1.1), {delay = 0.05})
 	Sfx.at(&"estouro/fogo", pos, 0.0, 0.9)
 	PixelCamera.shake(2.5, 0.18)
 	Combat.area(world, pos, radius, 22.0, E)

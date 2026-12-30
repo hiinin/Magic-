@@ -11,7 +11,7 @@ const GROUND := preload("res://shaders/fx_ground.gdshader")
 const FLAT := preload("res://shaders/fx_flat.gdshader")
 const RING := preload("res://shaders/fx_ring.gdshader")
 
-enum Shape { DOT, DIAMOND, FLAME }
+enum Shape { DOT, DIAMOND, FLAME, BOLT }
 enum Ground { SCORCH, FROST, ELECTRIC, TELEGRAPH, RUNE, FIRE }
 
 
@@ -173,9 +173,6 @@ static func telegraph(parent: Node, pos: Vector3, radius: float, element: String
 		then: Callable) -> void:
 	var line := Elements.color(element)
 	var fill := Elements.color(element, "dark")
-	if element == Elements.VAPOR:  # borda de fogo, miolo de gelo
-		line = fill
-		fill = Color("1d3fa8")
 	var warn := ground(parent, pos, radius, Ground.TELEGRAPH, line, fill, 0.0, 0.05)
 	var mat := warn.material_override as ShaderMaterial
 	var tw := warn.create_tween()
@@ -195,9 +192,9 @@ static func scar(parent: Node, pos: Vector3, radius: float, element: StringName,
 		Elements.GELO, Elements.TORMENTA:
 			ground(parent, pos, radius, Ground.FROST, Elements.color(element, "core"), main, time if time > 0.0 else 2.2)
 		Elements.VAPOR:
-			# geada com brasa por baixo
-			ground(parent, pos, radius, Ground.SCORCH, dark, main, time if time > 0.0 else 2.6)
-			ground(parent, pos, radius, Ground.FROST, Color("dff4ff"), main, time if time > 0.0 else 2.2, 0.045)
+			# brasa roxa por baixo de uma geada lilás
+			ground(parent, pos, radius, Ground.SCORCH, main, dark, time if time > 0.0 else 2.6)
+			ground(parent, pos, radius, Ground.FROST, Color("efd2ff"), Color("8a5cf6"), time if time > 0.0 else 2.2, 0.045)
 		Elements.RAIO:
 			ground(parent, pos, radius, Ground.ELECTRIC, main, dark, time if time > 0.0 else 0.7)
 
@@ -216,9 +213,10 @@ static func crowns(parent: Node, sheet: StringName, pos: Vector3, radius: float,
 	SheetFx.many(parent, sheet, points, options.merged({center = pos}), delays)
 
 
-## Explosão completa de um elemento: desenho, anel, luz e marca no chão.
-static func explosion(parent: Node, pos: Vector3, radius: float, element: StringName, mark := true) -> void:
-	SheetFx.blast(parent, StringName(String(element) + "_explosao"), pos, radius)
+## Explosão completa de um elemento: desenho, anel, luz e marca no chão. `family` = outro
+## desenho no lugar da explosão dele.
+static func explosion(parent: Node, pos: Vector3, radius: float, element: StringName, mark := true, family := &"") -> void:
+	SheetFx.blast(parent, family if family != &"" else StringName(String(element) + "_explosao"), pos, radius)
 	shockwave(parent, pos, radius, element, 0.32)
 	light(parent, pos + Vector3.UP * 0.8, Elements.color(element), 3.0 + radius, 3.0 + radius * 2.0, 0.35)
 	if mark:

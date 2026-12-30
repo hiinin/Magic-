@@ -82,7 +82,6 @@ var _force := {}        # constelação -> quanto a nuvem dela está acesa
 var _note: Label         # a quem a estrela está presa e o que o clique faz
 var _hover: StringName = &""
 var _t := 0.0
-var _worn := []         # elementos que o mago da direita está vestindo
 
 
 func _ready() -> void:
@@ -170,9 +169,7 @@ func _refresh() -> void:
 			_looks[id] = Look.READY if caster.sky.can_light(id) else Look.LOCKED
 			_born.erase(id)
 	_refresh_names()
-	if _worn != caster.elements or not visible:
-		_worn = caster.elements.duplicate()
-		_preview.set_elements(_worn)
+	_preview.show_elements(caster.elements)
 	_refresh_summary()
 	if _hover != &"":  # o que está escrito da estrela apontada também muda
 		_show_star(_hover)
@@ -310,12 +307,12 @@ func _build() -> void:
 	_star_button(ElementSky.ROOT, CENTER, 64)
 	for owner: StringName in CHARTS:
 		_chart(owner)
-	_side_panel(_clear, PANEL_X, 434.0, 2.0)
+	_side_panel(_clear, PANEL_X, 434.0, Vector2i(140, 84), ZOOM)
 	# este painel é estreito: o resumo vai na letra pequena e a estrela, na grande
 	UiFonts.apply(_summary, UiFonts.SMALL)
 	for label: Label in [_info_title, _info_sub, _info_text]:
 		label.position.y -= 80.0
-	_note = _label(Vector2(_info_text.position.x, 870), Vector2(_info_text.size.x, 63), "", UiFonts.SMALL, MUTED)
+	_note = _label(Vector2(_info_text.position.x, 886), Vector2(_info_text.size.x, 63), "", UiFonts.SMALL, MUTED)
 	_info_title.text = "Aponte uma estrela"
 	_first = _buttons[ElementSky.id_of(Elements.FOGO, &"ataque")]
 

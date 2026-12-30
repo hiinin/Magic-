@@ -34,8 +34,7 @@ var _info_sub: Label
 var _info_text: Label
 var _summary_title: Label
 var _summary: Label
-var _preview: MageModel
-var _preview_view: SubViewport
+var _preview: MageView
 var _status: Label
 var _hint: Label
 ## Quem recebe o foco ao abrir (teclado e controle).
@@ -149,8 +148,7 @@ func open(from: Node = null) -> void:
 	if hud:
 		hud.visible = false
 	if _preview:
-		_preview.rotation.y = 0.35
-		_preview_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_preview.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if _status:
 		_status.text = ""
 	if _hint:
@@ -185,8 +183,8 @@ func go_back() -> void:
 
 func _hide() -> void:
 	visible = false
-	if _preview_view:
-		_preview_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if _preview:
+		_preview.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
 func _input(event: InputEvent) -> void:
@@ -201,10 +199,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible or _preview == null:
-		return
-	_preview.rotation.y += delta * 0.8
-	_preview.animate(delta, 0.0, 1.0)
+	if visible and _preview:
+		_preview.animate(delta)
 
 
 func _show_info(title: String, sub: String, text: String, color: Color) -> void:
@@ -216,31 +212,30 @@ func _show_info(title: String, sub: String, text: String, color: Color) -> void:
 
 # ---------------------------------------------------------------- peças
 
-## Painel da direita: o mago como está, o resumo, o nó apontado e os botões.
-## `x` e `wide` = onde ele começa e a largura; `zoom` = tamanho do mago nele.
-func _side_panel(on_clear: Callable, x := 1280.0, wide := 610.0, zoom := 4.0) -> void:
+## Painel da direita: a telinha do mago como está, o resumo, o nó apontado e os botões.
+## `x` e `wide` = onde ele começa e a largura; `pixels` = tamanho da telinha, desenhada
+## `zoom` vezes maior.
+func _side_panel(on_clear: Callable, x := 1280.0, wide := 610.0, pixels := Vector2i(144, 106), zoom := 4.0) -> void:
 	_panel(Rect2(x, 24, wide, 1032))
-	var view := MageView.new(Vector2i(110, 100), 2.35, 0.95)
-	_preview_view = view
-	_preview = view.mage
-	_preview_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	_frame.add_child(_preview_view)
+	_preview = MageView.new(pixels)
+	_preview.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_frame.add_child(_preview)
 	var picture := TextureRect.new()
-	picture.texture = _preview_view.get_texture()
+	picture.texture = _preview.get_texture()
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.size = Vector2(_preview_view.size) * zoom
-	picture.position = Vector2(x + (wide - picture.size.x) * 0.5, 36)
+	picture.size = Vector2(pixels) * zoom
+	picture.position = Vector2(x + (wide - picture.size.x) * 0.5, 28)
 	_frame.add_child(picture)
 
 	var left := x + 30.0
 	var inner := wide - 58.0
-	var top := 44.0 + picture.size.y
+	var top := 38.0 + picture.size.y
 	_summary_title = _label(Vector2(x + 20, top), Vector2(wide - 40, 44), "", UiFonts.TITLE, GOLD, true)
 	_summary = _label(Vector2(left, top + 48), Vector2(inner, 250), "", UiFonts.TEXT, TEXT)
-	_info_title = _label(Vector2(left, top + 360), Vector2(inner, 43), "Passe o mouse num nó", UiFonts.TITLE, GOLD)
-	_info_sub = _label(Vector2(left, top + 406), Vector2(inner, 21), "", UiFonts.SMALL, MUTED)
-	_info_text = _label(Vector2(left, top + 430), Vector2(inner, 100), "", UiFonts.TEXT, TEXT)
+	_info_title = _label(Vector2(left, top + 352), Vector2(inner, 43), "Passe o mouse num nó", UiFonts.TITLE, GOLD)
+	_info_sub = _label(Vector2(left, top + 398), Vector2(inner, 21), "", UiFonts.SMALL, MUTED)
+	_info_text = _label(Vector2(left, top + 422), Vector2(inner, 100), "", UiFonts.TEXT, TEXT)
 	_status = _label(Vector2(left, 958), Vector2(inner, 21), "", UiFonts.SMALL, GOLD)
 	_hint = _label(Vector2(40, 140), Vector2(520, 21), "", UiFonts.SMALL, MUTED)
 

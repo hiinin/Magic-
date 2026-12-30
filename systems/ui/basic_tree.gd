@@ -87,7 +87,7 @@ func _build() -> void:
 				Talents.Kind.SMALL: _add(id, Vector2(x + 88.0 * side, SMALL_Y), 68, Shape.CIRCLE, branch)
 				Talents.Kind.MIDDLE: _add(id, Vector2(x, MIDDLE_Y), 84, Shape.DIAMOND_BIG, branch)
 				Talents.Kind.FINAL: _add(id, Vector2(x + 95.0 * side, FINAL_Y), 104, Shape.STAR, branch)
-	_side_panel(_clear, 1280.0, 610.0, 3.0)
+	_side_panel(_clear)
 
 
 func _add(id: StringName, at: Vector2, side: float, shape: Shape, branch: Dictionary) -> void:
@@ -122,7 +122,7 @@ func _refresh() -> void:
 			n.state = 3 if not Talents.is_ready(id) else (1 if n.level > 0 else 0)
 			n.queue_redraw()
 	_lines.queue_redraw()
-	_preview.set_elements(player.caster.elements)
+	_preview.show_elements(player.caster.elements)
 
 	var on := talents.count()
 	_summary_title.text = "Sem melhorias" if on == 0 else ("1 nó ligado" if on == 1 else "%d nós ligados" % on)

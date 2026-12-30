@@ -112,7 +112,8 @@ func _on_sky_changed() -> void:
 	if elements != before:
 		_cooldowns.clear()
 		_shot = 0
-		player.set_trail_colors(elements)
+		# o Fogo Verdadeiro é uma cor só, a dele; as outras fusões alternam as duas
+		player.set_trail_colors([Elements.VAPOR] if fusion() == Elements.VAPOR else elements)
 		player.model.set_elements(elements)
 	_apply()
 	if elements != before:
@@ -197,7 +198,7 @@ func _transform_fx() -> void:
 				half.append(ring[k])
 		match elements[i]:
 			Elements.FOGO: SheetFx.many(world, &"fogo_labareda", half)
-			Elements.GELO: SheetFx.many(world, &"gelo_cristal_p", half, {time = 0.25})
+			Elements.GELO: SheetFx.stakes(world, &"gelo_estaca_p", half, SheetFx.outward(pos, half), {time = 0.25})
 			Elements.RAIO:
 				SheetFx.play(world, &"raio_queda", pos, {bias = 0.6})
 				for p in half:
@@ -406,9 +407,9 @@ func _cast(id: StringName) -> void:
 		&"fogo_q": FireSpells.nova(world, center, area)
 		&"fogo_e": FireSpells.wall(world, player.aim_point(7.0), dir, area)
 		&"fogo_r":
-			FireSpells.meteor(world, player.aim_point(8.0), area)
+			FireSpells.meteor(world, player.aim_point(8.0), area, dir)
 		&"gelo_q": FrostSpells.spikes(world, center, dir, area)
-		&"gelo_e": FrostSpells.blizzard(world, player.aim_point(8.0), area)
+		&"gelo_e": FrostSpells.blizzard(world, player.aim_point(8.0), area, dir)
 		&"gelo_r":
 			FrostSpells.absolute_zero(world, center, area)
 		&"raio_q": StormSpells.discharge(world, player.aim_point(8.0), area)

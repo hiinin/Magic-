@@ -172,6 +172,16 @@ func _warm_up_shaders() -> void:
 		mi.material_override = flat
 		mi.position = Vector3.UP
 		warm.add_child(mi)
+	# as pegadas, a fita de gelo e as chamas dos magos (invisíveis: menores que um pixel)
+	for path: String in ["fx_footprint", "fx_ice_trail", "fx_flame"]:
+		var mark := ShaderMaterial.new()
+		mark.shader = load("res://shaders/%s.gdshader" % path)
+		var speck := MeshInstance3D.new()
+		speck.mesh = QuadMesh.new()
+		speck.material_override = mark
+		speck.scale = Vector3.ONE * 0.002
+		speck.position = Vector3.UP
+		warm.add_child(speck)
 	var floor_mark := ElementFx.ground(warm, Vector3.ZERO, 0.2, 0, Color.WHITE, Color.WHITE, 0.0)
 	(floor_mark.material_override as ShaderMaterial).set_shader_parameter("fade", 0.0)
 	# folhas animadas e brilho dos arcos (invisíveis: opacidade zero)

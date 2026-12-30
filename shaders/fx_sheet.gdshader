@@ -33,6 +33,7 @@ uniform float stand = 1.0;
 uniform float bias = 0.0;           // quanto vem para a frente, em unidades
 uniform bool along = false;
 uniform vec3 direction = vec3(1.0, 0.0, 0.0);
+uniform bool aimed = false;         // cada cópia tem a sua direção: o eixo x dela
 uniform bool ground_length = false; // o comprimento segue o chão (alcance exato)
 uniform float repeats = 1.0;        // quantas vezes o quadro se repete (feixe)
 
@@ -66,7 +67,7 @@ void vertex() {
 	}
 	float th = radians(pixel_pitch);
 	if (along) {
-		vec3 d = (VIEW_MATRIX * vec4(direction, 0.0)).xyz;
+		vec3 d = (VIEW_MATRIX * vec4(aimed ? normalize(MODEL_MATRIX[0].xyz) : direction, 0.0)).xyz;
 		float len = max(length(d.xy), 0.001);
 		vec2 x = d.xy / len;
 		// "em cima" no desenho continua em cima na tela

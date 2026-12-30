@@ -1,8 +1,8 @@
 extends RefCounted
 ## Fogo Verdadeiro (fogo + gelo): Chama Verdadeira (ataque), Nova Verdadeira (a
 ## Nova transformada), Estacas em Chamas (as Estacas transformadas), Pira
-## Verdadeira (R) e o rastro do dash. Uma chama que não esfria em fumaça, esfria
-## em gelo: tudo o que ela pega queima e congela ao mesmo tempo
+## Verdadeira (R) e o rastro do dash. Uma chama ROXA que não esfria em fumaça,
+## esfria em gelo lilás: tudo o que ela pega queima e congela ao mesmo tempo
 ## (StatusEffects.ignite_true). `area` multiplica dano e desenho.
 ##
 ## Sem class_name de propósito: quem usa faz preload deste arquivo.
@@ -27,8 +27,8 @@ static func attack(world: Node3D, player: Player, dir: Vector3, shot: int, area:
 	SheetFx.play(world, sheet, muzzle, {direction = dir, reach = true, stand = 0.0, bias = 0.3,
 			stretch = drawn / SheetFx.size_of(sheet)})
 	MagicFx.muzzle(world, muzzle, E)
-	if shot % 3 == 0:  # o chão embaixo do jato vai congelando
-		ElementFx.scar(world, origin + dir * reach * 0.72, 0.9 * area, GELO, 1.1)
+	if shot % 3 == 0:  # o chão embaixo do jato fica aceso
+		ElementFx.scar(world, origin + dir * reach * 0.72, 0.9 * area, E, 1.1)
 	for t: Node3D in Combat.targets(world):
 		var to := t.global_position - origin
 		to.y = 0.0
@@ -40,7 +40,7 @@ static func attack(world: Node3D, player: Player, dir: Vector3, shot: int, area:
 			StormSpells.spark(world, t.global_position + Vector3.UP * 0.8, E)
 
 
-## Chão aceso em duas cores: queima e esfria quem pisa.
+## Chão aceso: queima e esfria quem pisa.
 static func embers(world: Node, pos: Vector3, radius: float, time: float, damage: float) -> void:
 	ElementFx.scar(world, pos, radius, E, time)
 	SheetFx.many(world, SheetFx.pick(&"vapor_chama", 0.4 + radius * 0.2),
@@ -58,17 +58,17 @@ static func nova(world: Node, center: Vector3, area: float) -> void:
 	ElementFx.light(world, pos + Vector3.UP, Elements.color(E), 7.0, 4.0 + radius * 1.2, 0.5)
 	PixelCamera.shake(3.0, 0.25)
 	Sfx.at(&"magia/vapor_fogo", pos)
-	# a borda fica marcada por cristais em chamas
-	SheetFx.many(world, SheetFx.pick(&"vapor_cristal", 1.2 * area), SheetFx.ring(pos, radius * 0.9, 2.3 * area, 0.3),
-			{delay = TIME * 0.8, time = 1.5})
+	# na borda, estacas em chamas apontadas para fora
+	var border := SheetFx.ring(pos, radius * 0.88, 2.1 * area, 0.3)
+	SheetFx.stakes(world, SheetFx.pick(&"vapor_estaca", 1.2 * area), border, SheetFx.outward(pos, border), {delay = TIME * 0.8, time = 1.5})
 	Combat.wave(world, pos, radius, TIME, func(t: Node3D) -> void:
 		Combat.hit(t, 26.0, FOGO, Combat.away(pos, t))
 		Combat.status(t).ignite_true())
 	ElementFx.after(world, TIME, func() -> void: embers(world, pos, radius * 0.92, 3.0, 4.0))
 
 
-## Estacas + fogo: brotam em linha já em chamas, queimam quem está perto e, no
-## fim, estouram todas.
+## Estacas + fogo: brotam em linha já em chamas, inclinadas para a mira, queimam quem
+## está perto e, no fim, estouram todas.
 static func spikes(world: Node, center: Vector3, dir: Vector3, area: float) -> void:
 	const COUNT := 6
 	const BURN := 1.7
@@ -82,10 +82,12 @@ static func spikes(world: Node, center: Vector3, dir: Vector3, area: float) -> v
 		var pos := ElementFx.on_floor(center) + dir * (1.0 + i * 1.0 * area)
 		var wait := i * 0.05
 		points.append(pos)
-		var sheet := SheetFx.pick(&"vapor_cristal", (1.2 + i * 0.12) * area)
-		SheetFx.play(world, sheet, pos, {delay = wait, time = BURN - 0.2})
+		var sheet := SheetFx.pick(&"vapor_estaca", (1.4 + i * 0.12) * area)
+		var out := 0.2 if i % 2 == 0 else -0.2
+		SheetFx.stakes(world, sheet, [pos], [dir.rotated(Vector3.UP, out)], {delay = wait, time = BURN - 0.2})
 		if area > 1.35:
-			SheetFx.many(world, sheet, PackedVector3Array([pos + side, pos - side]), {delay = wait, time = BURN - 0.2})
+			SheetFx.stakes(world, sheet, [pos + side, pos - side], [dir.rotated(Vector3.UP, -0.3), dir.rotated(Vector3.UP, 0.3)],
+					{delay = wait, time = BURN - 0.2})
 		ElementFx.after(world, wait, func() -> void:
 			ElementFx.scar(world, pos, radius, E, BURN + 0.4)
 			PixelCamera.shake(1.5, 0.08)
@@ -122,7 +124,7 @@ static func _pyre(world: Node, center: Vector3, radius: float, power: float) -> 
 	Sfx.at(&"magia/vapor", pos)
 	ElementFx.telegraph(world, pos, radius, E, WARN, func() -> void:
 		Sfx.at(&"magia/pira", pos)
-		ScreenFx.flash(Color(0.75, 0.88, 1.0), 0.4, 0.3)
+		ScreenFx.flash(Color(0.8, 0.62, 1.0), 0.4, 0.3)
 		PixelCamera.shake(5.0, 0.4)
 		ElementFx.shockwave(world, pos, radius, E, 0.4, 0.2)
 		ElementFx.scar(world, pos, radius, E, burning + 0.6)
@@ -141,14 +143,14 @@ static func _pyre(world: Node, center: Vector3, radius: float, power: float) -> 
 		ElementFx.after(world, burning, func() -> void:
 			Sfx.at(&"magia/pira_quebra", pos)
 			ElementFx.explosion(world, pos, radius, E)
-			ScreenFx.flash(Color(1.0, 0.85, 0.65), 0.45, 0.3)
+			ScreenFx.flash(Color(0.93, 0.78, 1.0), 0.45, 0.3)
 			PixelCamera.shake(6.0, 0.45)
 			Combat.area(world, pos, radius, 70.0 * power, GELO)
 			if lasting:
 				embers(world, pos, radius * 0.9, 3.0, 5.0)))
 
 
-## O dash deixa chamas frias no caminho.
+## O dash deixa chamas roxas no caminho.
 static func dash_trail(world: Node, from: Vector3, to: Vector3, area: float) -> void:
 	const TIME := 2.2
 	var width := 0.6 * area

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ya2wn3cxf6b"
-path="res://.godot/imported/gelo_cristal_m.png-4aa5961fda6eb3304507e986d73d72c4.ctex"
+uid="uid://1m8wyr38u1rq"
+path="res://.godot/imported/tormenta_estaca.png-e07a44b52986a22b2220403d41c0ea49.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/gelo_cristal_m.png"
-dest_files=["res://.godot/imported/gelo_cristal_m.png-4aa5961fda6eb3304507e986d73d72c4.ctex"]
+source_file="res://art/fx/tormenta_estaca.png"
+dest_files=["res://.godot/imported/tormenta_estaca.png-e07a44b52986a22b2220403d41c0ea49.ctex"]
 
 [params]
 

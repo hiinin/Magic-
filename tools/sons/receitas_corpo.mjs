@@ -31,30 +31,29 @@ const steps = {
     s.add(m.whoosh({ time: 0.3, from: 180, top: 800, to: 240, q: 0.8, at: 0.25 }), 0.01, 0.4);
     s.add(m.crackle(0.35, (t) => 80 * Math.exp(-t / 0.1)), 0.02, 0.6);
   }, { n: 4 }),
-  // a criomante não pisa: a lâmina risca o gelo
-  'passos/gelo': one(0.75, (s) => {
-    const cut = path([[0, 0], [0.1, 1], [0.35, 0.55], [0.7, 0]]);
-    s.add(env(bp(noise(0.7), glide(range(3600, 4600), 2200, 0.7), 1.6), cut), 0, 0.8);
-    s.add(env(bp(noise(0.7, 'pink'), 900, 1), cut), 0, 0.6);
-    s.add(m.rain(0.6, 26, () => m.glass({ f: range(3000, 6000), time: 0.05, n: 3 }), cut), 0, 0.22);
-  }, { n: 4 }),
+  // a criomante não pisa: a lâmina corre no gelo sem parar, trocando de pé devagar.
+  // É contínuo: o jogo aumenta e abaixa com a velocidade dela
+  'passos/gelo': loop(3.4, (s) => {
+    const turn = (t) => Math.sin(Math.PI * 2 * t * (2 / 3.4));
+    s.add(env(m.seamless(3.4, (d) => bp(noise(d), (t) => 3500 + 900 * turn(t), 1.6)), (t) => 0.6 + 0.4 * turn(t)), 0, 0.75);
+    s.add(env(m.seamless(3.4, (d) => bp(noise(d, 'pink'), 880, 1.1)), (t) => 0.75 - 0.25 * turn(t)), 0, 0.6);
+    s.add(m.rain(3.4, 18, () => m.glass({ f: range(3000, 6000), time: 0.06, n: 3 }), 1, true), 0, 0.2);
+    for (const at of [0.1, 1.8]) s.add(m.iceChirp({ time: 0.06, from: 6500, to: range(900, 1300) }), at, 0.12);
+  }),
   // o do plasma anda aos trancos e arrasta os cristais no chão
   'passos/plasma': one(0.5, (s) => {
     s.add(m.step({ weight: 0.6, scuff: 0.5, tone: 0.9 }), 0, 0.75);
     s.add(m.creak({ time: 0.3, rate: () => range(90, 150), body: [1500, 2700, 4100], loud: 0.6 }), 0.03, 0.5);
     s.add(m.buzz({ time: 0.12, rate: 140, shape: burst(0.004, 0.12) }), 0.01, 0.3);
   }, { n: 4 }),
-  // o do Fogo Verdadeiro vai em procissão: o cajado bate junto com o pé
-  'passos/vapor': one(0.55, (s, k) => {
+  // o do Fogo Verdadeiro vai em procissão: o cajado bate junto com o pé, e cada pisada
+  // acende uma brasa roxa que estala como vidro
+  'passos/vapor': one(0.55, (s) => {
     s.add(m.step({ weight: 0.4, scuff: 0.2, tone: 0.8 }), 0, 0.75);
     s.add(m.wood({ f: range(260, 300), time: 0.1, hard: 0.6 }), 0.012, 0.35);
-    if (k % 2) {  // um pé deixa geada
-      s.add(m.iceChirp({ time: 0.05, from: 7800, to: range(800, 1300) }), 0.03, 0.24);
-      s.add(m.glass({ f: range(2600, 3800), time: 0.22, n: 3 }), 0.03, 0.12);
-    } else {      // o outro, brasa
-      s.add(m.fire({ time: 0.4, low: 240, high: 1500, shape: burst(0.03, 0.4) }), 0.01, 0.24);
-      s.add(m.crackle(0.35, 26), 0.05, 0.4);
-    }
+    s.add(m.fire({ time: 0.4, low: 240, high: 1500, shape: burst(0.03, 0.4) }), 0.01, 0.24);
+    s.add(m.crackle(0.35, 26), 0.05, 0.4);
+    s.add(m.glass({ f: range(2600, 3800), time: 0.22, n: 3 }), 0.03, 0.09);
   }, { n: 4 }),
   // o da tormenta voa: cada "passo" é uma lufada
   'passos/tormenta': one(0.8, (s) => {

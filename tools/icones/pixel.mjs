@@ -11,7 +11,8 @@ export const ARCANE = ramp("1c1458 3427a4 3d57e6 4c9afc 86d8fe d2f6ff ffffff");
 export const VOLT = ramp("28104e 4a1d86 7631c2 a552ee d08cff f0ccff fff6ff");
 export const GOLD = ramp("6e2c22 b8591c f09a1e ffcf3a fff08a fffce0");
 export const PLASMA = ramp("300a44 6a125e ae1c74 ea3478 ff6c72 ffa968 ffe08a fff9e0");
-export const TRUE = ramp("151a58 2138b8 3a72f4 7cc0ff c03a4a f4701f ffb436 ffeb7c fffae0");
+export const TRUE = ramp("1a1250 2734c4 4a2fe0 7e36f4 a04cfb bc68fd dc8cfe f6c2ff fff2ff"); // o fogo roxo
+export const LILAC = ramp("241a6a 4438b4 6c5ee6 9c8cfa c6bcff e8e2ff ffffff"); // e o gelo dele
 export const STORM = ramp("0a2438 0f4a58 148080 26b89c 74eac4 d0fff0 ffffff");
 export const STONE = ramp("1e1226 3c2638 644150 936a68 c49a80");
 

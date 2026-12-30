@@ -134,16 +134,19 @@ static func sky_break(world: Node, pos: Vector3, area: float) -> void:
 	ElementFx.telegraph(world, pos, radius, E, 0.25, func() -> void:
 		SheetFx.play(world, &"tormenta_queda", pos, {bias = 0.4})
 		ElementFx.explosion(world, pos, radius, E)
-		SheetFx.many(world, &"gelo_cristal_p", SheetFx.ring(pos, radius * 0.7, 1.0), {time = 0.5, together = true})
+		var spikes := SheetFx.ring(pos, radius * 0.7, 1.0)
+		SheetFx.stakes(world, SheetFx.pick(&"gelo_estaca", 1.1 * area), spikes, SheetFx.outward(pos, spikes), {time = 0.5, together = true})
 		Sfx.at(&"efeito/ceu_partido", pos)
 		PixelCamera.shake(2.5, 0.16)
 		Combat.area(world, pos, radius, 30.0, E))
 
 
-## Estacas + raio: cinco cristais cercam a mira e prendem todos numa jaula de raios.
+## Estacas + raio: cinco garras de cristal cercam a mira, curvadas para dentro, e prendem
+## todos numa jaula de raios.
 static func cage(world: Node, center: Vector3, area: float) -> void:
 	const TIME := 2.6
 	const CORNERS := 5
+	const LEAN := 50.0     # graus que as garras levantam do chão
 	var radius := 2.4 * area
 	var pos := ElementFx.on_floor(center)
 	var corners := PackedVector3Array()
@@ -152,7 +155,13 @@ static func cage(world: Node, center: Vector3, area: float) -> void:
 		var a := TAU * i / CORNERS - PI / 2.0
 		corners.append(pos + Vector3(cos(a), 0.0, sin(a)) * radius * 0.92)
 		delays.append(i * 0.05)
-	SheetFx.many(world, &"tormenta_cristal", corners, {time = TIME - 0.3, together = true}, delays)
+	var claws := SheetFx.outward(pos, corners, 0.0, true)
+	SheetFx.stakes(world, &"tormenta_estaca", corners, claws, {time = TIME - 0.3, together = true}, delays, LEAN)
+	var size := SheetFx.size_of(&"tormenta_estaca")
+	var tips := PackedVector3Array()
+	for i in CORNERS:
+		var tip := SheetFx.slant(claws[i], LEAN)
+		tips.append(corners[i] + (tip - Vector3(tip.x, 0.0, tip.z) * 0.45) * size)
 	ElementFx.shockwave(world, pos, radius, E, 0.35)
 	ElementFx.scar(world, pos, radius, E, TIME)
 	ElementFx.light(world, pos + Vector3.UP * 1.2, Elements.color(E), 4.0, 3.0 + radius, TIME)
@@ -160,7 +169,7 @@ static func cage(world: Node, center: Vector3, area: float) -> void:
 	Sfx.at(&"magia/tormenta_gelo", pos)
 	Combat.area(world, pos, radius, 22.0, GELO)
 	ElementFx.after(world, 0.25, func() -> void:
-		ArcField.fence(world, corners, E, TIME - 0.35, 0.9)
+		ArcField.fence(world, tips, E, TIME - 0.35, 0.0)  # de ponta a ponta
 		# e a estrela por dentro, ligando um canto sim, um não
 		var star := PackedVector3Array()
 		for i in CORNERS:
@@ -171,7 +180,7 @@ static func cage(world: Node, center: Vector3, area: float) -> void:
 	ElementFx.after(world, TIME, func() -> void: ElementFx.shockwave(world, pos, radius, E, 0.3))
 
 
-## Descarga + gelo: o trovão cai e o chão em volta congela em coroas de cristal.
+## Descarga + gelo: o trovão cai e o gelo salta dele em coroas de estacas, para fora.
 static func frozen_thunder(world: Node, center: Vector3, area: float) -> void:
 	var radius := 1.9 * area
 	var outer := 3.4 * area
@@ -187,8 +196,9 @@ static func frozen_thunder(world: Node, center: Vector3, area: float) -> void:
 			ElementFx.shockwave(world, pos, outer, GELO, 0.35)
 			ElementFx.scar(world, pos, outer, E, 2.2)
 			for i in 2:
-				SheetFx.many(world, SheetFx.pick(&"gelo_cristal", (1.5 - i * 0.4) * area),
-						SheetFx.ring(pos, outer * (0.5 + i * 0.4), 1.7 * area, i * 0.5), {delay = i * 0.08, time = 0.7})
+				var ring := SheetFx.ring(pos, outer * (0.5 + i * 0.4), 1.7 * area, i * 0.5)
+				SheetFx.stakes(world, SheetFx.pick(&"gelo_estaca", (1.3 + i * 0.4) * area), ring, SheetFx.outward(pos, ring),
+						{delay = i * 0.08, time = 0.7})
 			Combat.wave(world, pos, outer, 0.2, func(t: Node3D) -> void:
 				Combat.hit(t, 20.0, GELO, Combat.away(pos, t))
 				Combat.status(t).apply(GELO))))
@@ -272,7 +282,7 @@ class Vortex extends Node3D:
 			queue_free()
 
 
-## O dash deixa gelo eletrificado: cristais ligados por um fio.
+## O dash deixa gelo eletrificado: estacas no rumo dele, ligadas por um fio.
 static func dash_trail(world: Node, from: Vector3, to: Vector3, area: float) -> void:
 	const TIME := 2.0
 	var width := 0.55 * area
@@ -282,7 +292,7 @@ static func dash_trail(world: Node, from: Vector3, to: Vector3, area: float) -> 
 		points.append(ElementFx.on_floor(from.lerp(to, i / 5.0)))
 		ElementFx.scar(world, points[i], width + 0.1, E, TIME)
 	var posts := PackedVector3Array([points[0], points[2], points[5]])
-	SheetFx.many(world, &"tormenta_cristal" if area > 1.3 else &"gelo_cristal_p", posts, {time = TIME - 0.5})
+	SheetFx.stakes(world, &"tormenta_estaca" if area > 1.3 else &"gelo_estaca_p", posts, [Combat.flat_dir(from, to)], {time = TIME - 0.5})
 	LightningArc.spawn(world, posts[0] + up, posts[1] + up, E, 0.07, TIME - 0.2)
 	LightningArc.spawn(world, posts[1] + up, posts[2] + up, E, 0.07, TIME - 0.2)
 	StormSpells.spark(world, to + up, E)

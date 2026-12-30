@@ -79,11 +79,11 @@ const ONE := {
 	&"efeito/estatua": {db = -7.0},
 	&"efeito/gelo_explosivo": {db = -7.0, gap = 0.08},
 	&"efeito/ceu_partido": {db = -8.0, gap = 0.08},
-	# passos: o piromante pisa forte, o criomante quase não toca o chão
+	# passos: o piromante pisa forte; o do gelo é contínuo, a lâmina deslizando
 	&"passos/fogo": {db = -14.0},
 	&"passos/velho_bengala": {db = -18.0},
 	&"passos/velho_arrasto": {db = -21.0},
-	&"passos/gelo": {db = -22.0},
+	&"passos/gelo": {db = -24.0, poly = 1},
 	&"passos/vapor": {db = -21.0},
 	&"passos/tormenta": {db = -23.0},
 	&"parado/velho": {db = -31.0},
