@@ -55,6 +55,13 @@ func _run() -> void:
 	await _wait(1.5)
 	_check(Sfx.current != null and Sfx.current._files.size() > 150, "achou os sons (%d)" % Sfx.current._files.size())
 	_check(world.get_viewport().get_audio_listener_3d() != null, "o ouvido está no mago")
+	# os bonecos ficam no treino: aqui eles vêm para o salão, onde o teste atira
+	var foes := get_nodes_in_group(Combat.GROUP)
+	while foes.size() < 6:
+		foes.append(TrainingDummy.new())
+		world.add_child(foes[-1])
+	for i in 6:
+		foes[i].global_position = [Vector3(-7.2, 0, 3.3), Vector3(-5.4, 0, 2.3), Vector3(-3.4, 0, 3.1), Vector3(-6.3, 0, 4.9), Vector3(-4.7, 0, 4.2), Vector3(-4.9, 0, 5.9)][i]
 	for part: String in parts:
 		await call("_test_" + part)
 	_take_history()
@@ -71,6 +78,7 @@ func _test_lugares() -> void:
 		&"nascente": Vector3(8.6, 0, 4.9), &"salao": Vector3(0, 0, -1), &"forja": Vector3(-9.0, 0, -7.6),
 		&"portao": Vector3(0, 0, -10.6), &"capela": Vector3(10.4, 0, -11.5), &"tralhas": Vector3(25.5, 0, -2.6),
 		&"corredor": Vector3(-18.8, 0, 1), &"calabouco": Vector3(-28, 0, 2.4),
+		&"treino": Vector3(-10.5, 0, 17),
 	}
 	var hub: Node = main.get_node("HubAudio")
 	for id: StringName in spots:
@@ -95,6 +103,9 @@ func _test_lugares() -> void:
 	player.global_position = Vector3(0, 0, -1)
 	await _wait(0.4)
 	_expect([&"mundo/porta_abre", &"mundo/porta_fecha"], "porta do calabouço")
+	player.global_position = Vector3(-2.5, 0, 9.4)
+	await _wait(0.4)
+	_expect([&"mundo/saloon"], "portinha do treino")
 	var gate: Node = world.get_node("PortaoPartida")
 	player.global_position = Vector3(0, 0, -10.6)
 	await _wait(0.3)

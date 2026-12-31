@@ -46,7 +46,7 @@ func _run() -> void:
 		if n is Vendor:
 			vendors.append(n)
 	_check(vendors.size() == 4, "quatro NPCs na cena")
-	_check(get_nodes_in_group(Combat.GROUP).size() == 6, "seis bonecos de treino")
+	_check(get_nodes_in_group(Combat.GROUP).size() == 4, "quatro bonecos de treino")
 	for d: Node3D in get_nodes_in_group(Combat.GROUP):
 		_check(_closest(free, d.global_position) < 1.2, "%s: dá para chegar" % d.name)
 	_check(_closest(free, Vector3(0, 0, -11.6)) < 0.8, "dá para chegar no portão")
@@ -168,11 +168,20 @@ func _run() -> void:
 		var q := Vector2(p.x - HubProps.JUNK_ROOM.x, p.z - HubProps.JUNK_ROOM.z) / HubProps.Junk.HALF
 		if q.x > -0.6 and p.x < 34.0 and absf(q.y) < 1.3 and q.length() > 1.0:
 			leaks += 1
+	# o treino: o corredor passa livre pela portinha e ninguém sai pela rocha
+	for z: float in [7.0, 8.5, 9.8, 11.0, 12.5]:
+		_check(_closest(free, Vector3(-2.5, 0, z)) < 0.4, "treino: corredor livre em z %.1f" % z)
+	var ring := HubProps.Yard.outline()
+	var out := 0
+	for p: Vector3 in free.values():
+		if p.z > 11.0 and p.x < 1.5 and not Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), ring) and not HubProps.Yard.LANE.has_point(Vector2(p.x, p.z)):
+			out += 1
+	_check(out == 0, "treino: rocha fechada em volta (%d vazamentos)" % out)
 	_check(leaks == 0, "sala de tralhas: parede curva fechada (%d vazamentos)" % leaks)
 	var seller: Vector3 = (world.get_node("Penhorista") as Node3D).global_position
 	_check(absf(seller.x - HubProps.JUNK_ROOM.x) < 0.5 and seller.z < HubProps.JUNK_ROOM.z, "o mercador fica na sala, de frente para o meio dela")
 	for d: Node3D in get_nodes_in_group(Combat.GROUP):
-		_check(Vector2((d.global_position.x + 5.2) / 2.9, (d.global_position.z - 3.8) / 2.3).length() < 1.0, "%s: no lugar marcado" % d.name)
+		_check(Geometry2D.is_point_in_polygon(Vector2(d.global_position.x, d.global_position.z), ring), "%s: dentro do treino" % d.name)
 	var front: float = HubProps.SANCTUARY.z + HubProps.APSE[0].y
 	_check(front < -13.3, "ponta das janelas (z %.1f) atrás do portão (z -13.3)" % front)
 

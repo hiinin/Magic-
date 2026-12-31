@@ -19,6 +19,22 @@ float round_at(vec2 xz) {  // menor que 1 = dentro dela
 	return round_room.z > 0.0 ? length((xz - round_room.xy) / round_room.zw) : 9.0;
 }
 
+uniform vec4 yard_lane = vec4(0.0);  // corredor até lá: a poeira começa nele
+uniform vec3 dust_dark : source_color = vec3(0.225, 0.185, 0.155);
+uniform vec3 dust_col : source_color = vec3(0.33, 0.27, 0.215);
+uniform vec3 dust_light : source_color = vec3(0.43, 0.355, 0.275);
+
+uniform sampler2D yard_map : filter_linear, repeat_disable;  // treino: distância até a rocha, em blocos
+uniform vec4 yard_rect = vec4(0.0);                          // origem (x, z) e tamanho; zero = não há
+
+float yard_at(vec2 xz) {  // maior que 0 = dentro dele
+	vec2 uv = (xz - yard_rect.xy) / max(yard_rect.zw, vec2(0.001));
+	if (yard_rect.z <= 0.0 || uv != clamp(uv, vec2(0.0), vec2(1.0))) {
+		return -9.0;
+	}
+	return texture(yard_map, uv).r;
+}
+
 varying vec3 wpos;
 
 void vertex() {
@@ -61,6 +77,27 @@ void fragment() {
 		col = ink * 1.3;
 	}
 
+	// treino abandonado: a poeira cobre as lajes, que só aparecem aqui e ali
+	float yard = yard_at(p);
+	vec2 lane = (p - yard_lane.xy) / max(yard_lane.zw, vec2(0.001));
+	float dusty = step(0.0, yard);
+	if (dusty < 0.5 && lane == clamp(lane, vec2(0.0), vec2(1.0))) {
+		dusty = lane.y * 0.9;
+	}
+	if (dusty > 0.0) {
+		float cover = value_noise(p * vec2(0.5, 0.75) + 3.0) * 0.65 + value_noise(p * vec2(1.7, 2.6) + 60.0) * 0.35;
+		cover = cover * 0.75 + dusty * 0.5 + (dith - 0.5) * 0.1;
+		if (cover > 0.72) {
+			float ripple = value_noise(vec2(p.x * 1.1, p.y * 4.2) + 90.0) * 0.6 + grain * 0.4;
+			col = ripple < 0.36 ? dust_dark : (ripple > 0.62 ? dust_light : dust_col);
+			if (hash_texel(t, 14.0) > 0.995) {
+				col = dust_dark * 0.6;  // pedrisco
+			}
+		} else if (cover > 0.62) {
+			col = mix(col, dust_dark, 0.55);
+		}
+	}
+
 	// a tinta sobe das paredes, em borda recortada
 	vec2 uv = (p - map_rect.xy) / map_rect.zw;
 	vec2 o = 0.9 / map_rect.zw;
@@ -70,6 +107,9 @@ void fragment() {
 	float edge = round_at(p);
 	if (edge < 1.0) {  // dentro da sala redonda a tinta segue a curva
 		wall = min(wall, 1.0 - smoothstep(0.0, 1.3, (1.0 - edge) * round_room.z));
+	}
+	if (yard > 0.0) {  // no treino ela segue as lascas
+		wall = min(wall, 1.0 - smoothstep(0.0, 1.1, yard));
 	}
 	float reach = wall + (value_noise(p * 3.6 + 5.0) - 0.5) * 0.7;
 	if (reach > 0.72) {

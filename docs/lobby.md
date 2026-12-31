@@ -11,7 +11,7 @@ com cada coisa no canto que você marcou, e o gamble numa sala separada.
 | Start game, em cima no meio | Portão de pedra com luz na fresta. Perto dele aparece **E: Iniciar o jogo**; a tecla abre as duas folhas e mostra a passagem. **A partida ainda não começa**; ele fecha quando o mago vai embora |
 | NPC da árvore elemental, em cima à direita | A deusa, numa capela recuada com **dois andares de vitrais**, separados por um balcão com lampiões e hera: a ponta das janelas fica um pouco atrás do portão. Perto dela aparece **E: Árvore de elementos** |
 | Meio do salão (pedido depois) | A fonte: duas mãos de osso seguram um cristal que derrama água em seis quedas. Perto dela aparece **E: Árvore de passivas** ([arvore-basica.md](arvore-basica.md)) |
-| Dummy | Os seis bonecos de treino, embaixo à esquerda, perto dos braseiros |
+| Dummys, na sala nova embaixo | O treino: um pátio de Velho Oeste abandonado, com três bonecos juntos e um sozinho |
 | Gamble, numa sala separada à esquerda | O calabouço da Morte, no fim de um corredor com porta |
 | Spawn, embaixo à direita | O círculo dos magos, com onze fachos de luz azul, grossos e finos, entrando na diagonal, de baixo à direita |
 
@@ -64,6 +64,20 @@ A sala tem um filtro amarelado bem leve, que some na passagem. A força dele é
 
 ![O corredor e a porta](imagens/hub_corredor.png)
 
+## O treino
+
+![O treino](imagens/hub_treino.png)
+
+- **Portinha:** de saloon, no corredor. Abre para o lado em que o mago empurra e fica balançando até parar. Não segura mago nem tiro.
+- **Sala:** rocha toda recortada em volta, chão de poeira, cerca de tábuas quebradas, carroça sem roda, feno, alvos, cartazes e uma árvore seca.
+- **Plaquinha embaixo de cada boneco:** **DPS** e **Total** da luta. Cada boneco conta o seu.
+- **Quando a conta recomeça:** depois de 4 segundos sem levar dano a luta acaba. O resultado fica na placa, mais apagado, até o próximo golpe.
+- **Números de dano:** os golpes seguidos no mesmo boneco se somam num número só, que depois sobe um degrau e dá lugar ao próximo. São no máximo três por boneco, nunca um em cima do outro, e o clarão das magias não os apaga.
+
+![A portinha](imagens/hub_portinha.png)
+
+Para mexer: `REST` em `training_dummy.gd` (segundos até a luta acabar) e `JOIN` em `damage_number.gd` (por quanto tempo os golpes se somam).
+
 ## Guardado, fora do mapa
 
 Não estavam no desenho, então saíram, mas o código está pronto para voltar:
@@ -92,7 +106,10 @@ Peguei o clima das referências, não os desenhos: nenhum modelo ou textura foi 
 | Mapa, móveis, porta e círculo | `systems/map/hub/` |
 | Sala de tralhas e estantes | `systems/map/hub/hub_junk.gd` |
 | O alto da forja | `systems/map/hub/hub_forge_wall.gd` |
+| O treino e o contorno dele | `systems/map/hub/hub_yard.gd` |
+| Portinha de saloon | `systems/map/hub/saloon_door.gd` |
+| Placa de DPS e números de dano | `systems/ui/dummy_meter.gd` e `systems/ui/damage_layer.gd` |
 | Andares da capela | `STOREYS` em `systems/map/hub/hub_props.gd` |
 | Posição de cada coisa | `systems/map/hub/hub.tscn` |
 | Refazer as fotos | `godot --path . --script res://tools/hub_sheet.gd` |
-| Teste | `godot --path . --script res://tools/test_hub.gd` |
+| Teste | `godot --path . --script res://tools/test_hub.gd` (o treino: `test_training.gd`) |

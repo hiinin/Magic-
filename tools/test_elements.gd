@@ -131,6 +131,10 @@ func _run() -> void:
 	caster = player.caster
 	tree = main.element_tree
 	dummies = get_nodes_in_group(Combat.GROUP)
+	while dummies.size() < 6:  # o treino tem quatro; o teste usa seis
+		var extra := TrainingDummy.new()
+		world.add_child(extra)
+		dummies.append(extra)
 	for i in dummies.size():
 		dummies[i].global_position = SPOTS[i]
 	player.global_position = Vector3.ZERO

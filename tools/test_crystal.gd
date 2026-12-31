@@ -59,6 +59,10 @@ func _run() -> void:
 	player = world.get_node("Player")
 	talents = player.talents
 	dummies = get_nodes_in_group(Combat.GROUP)
+	while dummies.size() < 6:  # o treino tem quatro; o teste usa seis
+		var extra := TrainingDummy.new()
+		world.add_child(extra)
+		dummies.append(extra)
 	# chão aberto, para o teste não depender do mapa
 	if chosen != PackedStringArray(["fonte"]):
 		world.get_node("Fonte").position.x = 200.0  # o meio do salão fica livre para o teste

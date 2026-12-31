@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://systems/map/hub/dungeon_door.gd" id="8_door"]
 [ext_resource type="Script" path="res://systems/map/hub/start_gate.gd" id="9_gate"]
 [ext_resource type="Script" path="res://systems/map/hub/passive_fountain.gd" id="10_fountain"]
+[ext_resource type="Script" path="res://systems/map/hub/saloon_door.gd" id="11_saloon"]
 
 [sub_resource type="Environment" id="Environment_hub"]
 background_mode = 1
@@ -37,7 +38,7 @@ environment = SubResource("Environment_hub")
 
 [node name="HubMap" type="Node3D" parent="."]
 script = ExtResource("1_map")
-map_size = Vector2i(88, 52)
+map_size = Vector2i(88, 60)
 wall_height = 1.25
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
@@ -100,28 +101,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.6)
 script = ExtResource("10_fountain")
 player = NodePath("../Player")
 
+[node name="PortinhaTreino" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0, 9.8)
+script = ExtResource("11_saloon")
+player = NodePath("../Player")
+
 [node name="TrainingDummy" type="StaticBody3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -7.2, 0, 3.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 14.3)
 script = ExtResource("4_dummy")
 
 [node name="TrainingDummy2" type="StaticBody3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -5.4, 0, 2.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.8, 0, 14.7)
 script = ExtResource("4_dummy")
 
 [node name="TrainingDummy3" type="StaticBody3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -3.4, 0, 3.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 0, 14)
 script = ExtResource("4_dummy")
 
 [node name="TrainingDummy4" type="StaticBody3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -6.3, 0, 4.9)
-script = ExtResource("4_dummy")
-
-[node name="TrainingDummy5" type="StaticBody3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -4.7, 0, 4.2)
-script = ExtResource("4_dummy")
-
-[node name="TrainingDummy6" type="StaticBody3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -4.9, 0, 5.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.2, 0, 14.7)
 script = ExtResource("4_dummy")
 
 [node name="PixelCamera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]

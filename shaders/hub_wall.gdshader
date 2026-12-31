@@ -25,6 +25,17 @@ float round_at(vec2 xz) {  // menor que 1 = dentro dela
 	return round_room.z > 0.0 ? length((xz - round_room.xy) / round_room.zw) : 9.0;
 }
 
+uniform sampler2D yard_map : filter_linear, repeat_disable;  // treino: distância até a rocha, em blocos
+uniform vec4 yard_rect = vec4(0.0);                          // origem (x, z) e tamanho; zero = não há
+
+float yard_at(vec2 xz) {  // maior que 0 = dentro dele
+	vec2 uv = (xz - yard_rect.xy) / max(yard_rect.zw, vec2(0.001));
+	if (yard_rect.z <= 0.0 || uv != clamp(uv, vec2(0.0), vec2(1.0))) {
+		return -9.0;
+	}
+	return texture(yard_map, uv).r;
+}
+
 varying vec3 wpos;
 varying vec3 wnrm;
 
@@ -38,7 +49,7 @@ vec2 muv(vec2 xz) {
 }
 
 bool wall_at(vec2 xz) {
-	return texture(map_near, muv(xz)).r > 0.5 && round_at(xz) >= 1.0;
+	return texture(map_near, muv(xz)).r > 0.5 && round_at(xz) >= 1.0 && yard_at(xz) <= 0.0;
 }
 
 void fragment() {

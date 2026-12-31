@@ -17,9 +17,9 @@ O Meteoro e o Zero Absoluto têm um segundo vácuo, colado no impacto.
 
 | Pasta em `audio/` | O que é |
 |---|---|
-| `ambiente` | O fundo de cada lugar: salão, nascente, forja, portão, capela, tralhas, corredor e calabouço |
-| `detalhe` | Barulhinhos soltos de cada lugar: gota, corrente, sino, sussurro, moedas |
-| `mundo` | Tochas, lava, fonte, portas, portão e a passagem aberta |
+| `ambiente` | O fundo de cada lugar: salão, nascente, forja, portão, capela, tralhas, corredor, calabouço e treino |
+| `detalhe` | Barulhinhos soltos de cada lugar: gota, corrente, sino, sussurro, moedas, placa rangendo |
+| `mundo` | Tochas, lava, fonte, portas, portinha de saloon, portão e a passagem aberta |
 | `ataque`, `acerto`, `estouro` | O tiro de cada mago, quando acerta e quando explode |
 | `magia` | Os 18 poderes e as terceiras estrelas que mudam o som deles, com queda, estouro e fim separados quando precisa |
 | `zona`, `efeito` | O chão que queima, congela ou dá choque; as marcas e as reações |

@@ -1,19 +1,21 @@
 @tool
 extends CaveMap
 ## Lobby em pedra escura, um salão só: forja, portão e deusa na parede do
-## fundo, bonecos de treino no meio e o círculo onde os magos nascem embaixo à direita.
+## fundo, a fonte no meio e o círculo onde os magos nascem embaixo à direita.
 ## À esquerda, um corredor com porta leva ao calabouço da Morte (a aposta).
 ## À direita, uma passagem leva à sala de tralhas, onde fica o mercador.
+## Embaixo, um corredor com portinha de saloon leva ao treino, com os bonecos.
 ## Usa a grade, a colisão e as malhas da caverna; muda o desenho do mapa, os
 ## shaders e o que fica dentro.
 
 const HubProps := preload("res://systems/map/hub/hub_props.gd")
+const HubYard := preload("res://systems/map/hub/hub_yard.gd")
 const HUB_FLOOR := preload("res://shaders/hub_floor.gdshader")
 const HUB_WALL := preload("res://shaders/hub_wall.gdshader")
 
 ## Salas redondas: [centro x, centro z, raio x, raio z].
 const ROOMS := [
-	[0.0, -2.0, 15.0, 10.0],   # salão, com os bonecos no meio
+	[0.0, -2.0, 15.0, 10.0],   # salão, com a fonte no meio
 	[-10.4, -9.4, 5.9, 5.0],   # forja
 	[0.0, -11.4, 4.8, 3.6],    # portão
 	[14.6, -1.8, 4.5, 4.0],    # entrada da passagem do mercador
@@ -28,15 +30,22 @@ const PASSAGE := Rect2(15.0, -5.0, 8.0, 5.0)
 const ROUND_SIDES := 72
 ## A parede do fundo do calabouço é reta.
 const CELLS_Z := -3.0
+## Pontos por bloco no desenho do contorno do treino.
+const YARD_DETAIL := 3
 
-## Blocos que a parede curva corta: bloco -> pedaços de rocha que sobram dele.
+## Blocos que a parede curva ou o contorno do treino cortam: bloco -> pedaços de rocha que sobram.
 var _cut := {}
+## Quais deles são do treino.
+var _yard_cut := {}
+var _yard_tex: ImageTexture
 
 
 func _generate() -> void:
 	_grid.resize(map_size.x * map_size.y)
 	_cut.clear()
-	var ring := _round_outline()
+	_yard_cut.clear()
+	var rings := [_round_outline(), HubYard.outline()]
+	var boxes := rings.map(_around)
 	var inside := PackedVector2Array()
 	for p: Vector2 in HubProps.APSE:
 		inside.append(p + Vector2(HubProps.SANCTUARY.x, HubProps.SANCTUARY.z))
@@ -48,14 +57,22 @@ func _generate() -> void:
 			var open := CORRIDOR.has_point(at)
 			for r: Array in ROOMS:
 				open = open or Vector2((p.x - r[0]) / r[2], (p.z - r[1]) / r[3]).length() < 1.0
-			open = open or PASSAGE.has_point(at)
-			if not open:
+			open = open or PASSAGE.has_point(at) or HubYard.LANE.has_point(at)
+			for i in rings.size():
+				if open:
+					break
+				if not (boxes[i] as Rect2).has_point(at):
+					continue
+				var ring: PackedVector2Array = rings[i]
 				var block := PackedVector2Array([at + Vector2(-0.5, -0.5), at + Vector2(0.5, -0.5), at + Vector2(0.5, 0.5), at + Vector2(-0.5, 0.5)])
 				if not Geometry2D.intersect_polygons(block, ring).is_empty():
 					var rock := Geometry2D.clip_polygons(block, ring)
 					open = rock.is_empty()
 					if not open:
 						_cut[Vector2i(x, z)] = rock
+						if i == 1:
+							_yard_cut[Vector2i(x, z)] = true
+					break
 			if p.x < -20.0 and p.z < CELLS_Z:
 				open = false
 			# a capela da deusa: aberta por dentro, rocha encostada nos vitrais
@@ -94,7 +111,7 @@ func _build_collision() -> void:
 		var a := ring[i]
 		var b := ring[(i + 1) % ring.size()]
 		var mid := (a + b) * 0.5
-		if not _cut.has(_world_to_cell(mid)):
+		if not _cut.has(_world_to_cell(mid)) or a.distance_to(b) < 0.01:
 			continue
 		var out := (b - a).orthogonal().normalized()
 		if out.dot(mid - ring[0].lerp(ring[ring.size() / 2], 0.5)) < 0.0:
@@ -106,6 +123,19 @@ func _build_collision() -> void:
 		cs.position = Vector3(mid.x + out.x * 0.4, 1.0, mid.y + out.y * 0.4)
 		cs.rotation.y = -(b - a).angle()
 		body.add_child(cs)
+	# no treino, cada pedaço de rocha é sólido do jeito que se vê
+	for c: Vector2i in _yard_cut:
+		for rock: PackedVector2Array in _cut[c]:
+			for part: PackedVector2Array in Geometry2D.decompose_polygon_in_convex(rock):
+				var points := PackedVector3Array()
+				for p in part:
+					points.append(Vector3(p.x, -0.5, p.y))
+					points.append(Vector3(p.x, 2.5, p.y))
+				var shape := ConvexPolygonShape3D.new()
+				shape.points = points
+				var cs := CollisionShape3D.new()
+				cs.shape = shape
+				body.add_child(cs)
 
 
 ## Contorno da sala redonda no mapa.
@@ -125,10 +155,11 @@ func _fill_cut(value: int) -> void:
 
 ## O que sobrou de cada bloco cortado: o topo e as faces que dão para o chão.
 func _round_mesh() -> ArrayMesh:
-	var ring := _round_outline()
+	var rings := [_round_outline(), HubYard.outline()]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for c: Vector2i in _cut:
+		var ring: PackedVector2Array = rings[1 if _yard_cut.has(c) else 0]
 		for rock: PackedVector2Array in _cut[c]:
 			st.set_normal(Vector3.UP)
 			for i in Geometry2D.triangulate_polygon(rock):
@@ -157,7 +188,40 @@ func _swap(mi: MeshInstance3D, shader: Shader) -> void:
 		if value != null:
 			mat.set_shader_parameter(id, value)
 	mat.set_shader_parameter("round_room", Vector4(HubProps.JUNK_ROOM.x, HubProps.JUNK_ROOM.z, HubProps.Junk.HALF.x, HubProps.Junk.HALF.y))
+	mat.set_shader_parameter("yard_map", _yard_map())
+	var box := _around(HubYard.outline())
+	mat.set_shader_parameter("yard_rect", Vector4(box.position.x, box.position.y, box.size.x, box.size.y))
+	mat.set_shader_parameter("yard_lane", Vector4(HubYard.LANE.position.x, HubYard.LANE.position.y, HubYard.LANE.size.x, HubYard.LANE.size.y))
 	mi.material_override = mat
+
+
+## Retângulo em volta de um contorno, com um bloco de folga.
+static func _around(ring: PackedVector2Array) -> Rect2:
+	var box := Rect2(ring[0], Vector2.ZERO)
+	for p in ring:
+		box = box.expand(p)
+	return box.grow(1.0)
+
+
+## O treino visto de cima, para os shaders: a quantos blocos da rocha está cada
+## ponto do chão dele; fora, um número negativo.
+func _yard_map() -> ImageTexture:
+	if _yard_tex:
+		return _yard_tex
+	var ring := HubYard.outline()
+	var box := _around(ring)
+	var size := Vector2i((box.size * YARD_DETAIL).ceil())
+	var img := Image.create(size.x, size.y, false, Image.FORMAT_RF)
+	for y in size.y:
+		for x in size.x:
+			var p := box.position + (Vector2(x, y) + Vector2(0.5, 0.5)) / Vector2(size) * box.size
+			var near := 9.0
+			for i in ring.size():
+				near = minf(near, p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p, ring[i], ring[(i + 1) % ring.size()])))
+			near = sqrt(near)
+			img.set_pixel(x, y, Color(near if Geometry2D.is_point_in_polygon(p, ring) else -near, 0, 0))
+	_yard_tex = ImageTexture.create_from_image(img)
+	return _yard_tex
 
 
 ## No lugar das tochas da caverna, os móveis e luzes de cada canto.

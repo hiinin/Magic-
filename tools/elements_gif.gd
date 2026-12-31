@@ -37,6 +37,10 @@ func _run() -> void:
 	caster = player.caster
 	player.global_position = Vector3.ZERO
 	var dummies := get_nodes_in_group(Combat.GROUP)
+	while dummies.size() < 6:  # o treino tem quatro; a foto usa seis
+		var extra := TrainingDummy.new()
+		view.viewport.get_node("World").add_child(extra)
+		dummies.append(extra)
 	for i in dummies.size():
 		dummies[i].global_position = SPOTS[i]
 	main.get_node("ElementHud").visible = false

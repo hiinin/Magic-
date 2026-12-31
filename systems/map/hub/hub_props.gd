@@ -15,6 +15,7 @@ const LEAF_LIGHT := Color("3f7a58")
 const LILAC_GEM := Color("7a3fc4")
 
 const Junk := preload("res://systems/map/hub/hub_junk.gd")
+const Yard := preload("res://systems/map/hub/hub_yard.gd")
 const ForgeWall := preload("res://systems/map/hub/hub_forge_wall.gd")
 
 const FOUNTAIN_R := 2.95
@@ -49,6 +50,10 @@ static func furnish() -> Node3D:
 	var room := b._spot(root, "Bagunca", JUNK_ROOM)
 	for t: Array in Junk.new().fill(room):
 		b._round_block(room, t[0], t[1])
+	var yard := b._spot(root, "Treino", Vector3.ZERO)
+	for t: Array in Yard.new().fill(yard):
+		b._round_block(yard, t[0], t[1])
+	b._moonlight(yard)
 	b._braziers(root)
 	merge(root)
 	return root
@@ -737,13 +742,22 @@ func _library(r: Node3D) -> void:
 	glow_light(r, Vector3(1.4, 2.5, -1.0), Color("ffb060"), 1.6, 4.4)
 
 
+# ---------------------------------------------------------------- treino
+
+## Luar que entra pelo teto furado do treino, um facho em cada grupo de bonecos.
+func _moonlight(r: Node3D) -> void:
+	for t: Array in [[-17.9, 14.2, 0.35, 0.95], [-10.9, 14.4, 0.4, 1.3], [-9.2, 14.8, 0.25, 0.8]]:
+		var to := Vector3(t[0], 0.05, t[1])
+		_ray(r, to + Vector3(3.2, 6.2, -0.8), to, t[2], t[3], Color("cbbfa8"), to.x, 0.5, 0.45)
+
+
 # ---------------------------------------------------------------- braseiros
 
 func _braziers(root: Node3D) -> void:
 	var r := _spot(root, "Braseiros", Vector3.ZERO)
-	# luar no meio do salão e sobre os bonecos
+	# luar no meio do salão e no canto de baixo
 	glow_light(r, Vector3(0.3, 4.2, -2.2), Color("a9b4f0"), 3.0, 8.5)
 	glow_light(r, Vector3(-5.3, 3.8, 3.6), Color("a9b4f0"), 1.8, 5.5)
-	for t: Array in [[-4.6, -7.6, 1.0], [4.6, -7.6, 1.0], [-10.6, 4.0, 1.0], [-3.4, 6.2, 1.0], [2.0, 6.6, 1.0], [11.0, -2.8, 0.8]]:
+	for t: Array in [[-4.6, -7.6, 1.0], [4.6, -7.6, 1.0], [-10.6, 4.0, 1.0], [-5.6, 5.9, 1.0], [2.0, 6.6, 1.0], [11.0, -2.8, 0.8]]:
 		_brazier(r, Vector3(t[0], 0, t[1]), t[2])
 		_round_block(r, Vector3(t[0], 0, t[1]), 0.36)

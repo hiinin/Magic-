@@ -5,6 +5,10 @@ extends StaticBody3D
 ## mesmo estilo do mago. Não morre. Ao levar um golpe pisca branco, balança
 ## para trás, solta palha e mostra o dano.
 ##
+## Também mede a luta: o dano total e o DPS desde o primeiro golpe. Depois de REST
+## segundos sem levar nada a conta para, e o próximo golpe começa outra. Quem
+## mostra os números embaixo dele é a dummy_meter.gd.
+##
 ## Os pés ficam em y = 0. Bloqueia o jogador (camada 1).
 
 const TOON := preload("res://shaders/toon_char.gdshader")
@@ -15,6 +19,12 @@ const MOST_PUSH := 2.5
 const PUSH_SPEED := 14.0
 const BACK_WAIT := 1.2
 const BACK_SPEED := 1.5
+const GROUP := &"boneco"
+## Sem apanhar por este tempo (segundos), a luta acabou.
+const REST := 4.0
+## Golpes a menos disso um do outro contam como um só no ritmo do DPS.
+const SAME_BEAT := 0.1
+const NUMBER_AT := Vector3(0, 1.45, 0)
 
 @export var wood_color := Color("7a5032")
 @export var straw_color := Color("c9a25e")
@@ -25,6 +35,8 @@ const BACK_SPEED := 1.5
 ## Golpes e dano recebidos desde o começo (para testes e para conferir).
 var hits := 0
 var total_damage := 0
+## Dano da luta de agora (ou da última, até o próximo golpe).
+var fight_damage := 0
 
 var _pivot: Node3D
 var _mats: Array[ShaderMaterial] = []
@@ -37,31 +49,31 @@ var _frozen := false
 var _slide := Vector3.ZERO    # quanto ainda vai deslizar
 var _shift := Vector3.ZERO    # quanto está fora do lugar
 var _back_wait := 0.0
+var _number: Variant          # o último número de dano; pode já ter sumido
+var _clock := 0.0
+var _fight_start := 0.0
+var _last_hit := -1000.0
+var _last_beat := 0.0
+var _beats := 0
 
 
 func _ready() -> void:
 	_build()
 	if not Engine.is_editor_hint():
 		add_to_group(Combat.GROUP)
+		add_to_group(GROUP)
 		_warm_up()
 
 
-## Desenha por um instante, escondidos, a palha e um número de dano: os
-## shaders compilam já aqui e o primeiro golpe não engasga o jogo.
+## Desenha a palha por um instante, escondida: o shader compila já aqui e o
+## primeiro golpe não engasga o jogo.
 func _warm_up() -> void:
 	var straw := MeshInstance3D.new()
 	straw.mesh = _straw.mesh
 	straw.position = Vector3(0, 1.0, 0)
 	straw.scale = Vector3.ONE * 0.01
 	add_child(straw)
-	var num := DamageNumber.spawn(self, global_position + Vector3.UP, 0)
-	num.remove_from_group(DamageNumber.GROUP)
-	num.modulate = Color(1, 1, 1, 0)
-	num.outline_modulate = num.modulate
-	get_tree().create_timer(0.3).timeout.connect(func() -> void:
-		straw.queue_free()
-		if is_instance_valid(num):
-			num.queue_free())
+	get_tree().create_timer(0.3).timeout.connect(straw.queue_free)
 
 
 ## Chamado por quem acerta (o projétil do mago, por exemplo). `leve` é o
@@ -70,6 +82,7 @@ func take_hit(damage: int, dir: Vector3, point: Vector3,
 		color := Color(0.85, 0.96, 1.0), soft := false) -> void:
 	hits += 1
 	total_damage += damage
+	_count(damage)
 	_flash = maxf(_flash, 0.35 if soft else 1.0)
 	Sfx.at(&"boneco/leve" if soft else &"boneco/golpe", point)
 	var flat := Vector3(dir.x, 0.0, dir.z)
@@ -81,8 +94,33 @@ func take_hit(damage: int, dir: Vector3, point: Vector3,
 	if not soft:
 		_straw.global_position = point
 		_straw.restart()
-	var jitter := Vector3(randf_range(-0.3 if soft else -0.15, 0.3 if soft else 0.15), 0.0, 0.0)
-	DamageNumber.spawn(get_parent(), global_position + Vector3.UP * 1.45 + jitter, damage, color)
+	_number = DamageNumber.hit(_number, get_parent(), self, NUMBER_AT, damage, color)
+
+
+func _count(damage: int) -> void:
+	if not is_fighting():
+		fight_damage = 0
+		_beats = 0
+		_fight_start = _clock
+	fight_damage += damage
+	_last_hit = _clock
+	if _beats == 0 or _clock - _last_beat > SAME_BEAT:
+		_beats += 1
+		_last_beat = _clock
+
+
+## Ainda na mesma luta?
+func is_fighting() -> bool:
+	return _clock - _last_hit < REST
+
+
+## Dano por segundo da luta. O tempo vai do primeiro ao último golpe, mais um
+## intervalo: 10 de dano a cada segundo dá 10, com 2 golpes ou com 50.
+func dps() -> float:
+	if _beats == 0:
+		return 0.0
+	var time := (_last_beat - _fight_start) * _beats / maxf(_beats - 1.0, 1.0)
+	return fight_damage / maxf(time, 1.0)
 
 
 ## Empurrado ou puxado pelo chão, em blocos. A parede segura.
@@ -121,6 +159,7 @@ func set_frozen(value: bool) -> void:
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	_clock += delta
 	if _slide != Vector3.ZERO or _shift != Vector3.ZERO:
 		_move(delta)
 	# balanço de mola amortecida

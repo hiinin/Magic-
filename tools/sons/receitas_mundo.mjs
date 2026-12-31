@@ -90,6 +90,15 @@ const places = {
     for (let i = 0; i < 7; i++) s.add(m.drip({ f: range(600, 1300) }), range(0, LONG), 0.16, range(-0.9, 0.9));
     s.reverb(2.8, 0.4, 0.8, 0.02);
   }),
+  // treino: cidade fantasma. Vento seco, tábua batendo longe, placa que range
+  'ambiente/treino': room((s) => {
+    rumble(s, 120, 0.35);
+    drift(s, { low: 280, high: 760, q: 4, speed: 0.45, whistle: 0.7 }, 0.8);
+    s.wide(() => env(m.seamless(LONG, (d) => bp(noise(d, 'pink'), 2600, 0.6), 2), tide(2, 0.05, 1)), 0, 0.16);  // areia correndo
+    for (let i = 0; i < 3; i++) s.add(m.creak({ time: range(0.6, 1), rate: (t) => 16 + 14 * t, body: [520, 1040, 1700] }), i * 5.2 + range(0.5, 3), 0.1, range(-0.8, 0.8));
+    for (const at of [3.1, 3.42, 11.7]) s.add(m.wood({ f: range(150, 190), time: 0.12, hard: 0.6 }), at, 0.14, -0.6);
+    s.reverb(0.9, 0.16, 0.6);
+  }),
   // calabouço da Morte: escuro, grave desafinado, gente que não está lá
   'ambiente/calabouco': room((s) => {
     for (const [i, f] of [36.7, 38.9, 55, 73.4, 77.8].entries()) s.add(env(osc(LONG, fit(f, LONG), i < 2 ? 'saw' : 'sin'), tide(1 + (i % 4), 0.25, i * 1.3)), 0, 0.13, (i - 2) * 0.35);
@@ -159,6 +168,17 @@ const things = {
     s.add(m.metal({ f: 690, time: 0.3, n: 6 }), 0.78, 0.3);
     s.reverb(2.2, 0.28, 0.7);
   }),
+  // portinha de saloon: empurrão, mola, e o vai e vem que vai morrendo
+  'mundo/saloon': one(2.6, (s) => {
+    s.add(m.wood({ f: range(210, 250), time: 0.12, hard: 0.7 }), 0, 0.7);
+    s.add(m.creak({ time: 0.28, rate: (t) => 60 + 130 * t, body: [480, 960, 1750], loud: 1 }), 0.01, 0.6);
+    for (let i = 0; i < 4; i++) {
+      const at = 0.42 + i * 0.5, g = 0.5 * 0.6 ** i;
+      s.add(m.creak({ time: 0.3, rate: (t) => (i % 2 ? 95 - 150 * t : 40 + 170 * t), body: [i % 2 ? 430 : 520, 910, 1650], loud: 1 }), at, g, i % 2 ? 0.2 : -0.2);
+      s.add(m.wood({ f: range(170, 200), time: 0.09, hard: 0.4 }), at + 0.27, g * 0.7);
+    }
+    s.reverb(0.8, 0.14, 0.7);
+  }, { n: 3 }),
   // portão da partida: 1,33 s de pedra e ferro, e a luz do outro lado entrando
   'mundo/portao_abre': one(4, (s) => {
     s.add(m.metal({ f: 300, time: 1.2, n: 9 }), 0, 0.5);
@@ -240,6 +260,20 @@ const details = {
     s.add(m.creak({ time: range(0.6, 1.2), rate: (t) => start + range(18, 20) * t, body: [230, 470, 880, 1450] }), 0, 1);
     s.reverb(0.8, 0.2);
   }, { n: 4 }),
+  // a placa do treino no vento, e uma tábua solta batendo
+  'detalhe/placa': one(1.7, (s) => {
+    const start = range(24, 40);
+    s.add(m.creak({ time: 0.55, rate: (t) => start + 60 * t, body: [620, 1240, 2100], loud: 1 }), 0, 0.8);
+    s.add(m.creak({ time: 0.6, rate: (t) => start + 34 - 50 * t, body: [560, 1130, 1950], loud: 1 }), 0.75, 0.6);
+    s.reverb(0.8, 0.16);
+  }, { n: 3 }),
+  'detalhe/tabua': one(1.3, (s, k) => {
+    for (let i = 0, at = 0; i < 2 + k; i++) {
+      s.add(m.wood({ f: range(140, 200), time: 0.14, hard: 0.9 }), at, 0.9 * 0.7 ** i);
+      at += range(0.14, 0.3);
+    }
+    s.reverb(0.8, 0.18);
+  }, { n: 3 }),
   // alguma coisa escorrega de um monte
   'detalhe/tralha': one(1.5, (s, k) => {
     for (let i = 0; i < 4 + k; i++) {

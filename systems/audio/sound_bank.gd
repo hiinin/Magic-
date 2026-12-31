@@ -96,6 +96,8 @@ const ONE := {
 	&"ambiente/capela": {db = -19.0},
 	&"ambiente/salao": {db = -18.0},
 	&"ambiente/forja": {db = -16.0},
+	&"ambiente/treino": {db = -18.0},
+	&"mundo/saloon": {db = -9.0, gap = 0.5},
 	&"mundo/braseiro": {db = -21.0, near = 2.5, far = 13.0, bus = &"Ambiente"},
 	&"mundo/chama_fria": {db = -22.0, near = 2.5, far = 12.0, bus = &"Ambiente"},
 	&"mundo/lava": {db = -16.0, near = 4.0, far = 17.0, bus = &"Ambiente"},

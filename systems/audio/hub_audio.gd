@@ -30,6 +30,8 @@ const PLACES := {
 	&"calabouco": {center = Vector2(-28.4, 1.0), size = Vector2(7.2, 6.8), wet = 0.14, room = 0.85,
 			details = [[&"detalhe/corrente", 5.0, 13.0], [&"detalhe/ossos", 7.0, 16.0], [&"detalhe/lamento", 12.0, 26.0],
 				[&"detalhe/sussurro", 8.0, 18.0], [&"detalhe/gota", 4.0, 10.0]]},
+	&"treino": {center = Vector2(-10.5, 16.9), size = Vector2(11.4, 5.7), box = true, wet = 0.03, room = 0.35,
+			details = [[&"detalhe/placa", 4.0, 11.0], [&"detalhe/tabua", 5.0, 13.0], [&"detalhe/vento", 6.0, 14.0]]},
 }
 const HALL_WET := 0.08
 const HALL_ROOM := 0.7
@@ -37,7 +39,7 @@ const HALL_DETAILS := [[&"detalhe/gota", 5.0, 13.0], [&"detalhe/pedrinha", 9.0, 
 
 ## O que soa num lugar certo: [som, pontos].
 const SPOTS := [
-	[&"mundo/braseiro", [Vector3(-4.6, 1, -7.6), Vector3(4.6, 1, -7.6), Vector3(-10.6, 1, 4), Vector3(-3.4, 1, 6.2),
+	[&"mundo/braseiro", [Vector3(-4.6, 1, -7.6), Vector3(4.6, 1, -7.6), Vector3(-10.6, 1, 4), Vector3(-5.6, 1, 5.9),
 			Vector3(2, 1, 6.6), Vector3(11, 1, -2.8), Vector3(-12.4, 1, -13.75)]],
 	[&"mundo/lava", [Vector3(-8.1, 1, -13.1)]],
 	[&"mundo/fonte", [Vector3(0, 1, -2.6)]],

@@ -7,6 +7,8 @@ extends Node
 
 const BasicTree := preload("res://systems/ui/basic_tree.gd")
 const CrystalMenu := preload("res://systems/ui/crystal_menu.gd")
+const DamageLayer := preload("res://systems/ui/damage_layer.gd")
+const DummyMeter := preload("res://systems/ui/dummy_meter.gd")
 const Sfx := preload("res://systems/audio/sfx.gd")
 const HubAudio := preload("res://systems/audio/hub_audio.gd")
 const MageAudio := preload("res://systems/audio/mage_audio.gd")
@@ -36,6 +38,13 @@ func _ready() -> void:
 	element_hud.name = "ElementHud"
 	element_hud.player = player
 	add_child(element_hud)
+	var numbers := DamageLayer.new()
+	numbers.name = "DamageLayer"
+	add_child(numbers)
+	var meter := DummyMeter.new()
+	meter.name = "DummyMeter"
+	meter.player = player
+	add_child(meter)
 	# depois do menu do Esc: assim o Esc com a árvore aberta só fecha a árvore
 	element_tree = ElementTree.new()
 	element_tree.name = "ElementTree"
