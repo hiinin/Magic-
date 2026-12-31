@@ -28,7 +28,7 @@ As regras:
 - **Harmonia:** cada habilidade com 3 estrelas ou mais, depois da primeira, dá +15% de dano em
   tudo. Por isso melhorar várias rende tanto quanto encher uma.
 - **Cada caminho acende em ordem.** As duas primeiras estrelas mudam um número; a terceira muda
-  o golpe.
+  o golpe. Clicar na terceira (ou na segunda) acende junto as de antes.
 - **Clique acende, clique de novo apaga**, junto com as seguintes do mesmo caminho. Acender uma
   estrela de um elemento já escolhe a classe dele.
 - **Com dois elementos vale a fusão:** as seis habilidades dela, o bônus dela e as marcas dos
@@ -367,4 +367,5 @@ versão maior do mesmo efeito (`_p`, `_m`, `_g`) e mais cópias.
 
 Testes: `tools/test_elements.gd` (dá para rodar uma parte só, como `plasma`, `ceu` ou
 `pontas_fogo`). A força de cada estrela se mede com `tools/balance_elements.gd`. GIFs:
-`tools/elements_gif.gd` e `tools/make_gif.js`.
+`tools/elements_gif.gd` e `tools/make_gif.js`. O dano de cada habilidade cheia nos bonecos do
+treino está em [teste_builds.md](teste_builds.md) (`tools/test_builds.gd`).

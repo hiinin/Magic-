@@ -5,8 +5,8 @@ extends RefCounted
 ## As regras:
 ##  - No máximo 2 elementos. Escolher o segundo abre a fusão dos dois.
 ##  - Escolhida a classe, as seis habilidades já funcionam. As estrelas só melhoram.
-##  - Cada habilidade tem 4 caminhos de 3 estrelas, acesas em ordem. Acender qualquer uma
-##    escolhe a classe junto.
+##  - Cada habilidade tem 4 caminhos de 3 estrelas, acesas em ordem: acender uma mais longe
+##    leva junto as de antes. Acender qualquer uma escolhe a classe junto.
 ##  - Dá para ter LIMIT estrelas acesas, onde quiser: uma habilidade só ou um pouco de cada.
 ##  - Harmonia: melhorar habilidades diferentes dá dano em tudo (harmony).
 ##  - Com a fusão, valem as habilidades dela e as marcas dos dois elementos. As outras
@@ -116,18 +116,19 @@ func look(owner: StringName, skill: StringName, path: int, step: int) -> Look:
 	return Look.READY if step == lit and refusal_star(owner, skill, path, step) == "" else Look.LOCKED
 
 
-## O mesmo, para uma estrela que ainda não está acesa.
+## O mesmo, para uma estrela que ainda não está acesa. Ela leva junto as que vêm antes no
+## caminho: precisam caber todas.
 func refusal_star(owner: StringName, skill: StringName, path: int, step: int) -> String:
 	var why := refusal(owner)
 	if why != "":
 		return why
 	if has(owner) and not awake(owner, skill):
 		return "Com dois elementos valem as habilidades da fusão."
-	var lit := level(owner, skill, path)
-	if step > lit:
-		return "Acenda antes: %s." % Constellations.star(owner, skill, path, lit).name
-	if count() >= LIMIT:
+	var left := LIMIT - count()
+	if left <= 0:
 		return "As %d estrelas já foram usadas: apague uma para trocar." % LIMIT
+	if step + 1 - level(owner, skill, path) > left:
+		return "Só sobra%s %d estrela%s: escolha uma mais perto." % ["" if left == 1 else "m", left, "" if left == 1 else "s"]
 	return ""
 
 
@@ -162,7 +163,8 @@ func would_drop(owner: StringName) -> int:
 	return count(owner) + (count(fused) if fused != &"" else 0)
 
 
-## Acende a próxima estrela de um caminho, ou apaga uma acesa e as seguintes. Falso se não dá.
+## Acende um caminho até a estrela clicada (a última enche o caminho de uma vez), ou apaga uma
+## acesa e as seguintes. Falso se não dá.
 func press(owner: StringName, skill: StringName, path: int, step: int) -> bool:
 	var now := levels(owner, skill).duplicate()
 	if step < now[path]:
@@ -174,7 +176,7 @@ func press(owner: StringName, skill: StringName, path: int, step: int) -> bool:
 			return false
 		if not has(owner):
 			_elements.append(owner)
-		now[path] = step + 1
+		now[path] = step + 1  # com as de antes dela
 	_lit[key(owner, skill)] = now
 	changed.emit()
 	return true

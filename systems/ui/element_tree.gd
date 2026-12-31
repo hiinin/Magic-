@@ -217,7 +217,8 @@ func _press_star(path: int, step: int) -> void:
 	if step < lit:
 		Sfx.play(&"ui/desliga")
 		return
-	_born[_star_key(path, step)] = _sky.time
+	for i in range(lit, step + 1):  # as de antes acendem junto
+		_born[_star_key(path, i)] = _sky.time
 	# quanto mais longe do centro, mais agudo
 	Sfx.play(&"ui/estrela", 0.0, 1.0 + 0.16 * step)
 	if before != sky.class_id():  # a classe veio junto
@@ -564,7 +565,10 @@ func _panel_skill() -> void:
 			note = "Acesa. Clique para apagar%s." % ["", ", junto com a seguinte", ", junto com as 2 seguintes"][sky.level(_owner, _skill, path) - step - 1]
 		Look.ASLEEP: note = "Dormindo: volta a valer com 1 elemento só."
 		Look.READY: note = "Clique para acender.\n%s." % _used()
-		_: note = "%s\n%s." % [sky.refusal_star(_owner, _skill, path, step), _used()]
+		_:
+			var why := sky.refusal_star(_owner, _skill, path, step)
+			var more := step + 1 - sky.level(_owner, _skill, path)
+			note = "%s\n%s." % ["Clique para acender as %d de uma vez." % more if why == "" else why, _used()]
 	_info(star.name, "%s · %d de 3" % [Constellations.PATHS[path][0], step + 1], star.text, note, Elements.color(_owner).lightened(0.15))
 
 

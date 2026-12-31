@@ -267,7 +267,10 @@ func _test_tree() -> void:
 	await _settle()
 	_check("clicar numa habilidade entra nela", tree._level == Level.SKILL and tree._skill == &"q")
 	await _click(tree._spots[&"1/2"])
-	_check("estrela fora de ordem não acende e a tela diz por quê", sky.count() == 0 and tree._status.text.begins_with("Acenda antes"))
+	_check("clicar na última de um caminho acende as três, e a classe vem junto", sky.count() == 3
+			and sky.level(FOGO, &"q", 1) == 3 and caster.elements == [FOGO])
+	await _shot_full("arvore_2_ramo_inteiro")
+	await _click(tree._spots[&"1/0"])
 	var one_by_one := true
 	for path in 4:
 		for step in 3:
@@ -490,7 +493,9 @@ func _test_sky() -> void:
 	_check("144 delas são as terceiras, cada uma com o seu código", Constellations.ends.size() == 144)
 
 	_check("acender uma estrela já escolhe a classe", sky.press(FOGO, &"q", 0, 0) and sky.elements() == [FOGO] and sky.count() == 1)
-	_check("fora de ordem é recusada e diz qual falta", not sky.press(FOGO, &"q", 1, 2) and said[-1].begins_with("Acenda antes: "))
+	_check("a terceira acende o caminho inteiro de uma vez", sky.press(FOGO, &"q", 1, 2) and sky.level(FOGO, &"q", 1) == 3
+			and sky.count() == 4)
+	sky.press(FOGO, &"q", 1, 0)
 	sky.press(FOGO, &"q", 0, 1)
 	sky.press(FOGO, &"q", 0, 2)
 	_check("apagar a primeira leva as seguintes, e a classe fica", sky.count() == 3 and sky.press(FOGO, &"q", 0, 0)
@@ -504,6 +509,10 @@ func _test_sky() -> void:
 					sky.press(FOGO, skill, path, step)
 	_check("focado: 20 estrelas em duas habilidades", sky.count() == 20 and sky.count(FOGO, &"q") == 12)
 	_check("a 21ª é recusada", not sky.press(FOGO, &"r", 0, 0) and said[-1].contains("20"))
+	sky.press(FOGO, &"e", 2, 0)  # sobram 2
+	_check("sobrando 2, a terceira de um caminho não acende e a tela diz quantas sobram",
+			not sky.press(FOGO, &"r", 0, 2) and sky.count() == 18 and said[-1].begins_with("Só sobram 2 estrelas"))
+	_check("e a segunda acende as duas", sky.press(FOGO, &"r", 0, 1) and sky.count() == 20)
 	sky.clear()
 	for skill: StringName in Elements.SKILLS:
 		for path in 4:
