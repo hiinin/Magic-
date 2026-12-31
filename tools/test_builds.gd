@@ -1,26 +1,31 @@
 extends SceneTree
-## Testa cada habilidade cheia (as 12 estrelas dela) e sem estrela nenhuma, no treino do jogo de
-## verdade, nos 3 bonecos juntos e no boneco sozinho (precisa de janela):
+## Mede cada habilidade no treino do jogo de verdade, nos 3 bonecos juntos e no boneco sozinho
+## (precisa de janela):
 ##   godot --fixed-fps 30 --disable-vsync --path . --script res://tools/test_builds.gd -- \
 ##       <saida.csv> <pasta das fotos ou -> <classe> [classe...]
 ## Classes: raio fogo gelo plasma vapor tormenta. Cada uma é independente: dá para rodar várias
 ## ao mesmo tempo.
 ##
-## Como cada habilidade é medida, sozinha:
+## Cada habilidade é medida sozinha, sem estrela, cheia (12) e cheia junto com a marca ou reação
+## cheia (24):
 ##  - ataque e marca: ataca sem parar; depois de ATTACK_WARM segundos conta ATTACK_TIME
 ##  - Q, E e R: usa CASTS vezes, assim que volta. Conta todo o dano dessas vezes e divide pelo
 ##    tempo que elas levaram para voltar
 ##  - dash: o mesmo com DASHES dashes passando pelo boneco
-## A marca não é um golpe: "cheia" são as 12 estrelas dela, medidas com o ataque sem estrela.
+## A marca não é um golpe: sozinha, é medida com o ataque sem estrela.
+## As estrelas de chance começam sempre no mesmo ponto: sorteado, o resultado mudava até 40%
+## de uma vez para a outra.
 ##
 ## Cada linha da saída: classe;habilidade;estrelas;alvo;dano;segundos;usos;dano por segundo
 
 const Constellations := preload("res://systems/elements/constellations.gd")
 const SKILLS: Array[String] = ["ataque", "q", "e", "r", "dash", "marca"]
 const ATTACK_WARM := 3.0
-const ATTACK_TIME := 24.0
-const CASTS := {"q": 5, "e": 4, "r": 3}
-const DASHES := 10
+const ATTACK_TIME := 40.0
+const CASTS := {"q": 10, "e": 8, "r": 6}
+const DASHES := 20
+## Os contadores das chances (Combat.lucky).
+const LUCK: Array[StringName] = [&"ataque", &"dash", &"q", &"e", &"r", &"fogo", &"gelo", &"raio", &"choque", &"reacao"]
 ## A que distância do boneco (o do meio, no grupo) o mago fica.
 const STAND := 2.2
 
@@ -77,13 +82,15 @@ func _run() -> void:
 	for d: TrainingDummy in trio + [one]:
 		homes[d] = d.global_position
 	calm = world.get_children()
+	var tests: Array = []  # [habilidades com estrela ("q+marca"), quantas estrelas]
+	for skill in SKILLS:
+		if skill != "marca":
+			tests.append_array([[skill, 0], [skill, 12], [skill + "+marca", 24]])
+	tests.append(["marca", 12])
 	for owner: String in args.slice(2):
-		for skill in SKILLS:
-			for stars: int in [0, 12]:
-				if skill == "marca" and stars == 0:
-					continue  # é o ataque sem estrela
-				for target: String in ["um", "tres"]:
-					await _measure(StringName(owner), skill, stars, target)
+		for test: Array in tests:
+			for target: String in ["um", "tres"]:
+				await _measure(StringName(owner), test[0], test[1], target)
 		print(owner, " pronto")
 		_save_csv(args[0])
 	for e in errors.list:
@@ -109,15 +116,17 @@ func _measure(owner: StringName, skill: String, stars: int, target: String) -> v
 	var aim: Vector3 = homes[one] if target == "um" else homes[trio[1]]
 
 	caster.set_elements(Elements.FUSIONS.get(owner, [owner]))
-	var star_skill: StringName = StringName(skill)
+	var parts := skill.split("+")  # a primeira é a habilidade usada
 	if stars > 0:
 		# o mesmo que clicar na última estrela de cada um dos 4 caminhos
-		for path in 4:
-			caster.sky.press(owner, star_skill, path, Constellations.STEPS - 1)
-		if caster.sky.count(owner, star_skill) != 12:
-			problems.append("%s %s: %d estrelas acesas em vez de 12" % [owner, skill, caster.sky.count(owner, star_skill)])
+		for part in parts:
+			for path in 4:
+				caster.sky.press(owner, StringName(part), path, Constellations.STEPS - 1)
+		if caster.sky.count() != stars:
+			problems.append("%s %s: %d estrelas acesas em vez de %d" % [owner, skill, caster.sky.count(), stars])
 	seed(7)
-	Combat._luck.clear()
+	for what in LUCK:
+		Combat._luck[what] = 0.5
 	caster.refresh()
 	player._cooldown_left = 0.0
 	player._dashes = 1
@@ -129,10 +138,10 @@ func _measure(owner: StringName, skill: String, stars: int, target: String) -> v
 	shot_name = "%s_%s" % [owner, skill] if stars > 0 and target == "tres" else ""
 
 	var out: Array
-	match skill:
+	match parts[0]:
 		"ataque", "marca": out = await _attack(targets)
 		"dash": out = await _dash(targets, aim)
-		_: out = await _cast(targets, StringName(skill), CASTS[skill])
+		_: out = await _cast(targets, StringName(parts[0]), CASTS[parts[0]])
 	var dps: float = out[0] / out[1]
 	lines.append("%s;%s;%d;%s;%d;%.2f;%d;%.1f" % [owner, skill, stars, target, out[0], out[1], out[2], dps])
 	if out[0] <= 0:
@@ -181,6 +190,7 @@ func _cast(targets: Array, slot: StringName, times: int) -> Array:
 	for i in times:
 		while caster.cooldown_left(id) > 0.0 or not caster.has_mana(slot):
 			await _frame()
+		seed(1000 + i)  # o que cai ao acaso cai igual em toda medida
 		if not caster.try_cast(slot):
 			problems.append("%s não saiu" % id)
 		if i == 0:
@@ -204,6 +214,7 @@ func _dash(targets: Array, aim: Vector3) -> Array:
 			shot_at = clock + 0.3
 		var way := Vector3.RIGHT.rotated(Vector3.UP, (i + 1) * 2.39996)
 		player.global_position = aim - way * 1.6 + way.cross(Vector3.UP) * 0.15
+		seed(2000 + i)
 		player._start_dash(Vector2(way.x, way.z))
 		while player.is_dashing():
 			await _frame()

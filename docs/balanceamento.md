@@ -220,6 +220,8 @@ Cada estrela foi medida sozinha, com o resto apagado. É quanto a nota sobe.
 
 ### Focar ou espalhar?
 
+Estas contas são de quando o limite era 20 estrelas. Hoje são 24, para encher duas habilidades.
+
 Os 4 caminhos de uma habilidade se multiplicam entre si; os de habilidades diferentes só se
 somam. Sem corrigir isso, focar rendia 3,5 vezes a classe sem estrela, e espalhar, só
 2,1. A **Harmonia** acerta a conta: cada habilidade com 3 estrelas ou mais, depois da

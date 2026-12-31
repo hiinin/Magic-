@@ -19,7 +19,7 @@ signal message(text: String)
 
 const Constellations := preload("res://systems/elements/constellations.gd")
 const MAX_ELEMENTS := 2
-const LIMIT := 20
+const LIMIT := 24    # dá para encher duas habilidades
 
 enum Look { LOCKED, READY, LIT, ASLEEP }
 

@@ -135,7 +135,7 @@ Os modelos estão em `entities/enemies/mob_models.gd` e `entities/pickups/pickup
 
 Raio, Fogo e Gelo, com as fusões Plasma, Fogo Verdadeiro e Tormenta Glacial. No máximo
 dois ao mesmo tempo. Escolher a classe já dá um bônus e as seis habilidades dela (ataque, dash,
-marca, Q, E e R); as 20 estrelas vão para onde o jogador quiser, numa habilidade só ou um pouco
+marca, Q, E e R); as 24 estrelas vão para onde o jogador quiser, numa habilidade só ou um pouco
 em cada. A árvore, as teclas e as fusões estão em [elementos.md](elementos.md); como os números
 foram achados está em [balanceamento.md](balanceamento.md).
 

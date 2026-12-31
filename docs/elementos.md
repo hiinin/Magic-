@@ -23,8 +23,8 @@ São três céus, um dentro do outro. Clique para entrar; **Esc** ou **Voltar** 
 As regras:
 
 - **Escolher a classe já liga tudo:** o bônus dela e as seis habilidades. As estrelas só melhoram.
-- **São 20 estrelas, para usar onde quiser:** encher uma habilidade (são 12 nela) ou pôr um pouco em
-  cada.
+- **São 24 estrelas, para usar onde quiser:** encher duas habilidades (são 12 em cada) ou pôr um
+  pouco em cada.
 - **Harmonia:** cada habilidade com 3 estrelas ou mais, depois da primeira, dá +15% de dano em
   tudo. Por isso melhorar várias rende tanto quanto encher uma.
 - **Cada caminho acende em ordem.** As duas primeiras estrelas mudam um número; a terceira muda
@@ -32,7 +32,7 @@ As regras:
 - **Clique acende, clique de novo apaga**, junto com as seguintes do mesmo caminho. Acender uma
   estrela de um elemento já escolhe a classe dele.
 - **Com dois elementos vale a fusão:** as seis habilidades dela, o bônus dela e as marcas dos
-  dois elementos. As outras estrelas deles **adormecem**: contam nas 20, mas só voltam a valer
+  dois elementos. As outras estrelas deles **adormecem**: contam nas 24, mas só voltam a valer
   com um elemento só.
 - **Limpar** apaga só o que está na tela: tudo, a constelação ou a habilidade.
 
@@ -58,9 +58,9 @@ cada uma brilha. São números de dano por segundo, medidos por um robô
 | **Fogo Verdadeiro** | +10% de área e −10% de recarga | 82 | 372 | 447 | 70% |
 | **Tormenta Glacial** | +10% de área e +10% de velocidade | 90 | 449 | 335 | 60% |
 
-- **Com um elemento** são seis habilidades para as 20 estrelas.
+- **Com um elemento** são seis habilidades para as 24 estrelas.
 - **Com dois**, cada golpe já leva as duas marcas, e elas reagem sozinhas. São oito habilidades
-  para as mesmas 20 estrelas: as seis da fusão e as marcas dos dois.
+  para as mesmas 24 estrelas: as seis da fusão e as marcas dos dois.
 - O bônus da fusão entra no lugar do bônus dos elementos.
 
 ## Como testar

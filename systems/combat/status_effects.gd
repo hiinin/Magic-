@@ -275,12 +275,19 @@ func react() -> void:
 		Elements.PLASMA:
 			_overload()
 			if again:
-				ElementFx.after(self, 0.25, _overload)
+				_twice(Elements.PLASMA, _overload)
 		Elements.TORMENTA:
 			shock = 0.0
 			_superconduct()
 			if again:
-				ElementFx.after(self, 0.25, _superconduct)
+				_twice(Elements.TORMENTA, _superconduct)
+
+
+## A reação em dobro sai um instante depois, se a fusão ainda for a mesma.
+func _twice(fusion: StringName, reaction: Callable) -> void:
+	ElementFx.after(self, 0.25, func() -> void:
+		if Combat.fusion == fusion:
+			reaction.call())
 
 
 ## Fogo Verdadeiro: o fogo e o frio não se apagam, um prende o outro. O alvo

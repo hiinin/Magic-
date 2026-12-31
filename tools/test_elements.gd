@@ -507,18 +507,19 @@ func _test_sky() -> void:
 			for step in 3:
 				if sky.count() < ElementSky.LIMIT:
 					sky.press(FOGO, skill, path, step)
-	_check("focado: 20 estrelas em duas habilidades", sky.count() == 20 and sky.count(FOGO, &"q") == 12)
-	_check("a 21ª é recusada", not sky.press(FOGO, &"r", 0, 0) and said[-1].contains("20"))
-	sky.press(FOGO, &"e", 2, 0)  # sobram 2
+	_check("focado: 24 estrelas enchem duas habilidades", sky.count() == 24 and sky.count(FOGO, &"q") == 12
+			and sky.count(FOGO, &"e") == 12)
+	_check("a 25ª é recusada", not sky.press(FOGO, &"r", 0, 0) and said[-1].contains("24"))
+	sky.press(FOGO, &"e", 2, 1)  # sobram 2
 	_check("sobrando 2, a terceira de um caminho não acende e a tela diz quantas sobram",
-			not sky.press(FOGO, &"r", 0, 2) and sky.count() == 18 and said[-1].begins_with("Só sobram 2 estrelas"))
-	_check("e a segunda acende as duas", sky.press(FOGO, &"r", 0, 1) and sky.count() == 20)
+			not sky.press(FOGO, &"r", 0, 2) and sky.count() == 22 and said[-1].begins_with("Só sobram 2 estrelas"))
+	_check("e a segunda acende as duas", sky.press(FOGO, &"r", 0, 1) and sky.count() == 24)
 	sky.clear()
 	for skill: StringName in Elements.SKILLS:
 		for path in 4:
 			if sky.count() < ElementSky.LIMIT:
 				sky.press(FOGO, skill, path, 0)
-	_check("ou espalhado: uma em cada um de 20 caminhos", sky.count() == 20 and sky.count(FOGO, &"q") == 4)
+	_check("ou espalhado: uma em cada um dos 24 caminhos", sky.count() == 24 and sky.count(FOGO, &"q") == 4)
 
 	# Harmonia: melhorar habilidades diferentes dá dano em tudo
 	sky.clear()
