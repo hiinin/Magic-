@@ -2,7 +2,9 @@ extends SceneTree
 ## Mede cada habilidade no treino do jogo de verdade, nos 3 bonecos juntos e no boneco sozinho
 ## (precisa de janela):
 ##   godot --fixed-fps 30 --disable-vsync --path . --script res://tools/test_builds.gd -- \
-##       <saida.csv> <pasta das fotos ou -> <classe> [classe...]
+##       <saida.csv> <pasta das fotos ou -> <classe> [classe...] [passivas]
+## Com `passivas`, mede só a habilidade cheia com o 6º ramo, com a árvore de passivas (a da
+## fonte) toda ligada; a linha sai como "q+marca+passivas".
 ## Classes: raio fogo gelo plasma vapor tormenta. Cada uma é independente: dá para rodar várias
 ## ao mesmo tempo.
 ##
@@ -40,6 +42,7 @@ var calm: Array = []
 var lines := PackedStringArray()
 var clock := 0.0
 var shots := "-"
+var passives := false
 var shot_name := ""
 var shot_at := 0.0
 var problems := PackedStringArray()
@@ -87,7 +90,12 @@ func _run() -> void:
 		if skill != "marca":
 			tests.append_array([[skill, 0], [skill, 12], [skill + "+marca", 24]])
 	tests.append(["marca", 12])
+	passives = args.has("passivas")
+	if passives:
+		tests = tests.filter(func(t: Array) -> bool: return t[1] == 24)
 	for owner: String in args.slice(2):
+		if owner == "passivas":
+			continue
 		for test: Array in tests:
 			for target: String in ["um", "tres"]:
 				await _measure(StringName(owner), test[0], test[1], target)
@@ -124,6 +132,8 @@ func _measure(owner: StringName, skill: String, stars: int, target: String) -> v
 				caster.sky.press(owner, StringName(part), path, Constellations.STEPS - 1)
 		if caster.sky.count() != stars:
 			problems.append("%s %s: %d estrelas acesas em vez de %d" % [owner, skill, caster.sky.count(), stars])
+	if passives:
+		_all_passives()
 	seed(7)
 	for what in LUCK:
 		Combat._luck[what] = 0.5
@@ -131,6 +141,7 @@ func _measure(owner: StringName, skill: String, stars: int, target: String) -> v
 	player._cooldown_left = 0.0
 	player._dashes = 1
 	player._attack_cd = 0.0
+	player._shots = 0  # o Quinto Tiro conta do zero
 	player.global_position = aim + Vector3(0, 0, STAND)
 	player.aim_target_override = aim
 	(world.get_node("PixelCamera") as PixelCamera).snap_to_target()
@@ -143,13 +154,27 @@ func _measure(owner: StringName, skill: String, stars: int, target: String) -> v
 		"dash": out = await _dash(targets, aim)
 		_: out = await _cast(targets, StringName(parts[0]), CASTS[parts[0]])
 	var dps: float = out[0] / out[1]
-	lines.append("%s;%s;%d;%s;%d;%.2f;%d;%.1f" % [owner, skill, stars, target, out[0], out[1], out[2], dps])
+	lines.append("%s;%s;%d;%s;%d;%.2f;%d;%.1f" % [owner, skill + ("+passivas" if passives else ""), stars, target, out[0], out[1], out[2], dps])
 	if out[0] <= 0:
 		problems.append("%s %s %d★ %s: nenhum dano" % [owner, skill, stars, target])
 
 
+## Todo nó que já existe, no nível máximo (os "em breve" ficam de fora).
+func _all_passives() -> void:
+	var talents := player.talents
+	var ready := 0
+	for id: StringName in talents.NODES:
+		if talents.is_ready(id):
+			ready += 1
+			for i in talents.NODES[id].max:
+				talents.press(id)
+	if talents.count() != ready:
+		problems.append("passivas: %d de %d ligadas" % [talents.count(), ready])
+
+
 func _clean() -> void:
 	Input.action_release(&"attack")
+	player.talents.clear()
 	await _wait(1.0)  # o que ainda ia sair de novo sai aqui
 	caster.set_elements([])
 	for i in 2:
@@ -218,7 +243,8 @@ func _dash(targets: Array, aim: Vector3) -> Array:
 		player._start_dash(Vector2(way.x, way.z))
 		while player.is_dashing():
 			await _frame()
-	while not player.is_dash_ready():
+	# com Dash Duplo, a conta só fecha quando os dois voltam
+	while player._dashes < player.talents.max_dashes():
 		await _frame()
 	var cycle := clock - began
 	await _settle(targets)

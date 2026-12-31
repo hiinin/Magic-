@@ -21,6 +21,8 @@ Para medir de novo, veja o começo de `tools/test_builds.gd`.
 
 ## Limites da medida
 
+- As tabelas do 6º ramo e de classe por classe são sem a árvore de passivas (a da fonte); ela tem
+  a própria seção.
 - O mago ataca a uns 2 blocos do boneco; no grupo, mira o do meio. Os três ficam a 2,4 blocos um
   do outro, então explosão pequena só pega o do meio.
 - O dash é usado sem parar, passando pelo boneco: é o teto dele, e numa partida rende menos.
@@ -66,6 +68,41 @@ somou nada ali.
 | Plasma | Sobrecarga | +50% | +100% |
 | Fogo Verdadeiro | Queima Gelada | +77% | +82% |
 | Tormenta | Supercondução | +44% | +55% |
+
+## Com a árvore de passivas cheia
+
+As tabelas do 6º ramo são **sem** a árvore de passivas (a da fonte). Aqui ela entra toda no
+máximo (os nós "em breve" ficam de fora), por cima da habilidade e do 6º ramo cheios. Ela só muda
+o **ataque** e o **dash**: o Q, o E e o R deram o mesmo número, com menos de 2% de diferença.
+
+Sem passivas → com passivas (quanto a mais):
+
+### Um boneco, com passivas
+
+| Classe | Ataque | Dash |
+|---|---|---|
+| **Fogo** | 254 → 416 (+64%) | 462 → 579 (+25%) |
+| **Raio** | 373 → 716 (+92%) | 502 → 682 (+36%) |
+| **Gelo** | 525 → 1.037 (+97%) | 328 → 444 (+35%) |
+| **Plasma** | 249 → 406 (+63%) | 524 → 706 (+35%) |
+| **Fogo Verdadeiro** | 168 → 262 (+55%) | 342 → 492 (+44%) |
+| **Tormenta** | 208 → 369 (+77%) | 364 → 492 (+35%) |
+
+### Três bonecos, com passivas
+
+| Classe | Ataque | Dash |
+|---|---|---|
+| **Fogo** | 772 → 1.262 (+63%) | 1.117 → 1.278 (+14%) |
+| **Raio** | 865 → 1.640 (+90%) | 904 → 1.119 (+24%) |
+| **Gelo** | 579 → 1.091 (+88%) | 809 → 1.285 (+59%) |
+| **Plasma** | 840 → 1.195 (+42%) | 1.533 → 1.929 (+26%) |
+| **Fogo Verdadeiro** | 274 → 369 (+35%) | 697 → 1.024 (+47%) |
+| **Tormenta** | 613 → 1.119 (+82%) | 923 → 1.632 (+77%) |
+
+- **Ataque:** vem de Mãos Rápidas (+20% de cadência), Quinto Tiro e Tiro Duplo. No Fogo
+  Verdadeiro o segundo tiro sai para trás, então ganha menos com o boneco só na frente.
+- **Dash:** vem de Fôlego (recarrega 25% mais rápido) e dos 15 de dano do Passo Fantasma. O Dash
+  Duplo guarda dois, mas não aumenta o dano de quem usa sem parar.
 
 ## Classe por classe
 
