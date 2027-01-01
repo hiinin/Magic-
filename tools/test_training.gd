@@ -5,6 +5,7 @@ extends SceneTree
 ## se somam e nunca se sobrepõem, as plaquinhas e a portinha de saloon.
 
 const DummyMeter := preload("res://systems/ui/dummy_meter.gd")
+const Constellations := preload("res://systems/elements/constellations.gd")
 
 var _fails := 0
 var _dir := ""
@@ -124,6 +125,40 @@ func _run() -> void:
 			await _save("dano_%s_%s" % [combo[0], slot])
 		Input.action_release(&"attack")
 	_check(trio.all(func(d: TrainingDummy) -> bool: return d.fight_damage > 0 and d.dps() > 0.0), "os três do grupo contam cada um o seu")
+
+	# a Jaula puxa os três para o meio: plaquinhas e números se abrem em vez de se cobrir
+	var meter: Node = main.get_node("DummyMeter")
+	await create_timer(5.0).timeout
+	player.caster.set_elements([&"gelo", &"raio"])
+	player.caster.sky.press(&"tormenta", &"q", 3, Constellations.STEPS - 1)
+	_check(Combat.on(&"tormenta/armadilha"), "jaula: Armadilha Rápida acesa")
+	player.caster.refresh()
+	player.global_position = trio[1].home() + Vector3(0, 0, 2.2)
+	player.aim_target_override = trio[1].home()
+	(world.get_node("PixelCamera") as PixelCamera).snap_to_target()
+	await create_timer(0.5).timeout
+	_check(_covered(meter, trio) == 0 and trio.all(func(d: TrainingDummy) -> bool: return absf(d.tag_shift) < 1.0), "jaula: antes de puxar, cada plaquinha fica no lugar")
+	_check(player.caster.try_cast(&"q"), "jaula: saiu")
+	await create_timer(0.9).timeout
+	var near := 0.0
+	for d: TrainingDummy in trio:
+		near = maxf(near, Combat.flat_distance(d.global_position, trio[1].global_position))
+	_check(near < 1.2, "jaula: puxou os três para o meio (%.1f blocos)" % near)
+	_check(meter.boxes.size() >= 3 and _covered(meter, trio) == 0, "jaula: nenhuma plaquinha em cima da outra")
+	var columns := {}  # onde os números de cada boneco estão, na tela
+	for n: DamageNumber in get_nodes_in_group(DamageNumber.GROUP):
+		var dummy := n.target() as TrainingDummy
+		if dummy in trio:
+			columns[dummy] = PixelView.current.world_to_screen(n.global_position).x + dummy.tag_shift
+	var closest_x := 9999.0
+	for a: TrainingDummy in columns:
+		for b: TrainingDummy in columns:
+			if a != b:
+				closest_x = minf(closest_x, absf(columns[a] - columns[b]) * 1080.0 / root.size.y)
+	_check(columns.size() == 3 and closest_x > 150.0, "jaula: os números de cada um ficam separados (%.0f pixels)" % closest_x)
+	await _save("jaula_numeros")
+	await create_timer(6.0).timeout
+	_check(trio.all(func(d: TrainingDummy) -> bool: return absf(d.tag_shift) < 1.0), "jaula: os bonecos voltam e as plaquinhas também")
 	print("RESULTADO: ", "tudo certo" if _fails == 0 else "%d falha(s)" % _fails)
 	quit(mini(_fails, 1))
 
@@ -137,6 +172,16 @@ func _hits(d: TrainingDummy, count: int, damage: int, every: float) -> void:
 			done += 1
 		await process_frame
 		clock += root.get_process_delta_time()
+
+
+## Quantos pares de plaquinhas se cobrem.
+func _covered(meter: Node, dummies: Array) -> int:
+	var pairs := 0
+	for i in dummies.size():
+		for j in range(i + 1, dummies.size()):
+			if meter.boxes.has(dummies[i]) and meter.boxes.has(dummies[j]) and meter.boxes[dummies[i]].intersects(meter.boxes[dummies[j]]):
+				pairs += 1
+	return pairs
 
 
 func _save(file: String) -> void:

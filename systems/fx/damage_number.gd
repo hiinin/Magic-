@@ -67,6 +67,11 @@ func _ready() -> void:
 	add_to_group(GROUP)
 
 
+## Quem levou o golpe, se ainda existe.
+func target() -> Node3D:
+	return _target if is_instance_valid(_target) else null
+
+
 ## A cor de agora: um clarão branco quando ele soma um golpe.
 func color() -> Color:
 	return Color.WHITE if _pop > 0.0 else _color

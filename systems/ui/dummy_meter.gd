@@ -2,6 +2,9 @@ extends CanvasLayer
 ## Plaquinha de madeira embaixo de cada boneco de treino: o DPS e o dano total da
 ## luta de agora. Quem conta é o boneco (training_dummy.gd); aqui só se desenha.
 ## Fica por cima das magias, então dá para ler com qualquer coisa explodindo.
+##
+## Quando os bonecos se amontoam (a Jaula Elétrica puxa todos para o meio), as
+## plaquinhas se abrem lado a lado, e os números de dano vão junto com cada uma.
 
 const UiFonts := preload("res://systems/ui/ui_fonts.gd")
 const DESIGN := Vector2(1920, 1080)
@@ -16,8 +19,12 @@ const ROW := 38.0
 const PAD := 16.0
 ## Só aparece com o mago perto: do salão não se vê placa nenhuma.
 const REACH := 13.0
+const GAP := 16.0     # entre duas plaquinhas lado a lado
+const EASE := 18.0    # quão depressa elas abrem e voltam
 
 var player: Node3D
+## Onde está cada plaquinha desenhada agora (para os testes).
+var boxes := {}
 
 var _canvas: Control
 
@@ -32,10 +39,77 @@ func _ready() -> void:
 	add_child(_canvas)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var win := get_viewport().get_visible_rect().size
 	_canvas.scale = Vector2.ONE * minf(win.x / DESIGN.x, win.y / DESIGN.y)
+	_layout(delta)
 	_canvas.queue_redraw()
+
+
+## Decide o lugar de cada plaquinha. As que se cobririam viram uma fileira, centrada no
+## meio delas, na ordem dos lugares dos bonecos (assim não trocam de lado a cada tremida).
+func _layout(delta: float) -> void:
+	boxes.clear()
+	if PixelView.current == null or not is_instance_valid(player):
+		return
+	var groups: Array = []  # cada grupo: os bonecos que dividem uma fileira
+	var free := {}          # onde cada plaquinha ficaria se estivesse sozinha
+	for d: TrainingDummy in get_tree().get_nodes_in_group(TrainingDummy.GROUP):
+		if d.is_visible_in_tree() and Combat.flat_distance(d.global_position, player.global_position) < REACH:
+			var size := _size(_rows(d))
+			var at := PixelView.current.world_to_screen(d.global_position + Vector3(0, 0, 0.38)) / _canvas.scale
+			free[d] = Rect2(at - Vector2(size.x * 0.5, 0), size)
+			groups.append([d])
+		else:
+			d.tag_shift = 0.0
+
+	var placed := free.duplicate()
+	var merged := true
+	while merged:
+		merged = false
+		for i in groups.size():
+			for j in range(i + 1, groups.size()):
+				if _touch(groups[i], groups[j], placed):
+					groups[i].append_array(groups[j])
+					groups.remove_at(j)
+					_row(groups[i], free, placed)
+					merged = true
+					break
+			if merged:
+				break
+
+	for d: TrainingDummy in free:
+		var shift: float = (placed[d].position.x - free[d].position.x) * _canvas.scale.x
+		d.tag_shift = lerpf(d.tag_shift, shift, 1.0 - exp(-EASE * delta))
+		var box: Rect2 = free[d]
+		box.position.x += d.tag_shift / _canvas.scale.x
+		boxes[d] = Rect2(box.position.round(), box.size.round())
+
+
+static func _touch(a: Array, b: Array, placed: Dictionary) -> bool:
+	for one: TrainingDummy in a:
+		for other: TrainingDummy in b:
+			if (placed[one] as Rect2).grow(GAP * 0.5).intersects((placed[other] as Rect2).grow(GAP * 0.5)):
+				return true
+	return false
+
+
+static func _row(group: Array, free: Dictionary, placed: Dictionary) -> void:
+	group.sort_custom(func(a: TrainingDummy, b: TrainingDummy) -> bool:
+		var one := a.home()
+		var other := b.home()
+		return one.x < other.x if absf(one.x - other.x) > 0.1 else one.z < other.z)
+	var wide := -GAP
+	var middle := 0.0
+	for d: TrainingDummy in group:
+		wide += free[d].size.x + GAP
+		middle += free[d].get_center().x / group.size()
+	var x := middle - wide * 0.5
+	for d: TrainingDummy in group:
+		var box: Rect2 = free[d]
+		box.position.x = x
+		placed[d] = box
+		x += box.size.x + GAP
 
 
 ## 12345 vira 12.345.
@@ -49,25 +123,31 @@ static func dotted(value: int) -> String:
 
 
 func _draw_plates() -> void:
-	if PixelView.current == null or not is_instance_valid(player):
-		return
-	for d: TrainingDummy in get_tree().get_nodes_in_group(TrainingDummy.GROUP):
-		if d.is_visible_in_tree() and Combat.flat_distance(d.global_position, player.global_position) < REACH:
-			_plate(d)
+	for d: Variant in boxes:
+		if is_instance_valid(d):
+			_plate(d, boxes[d])
 
 
-func _plate(d: TrainingDummy) -> void:
-	var font := UiFonts.TEXT_FONT
+## As duas linhas da plaquinha: nome, valor e cor do valor.
+func _rows(d: TrainingDummy) -> Array:
 	var live := d.is_fighting()
-	var rows := [["DPS", dotted(roundi(d.dps())), GOLD if live else GOLD.lerp(MUTED, 0.6)], ["Total", dotted(d.fight_damage), TEXT if live else MUTED]]
+	return [["DPS", dotted(roundi(d.dps())), GOLD if live else GOLD.lerp(MUTED, 0.6)], ["Total", dotted(d.fight_damage), TEXT if live else MUTED]]
+
+
+func _size(rows: Array) -> Vector2:
+	var font := UiFonts.TEXT_FONT
 	var names := 0.0
 	var values := 58.0  # largura mínima: a placa não fica pulando nos números pequenos
 	for r: Array in rows:
 		names = maxf(names, font.get_string_size(r[0], HORIZONTAL_ALIGNMENT_LEFT, -1, UiFonts.TEXT).x)
 		values = maxf(values, font.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, UiFonts.TEXT).x)
-	var size := Vector2(names + values + 14.0 + PAD * 2.0, ROW * 2.0 + 14.0)
-	var at := PixelView.current.world_to_screen(d.global_position + Vector3(0, 0, 0.38)) / _canvas.scale
-	var box := Rect2((at - Vector2(size.x * 0.5, 0)).round(), size.round())
+	return Vector2(names + values + 14.0 + PAD * 2.0, ROW * 2.0 + 14.0)
+
+
+func _plate(d: TrainingDummy, box: Rect2) -> void:
+	var font := UiFonts.TEXT_FONT
+	var rows := _rows(d)
+	var size := box.size
 	# duas tábuas tortas com pregos
 	_canvas.draw_rect(box.grow(4), INK)
 	_canvas.draw_rect(box, WOOD)

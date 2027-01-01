@@ -37,6 +37,9 @@ var hits := 0
 var total_damage := 0
 ## Dano da luta de agora (ou da última, até o próximo golpe).
 var fight_damage := 0
+## Quanto a plaquinha e os números saem para o lado, em pixels da tela, para não cobrir os
+## de outro boneco. Quem calcula é a dummy_meter.gd.
+var tag_shift := 0.0
 
 var _pivot: Node3D
 var _mats: Array[ShaderMaterial] = []
@@ -121,6 +124,11 @@ func dps() -> float:
 		return 0.0
 	var time := (_last_beat - _fight_start) * _beats / maxf(_beats - 1.0, 1.0)
 	return fight_damage / maxf(time, 1.0)
+
+
+## O lugar dele, sem o empurrão de agora.
+func home() -> Vector3:
+	return global_position - _shift
 
 
 ## Empurrado ou puxado pelo chão, em blocos. A parede segura.

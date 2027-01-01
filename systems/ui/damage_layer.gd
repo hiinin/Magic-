@@ -34,7 +34,11 @@ func _draw_numbers() -> void:
 	var list := get_tree().get_nodes_in_group(DamageNumber.GROUP).filter(func(n: DamageNumber) -> bool: return n.is_visible_in_tree())
 	# o mais novo por cima
 	for n: DamageNumber in list:
-		_number(str(n.amount), PixelView.current.world_to_screen(n.global_position) / _canvas.scale, n.color(), 1.0)
+		var at := PixelView.current.world_to_screen(n.global_position)
+		var dummy := n.target() as TrainingDummy
+		if dummy:  # com bonecos amontoados, cada um fica em cima da própria plaquinha
+			at.x += dummy.tag_shift
+		_number(str(n.amount), at / _canvas.scale, n.color(), 1.0)
 
 
 func _number(text: String, at: Vector2, color: Color, alpha: float) -> void:
